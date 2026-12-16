@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
   <meta name="theme-color" content="#7ebf64">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <title>花语森林 · 森林寻宝与探索 V1.12</title>
+  <title>花语森林 · 治愈厨房 V1.13</title>
   <link rel="icon" href="data:,">
   <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -1031,6 +1031,46 @@ small,.sub{font-size:13px;line-height:1.45;color:#8a5139}
 .wxControls .wxFlex .act{max-width:100%;white-space:normal}
 
 </style>
+  <style>
+.cookPanel #pages{flex-wrap:nowrap}
+.cookPanel #scroll .row,.cookPanel #scroll .box{padding:9px;margin-top:6px;overflow-wrap:anywhere}
+.cookPanel .info,.cookPanel .box{min-width:0}
+.kbWelcome{display:grid;align-items:center;gap:7px;grid-template-columns:56% 1fr;padding:6px;border-radius:9px;background:#fff5d6;border:2px solid #de9b66}
+.kbWelcome>div{display:grid;text-align:center;gap:4px}
+.kbRank,.kbBar{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:5px 0}
+.kbRank{justify-content:space-between}
+.cookPanel .meter{height:8px;margin:5px 0}
+.kbBar .act,.kbFilters .act,.kbFoods .act{padding:2px 3px 4px;min-width:0;min-height:39px;flex:1 0 auto}
+.kbBar .act{min-width:45px;max-width:100%}
+.kbFilters,.kbFoods{display:grid;gap:4px;grid-template-columns:repeat(5,minmax(0,1fr));margin:6px 0}
+.kbFoods{grid-template-columns:repeat(3,minmax(0,1fr))}
+.kbFoods .act{flex-direction:column;line-height:1.15;font-size:13px}
+.kbFoods .preview{width:38px;height:36px}
+#kbCanvas{display:block;width:100%;height:auto;border:2px solid #ad633e;border-radius:7px;image-rendering:pixelated;margin:2px 0;background:#ffdeac}
+#kbCanvas.kbPlaying{touch-action:none}
+.kbSplit{display:grid;align-items:center;gap:5px}
+.kbMeter{height:19px;position:relative;border:2px solid #8f4636;background:#ed9770;margin:12px 5px;border-radius:8px}
+#kbZone{position:absolute;height:100%;background:#96cf5d;box-shadow:inset 0 -3px #669c44}
+#kbHand{position:absolute;width:10px;height:27px;top:-6px;margin-left:-5px;border:2px solid #66313c;border-radius:4px;background:#fffbcc}
+#kbHand.ready{background:#ffdb3e}
+.kbFeedback{margin-top:6px;font-weight:bold;color:#964024}
+.kbCake{display:grid;grid-template-columns:repeat(5,1fr);background:#ffdfb8;border-radius:48%;width:115px;margin:auto}
+.kbCake i{height:12px;width:12px;margin:auto}
+.kbCake .berry{background:#ff5252;border-radius:6px;border-top:3px solid #78aa57}
+#viewport[data-direction=landscape] #panel.cookPanel{width:min(100%,745px);border-width:12px}
+#viewport[data-direction=landscape] .kbSplit{grid-template-columns:minmax(0,1fr) minmax(240px,1fr)}
+#viewport[data-direction=landscape] .kbSplit .box{margin-top:0!important;padding:6px!important}
+#viewport[data-direction=landscape] .kbSplit .act{margin-top:3px;min-height:36px}
+#viewport[data-direction=landscape] .kbList{display:grid;gap:0 6px;grid-template-columns:repeat(2,minmax(0,1fr))}
+#viewport[data-direction=landscape] .kbWelcome{grid-template-columns:42% 1fr}
+#viewport[data-direction=landscape] .kbWelcome #kbCanvas{max-height:128px;object-fit:contain}
+@media(max-width:370px){
+ .cookPanel #scroll .row,.cookPanel #scroll .box{padding:6px}
+ .cookPanel .kbBar .act,.cookPanel .kbFilters .act{min-width:0;padding:1px;font-size:12px}
+ .kbWelcome{grid-template-columns:49% 1fr}
+}
+
+</style>
 </head>
 <body>
   <div id="viewport">
@@ -1143,7 +1183,7 @@ const spawns = [
 ];
 const clamp = (v,a,b)=>Math.max(a,Math.min(v,b));
 const distance = (a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-const maxLife = s=>healthPoints(s);
+const maxLife = s=>healthPoints(s)+Kitchen.buff(s,'life');
 const needXP = s=>18+(s.level-1)*12;
 const strength = s=>battlePower(s);
 const nowSec = ()=>Date.now()/1000;
@@ -1302,6 +1342,7 @@ class Forest {
     if(!aid)chargeDuet(this,school);
     const stats=statsFor(this.s);
     const crit=!aid&&(++this.hits%5===0||stats.crit>0&&Math.random()*100<stats.crit);
+    if(!aid)damage+=Kitchen.hit(this.s,m);
     damage=Math.round(damage*(crit?1.55+stats.burst/100:1));
     if(m.trail!==undefined)damage=Trail.damage(this,m,damage);
     if(m.wild){
@@ -1338,7 +1379,7 @@ class Forest {
       this.float(s,'守护 −'+absorbed,'#bdfaff',38);this.emit('sound','shield');
       if(!n){this.invincible=.85;return;}
     }
-    this.fight.guardMeter+=n*(statsFor(s).armor+(Frontier.outside(s)?Realms.defense(s.frontier.gear[1]):0)+(s.trail.route?9*s.trail.gear[1]:0));
+    this.fight.guardMeter+=n*(statsFor(s).armor+Kitchen.armor(s)+(Frontier.outside(s)?Realms.defense(s.frontier.gear[1]):0)+(s.trail.route?9*s.trail.gear[1]:0));
     if(this.fight.guardMeter>=100){
       const guard=Math.min(n,Math.floor(this.fight.guardMeter/100));
       n-=guard;this.fight.guardMeter-=guard*100;this.float(s,'抵挡 '+guard,'#fff5ba',40);
@@ -1661,7 +1702,7 @@ const menuBook=[
 const benefit={power:['魔法伤害',4],speed:['移速',17],gold:['每次净化金币',3]};
 function foodBonus(s,kind){
   const f=s.estate?.buff;
-  return f&&f.end>nowSec()&&menuBook[f.id][4]===kind?benefit[kind][1]:0;
+  return Math.max(Kitchen.buff(s,kind),f&&f.end>nowSec()&&menuBook[f.id][4]===kind?benefit[kind][1]:0);
 }
 const stylesHome=[
   ['草莓奶油','#a34160','#ef7588','#ffb9bf','#ffe4d5','#fff7d9','#99ad64'],
@@ -2643,7 +2684,7 @@ class Combat {
     if(!this.lastHit)this.streak=0;
     if(!this.comboTime)this.step=0;
     b.dodge=Math.max(0,b.dodge-dt);b.rescue=Math.max(0,b.rescue-dt);
-    b.mana=Math.min(maxMana(s),b.mana+dt*(5+statsFor(s).regen+(s.town?.charms||0)));
+    b.mana=Math.min(maxMana(s),b.mana+dt*(5+Kitchen.buff(s,'regen')+statsFor(s).regen+(s.town?.charms||0)));
     for(let i=0;i<48;i++)if(b.timers[i])b.timers[i]=Math.max(0,b.timers[i]-dt);
     tickArts(this,dt);
     this.waves=this.waves.filter(v=>(v.t+=dt)<v.life);
@@ -3171,7 +3212,7 @@ function duetCard(id){
 // storage.js
 'use strict';
 // Older versions are read-only, even when importing their exported files.
-const legacyKey='huayu-forest-v1',previousKey='huayu-forest-v1.1',estateKey='huayu-forest-v1.2',palKey='huayu-forest-v1.3',bloomKey='huayu-forest-v1.4',townKey='huayu-forest-v1.5',yearKey='huayu-forest-v1.6',newKeys=['huayu-forest-v1.7','huayu-forest-v1.8','huayu-forest-v1.9','huayu-forest-v1.9.1','huayu-forest-v1.10','huayu-forest-v1.11','huayu-forest-v1.12'],saveKey=newKeys.at(-1),archiveKey=saveKey+'.snapshots',undoKey=saveKey+'.before-import';
+const legacyKey='huayu-forest-v1',previousKey='huayu-forest-v1.1',estateKey='huayu-forest-v1.2',palKey='huayu-forest-v1.3',bloomKey='huayu-forest-v1.4',townKey='huayu-forest-v1.5',yearKey='huayu-forest-v1.6',newKeys=['huayu-forest-v1.7','huayu-forest-v1.8','huayu-forest-v1.9','huayu-forest-v1.9.1','huayu-forest-v1.10','huayu-forest-v1.11','huayu-forest-v1.12','huayu-forest-v1.13'],saveKey=newKeys.at(-1),archiveKey=saveKey+'.snapshots',undoKey=saveKey+'.before-import';
 const limits=[.8,5.01,13.01];
 const intRange=(v,a,b)=>Number.isSafeInteger(v)&&v>=a&&v<=b;
 const countValue=v=>intRange(v,0,999999999);
@@ -6073,7 +6114,7 @@ function stopTurnScroll(){
 }
 document.addEventListener('pointerdown',e=>{
   stopTurnScroll();ignoreDragClick=false;
-  if(!displayArea.turn||!menuScroll.contains(e.target)||e.button!==0||e.pointerType==='mouse'||e.target.closest('input,#townGame.painting'))return;
+  if(!displayArea.turn||!menuScroll.contains(e.target)||e.button!==0||e.pointerType==='mouse'||e.target.closest('input,#townGame.painting,#kbCanvas.kbPlaying'))return;
   const panel=e.target.closest('textarea')||menuScroll;
   if(panel.scrollHeight<=panel.clientHeight)return;
   const y=displayPoint(e.clientX,e.clientY).y;
@@ -6641,6 +6682,7 @@ function drawInterior(g,t,night){
     if(!rug)shade(g,x+9*w,y-3,9*w-1,4);
     g.drawImage(img,x,y-img.height);
     Dream.detail(g,f,x,y,w*18,t,i,editing);
+    if(!editing&&furnishing[f.id][0]==='table')Kitchen.tableArt(g,x+w*9,y);
     if(selected&&life.drag&&!life.drag.valid){g.fillStyle='#ef324d8a';g.fillRect(x,y-d*18,w*18,d*18);}
     hits.push({x,y:y-img.height,w:w*18,h:img.height,i,rug});
     if(f.on&&furnishing[f.id][5]===4)lights.push([x+w*9,y-img.height+10]);
@@ -6978,7 +7020,7 @@ function estateBody(){
         (produceList.map(([name],k)=>{
           const n=heldGoods(s,k),m=h.fridge[k];return n||m?row(illustration(goodsArt(k)),name,'随身 '+n+' · 冷藏 '+m,b('存','storeGood '+k,'',!n)+b('取','takeGood '+k,'',!m)):'';
         }).join('')||box('还没有收获，去农场看看吧。'));
-      return Dream.cookLink()+box('<p>每种食材用 1 份。做好后能在背包里吃，也能拿去市集出售。</p>'+(h.level<3?'<small>先用随身厨具，家园升到 Lv.3 就有独立厨房。</small>':''))+menuBook.map(([name,items,price],k)=>{
+      return Kitchen.link()+Dream.cookLink()+box('<p>每种食材用 1 份。做好后能在背包里吃，也能拿去市集出售。</p>'+(h.level<3?'<small>先用随身厨具，家园升到 Lv.3 就有独立厨房。</small>':''))+menuBook.map(([name,items,price],k)=>{
         const has=id=>heldGoods(s,id)+h.fridge[id]>0;
         return row(illustration(dishArt(k)),name+' · '+price+' 金',items.map(id=>'<span class="'+(has(id)?'hasFood':'needsFood')+'">'+produceList[id][0]+(has(id)?'✓':'缺')+'</span>').join(' '),b('制作','cook '+k,'primary',!items.every(has)));
       }).join('');
@@ -9770,7 +9812,7 @@ Town.personPage=id=>{
  const i=p.scenes.indexOf(0),w=Town.events[id],sad=Town.blue(s,id);
  const greeting=Year.born(s)===id?'你记得我的生日呀！'+f.greet:Year.festival(s)>=0?Year.fairs[Year.festival(s)][0]+f.greet:sad?f.worry:rainAt(s)?f.rain:s.minutes<420||s.minutes>=1200?'今晚的月亮很好看。'+f.greet:s.minutes>=960?'收工啦，想沿着河边走一段。'+f.greet:s.minutes>=690&&s.minutes<810?'一起吃午餐吗？'+f.greet:f.greet;
  const details='<small>'+f.trait+'的'+f.role+' · '+Town.where(id)+'<br>住在'+Town.address[id%5]+'，在'+Town.shops[f.work].name+'工作</small>';
- return Town.stage(id)+Wilds.talk(id)+Trail.talk(id)+(id===12?Villa.entryLink():'')+(Year.born(s)===id||Year.festival(s)>=0?Almanac.entry():'')+box('<div class="caption"><b>'+Town.rank[h]+'</b><small>'+p.love+' / 100</small></div><div class="vHearts">'+'♥'.repeat(h)+'<span>'+'♥'.repeat(10-h)+'</span></div>'+details+
+ return Town.stage(id)+Kitchen.talk(id)+Wilds.talk(id)+Trail.talk(id)+(id===12?Villa.entryLink():'')+(Year.born(s)===id||Year.festival(s)>=0?Almanac.entry():'')+box('<div class="caption"><b>'+Town.rank[h]+'</b><small>'+p.love+' / 100</small></div><div class="vHearts">'+'♥'.repeat(h)+'<span>'+'♥'.repeat(10-h)+'</span></div>'+details+
  Town.say('「'+greeting+'」')+
  F(B(p.talk===s.day?'再聊聊':p.met?'聊天':'打个招呼','social chat','primary'),B(p.gift===s.day?'已送礼':h<2?'2 心送礼':'送礼','gift '+id,'',h<2||p.gift===s.day),
  sad&&h?B('陪一会儿','social help'):'')+
@@ -10109,7 +10151,7 @@ const Year={
      y.years.unshift(Year.annual(s));if(y.years.length>10)y.years.pop();y.base=Year.stats(s);
      Year.log(s,6);
    }
-   s.day++;s.wilds.rescue=0;Year.rain(s);Dream.morning(s);
+   s.day++;Kitchen.dawn(s);s.wilds.rescue=0;Year.rain(s);Dream.morning(s);
    if(Year.n(s)===1)Year.log(s,0,Year.season(s));
    if(s===state){
      const i=Year.festival(s),b=Year.born(s),next=Year.born({day:s.day+1});
@@ -10521,7 +10563,7 @@ Almanac.garden=function(){
      ids.map(i=>row(illustration(Year.art(i)),Year.items[i]+' ×'+y.stock[i],Year.req[Year.condition(i)],yB(Year.available(s,i)?'寻找':'等候','target '+i,'',!Year.available(s,i)))).join('');
  }
  const head=box(yNav(['春','夏','秋','冬'],'recipe',this.k)+'<small>每份用一份对应收成，享用可恢复生命和魔力。</small>');
- if(this.sub===2)return tabs+head+Year.ids(this.k,5).map(i=>row(illustration(Year.art(i)),Year.items[i]+' ×'+y.stock[i],Year.items[i-112]+' ×'+y.stock[i-112],yFlex(yB('做','cook '+i,'',!y.stock[i-112]),yB('吃','eat '+i,'',!y.stock[i])))).join('');
+ if(this.sub===2)return tabs+Kitchen.link()+head+Year.ids(this.k,5).map(i=>row(illustration(Year.art(i)),Year.items[i]+' ×'+y.stock[i],Year.items[i-112]+' ×'+y.stock[i-112],yFlex(yB('做','cook '+i,'',!y.stock[i-112]),yB('吃','eat '+i,'',!y.stock[i])))).join('');
  return tabs+box('<div class="caption"><b>'+Year.short(s)+' · 六畦四季田</b><small>'+Year.skyLabel(s)+'</small></div>'+
    '<div class="yPlots">'+y.fields.map((p,i)=>{
      const grown=p&&p[1]<=s.day,img=illustration(Year.plotIcon(p,s));
@@ -15808,7 +15850,7 @@ Object.assign(Dream,{
  storePanel(){
    const s=state,d=s.dream,B=this.B,m=this.mode,a=this.cat,t=this.theme;
    const modes=['market','used','builds','limited','sets','craft'];
-   const nav=this.bar(...modes.map((k,j)=>B(['新家具','旧物集','首胜','节庆','套装','手作'][j],'section '+j,m===k?'selected tab':''))).replace('hmBar','hmBar hmNav')+
+   const nav=Kitchen.link(2)+this.bar(...modes.map((k,j)=>B(['新家具','旧物集','首胜','节庆','套装','手作'][j],'section '+j,m===k?'selected tab':''))).replace('hmBar','hmBar hmNav')+
      this.bar(B('原家具店','basic'),B('仓库摆放','stock'),B('出售','sell'));
    const themes=this.bar(...stylesHome.map(([name,,c],j)=>B('<span class="hmDot" style="background:'+c+'"></span>'+name,'color '+j,t===j?'selected tab':'')));
    if(m==='used')return nav+box('每日四件，前三件六折，末件为随机古董。每件每天限购一次。')+this.deals().map(([id,c,p],j)=>row(this.art(id,c),furnishing[id][1],(j===3?'古董 · ':'')+stylesHome[c][0],B(d.market[j]===s.day?'已售':p+' 金','used '+j,'primary',s.gold<p||d.market[j]===s.day))).join('');
@@ -16007,7 +16049,7 @@ Object.assign(Dream,{
    }
    const oven=this.mode==='oven';
    const list=[10,11,12,0,1,2,3,4,5,6,7,8,9].filter(i=>!oven||this.methods[i]===2);
-   return box('<b>'+(oven?'烤箱 · 出炉时光':'厨房 · 亲手下厨')+'</b><p>炒、煮需要摆好的炉灶，烘焙需要烤箱。佳品会让做客的朋友更开心。</p>'+this.bar(B('炉灶与烤箱','market'),B('招待朋友','visit')))+list.map(i=>{
+   return Kitchen.link()+box('<b>'+(oven?'烤箱 · 出炉时光':'厨房 · 亲手下厨')+'</b><p>炒、煮需要摆好的炉灶，烘焙需要烤箱。佳品会让做客的朋友更开心。</p>'+this.bar(B('炉灶与烤箱','market'),B('招待朋友','visit')))+list.map(i=>{
      const [name,ids]=this.dish(i),m=this.methods[i],ok=i<10||s.dream.read&(1<<(i-10));
      return row(illustration(this.dishPic(i)),name+' ×'+this.dishCount(i),!ok?'去书架读故事学习':!this.has(m===2?'oven':'stove')?'请先摆放'+(m===2?'烤箱':'灶台'):ids.map(j=>produceList[j][0]+(heldGoods(s,j)+s.estate.fridge[j]?'✓':'缺')).join(' '),
        this.bar(B(['炒','煮','烤'][m],'prepare '+i,'primary',!this.cookOK(i)),i>=10&&this.dishCount(i)?B('吃','taste '+i):''));
@@ -16095,7 +16137,7 @@ Object.assign(Dream,{
    const msg=this.feedback||'来客会在房间里读书、休息。点他们就能聊聊近况。';
    const table=Array.from({length:13},(_,i)=>this.dishCount(i)?row(illustration(this.dishPic(i)),this.dish(i)[0]+' ×'+this.dishCount(i),(i<10&&d.quality[i]?'佳品 · ':'')+(ids.filter(n=>this.fav(n)===i).map(n=>Town.people[n].name).join('、')||'大家')+'喜欢',B('上桌','serve '+i,'primary',!tab||!ids.length||!ready)):'').join('');
    const friends=Town.people.filter(f=>s.town.contacts[f.id].love>=50);
-   return this.scene()+box('<b>'+(names||'花开小镇的好朋友')+'</b><p>'+msg+'</p>'+
+   return this.scene()+Kitchen.link(4)+box('<b>'+(names||'花开小镇的好朋友')+'</b><p>'+msg+'</p>'+
      this.bar(B('去客厅','go 0'),B('串门 '+(d.auto?'开':'关'),'auto'),B('送客','bye','',!ids.length))+
      '<small>舒适度 15 后，每三天会有五心朋友主动来访。最多同时招待四位，其中一位可留宿。</small>')+
      box('<b>邀请到家 · '+ids.length+'/4</b><p>五心可以来访，八心赠送展柜。留宿需要客房和床。</p>'+
@@ -16408,7 +16450,7 @@ const Wilds={
    a.used[b]=s.day;a.trail[z]=Town.add(a.trail[z],1);a.tools[t]=Town.add(a.tools[t],1);
    if(!a.travel[z])this.log(s,0,z);
    a.travel[z]=1;
-   return out
+   return out+Kitchen.lucky(s)
  },
  nodeName(s,p){
    if(p.i>=8)return this.rare[p.z];
@@ -17163,7 +17205,7 @@ Object.assign(Wilds,{
    if(!a.focus||g.activity||!Frontier.outside(s)||s.hunt.scout?.[0]===s.pet){g.wxPet=null;return}
    if((g.wxWait=(g.wxWait||0)-dt)<=0){
      g.wxWait=.25;
-     const list=this.points(g).map(v=>[v,distance(v,s),this.affinity(s,v)]).filter(([,d,b])=>d<(b?this.skill(s.pet)===5?194:142:68));
+     const list=this.points(g).map(v=>[v,distance(v,s),this.affinity(s,v)]).filter(([,d,b])=>d<(b?this.skill(s.pet)===5?194:142:68)+Kitchen.buff(s,'pet'));
      list.sort(([u,d,b],[v,e,c])=>d-e+(c-b)*52+((u.kind==='node')-(v.kind==='node'))*54);
      const next=list[0]?.[0];
      if(next&&g.wxPet!==next){
@@ -17551,6 +17593,956 @@ Object.assign(Wilds,{
 
 </script>
 <script>
+// kitchen.js
+'use strict';
+// Recipe IDs and ingredient positions are persisted. Append only to the catalogue.
+const Kitchen={
+  groups:'家常炒菜 汤羹 主食 蒸制食品 煎炸食品 烘焙甜品 中式传统点心 饮品 节日限定料理 幻想料理'.split(' '),
+  ranks:'厨房新手 家常好手 小镇厨师 风味名厨 四季主厨 森林食神'.split(' '),
+  quality:'普通 美味 精致 完美 传说'.split(' '),
+  slots:['主食','饮品','甜点'],
+  seasons:[[21,40,96,104,105],[32,74,91,106,107],[22,80,85,101,108],[20,78,95,103,110]],
+  // In-game calendar, 28 days per season. The date opens a permanent recipe.
+  holidays:'春节 元宵节 清明节 樱花节 端午节 七夕节 中秋节 重阳节 腊八节 除夕'.split(' '),
+  dates:[1,15,4,5,33,43,71,65,92,112],
+  tools:'料理台 洗菜池 炒锅 平底锅 汤锅 蒸笼 烤箱 电饭煲 烘焙台 搅拌机 咖啡机 冰箱 发酵缸 调料架 餐桌'.split(' '),
+  uses:'切片切丁 冲洗食材 快炒颠锅 煎蛋翻鱼 慢火炖煮 蒸鱼蒸点 烘烤上色 焖饭煮粥 揉面裱花 调饮碎冰 萃取奶泡 冷藏取用 酸奶酒酿 调味加分 摆盘聚餐'.split(' '),
+  costs:[0,0,0,0,0,45,95,62,35,48,90,0,70,55,0],
+  levels:[1,1,1,1,1,2,4,2,2,2,5,1,4,3,1],
+  methods:'炒 煮 煎 蒸 炸 烤 焖 调 冰 咖 酿'.split(' '),
+  toolFor:[2,4,3,5,2,6,7,9,9,10,12],
+  // Intro supplies and purchased ingredients live separately from farm/field stock.
+  extra:'青椒 蘑菇 鸡肉 葱 豆腐 酱油 青菜 蒜 洋葱 牛肉 猪肉 糖 花生 辣椒 茄子 糯米 松子 醋 虾仁 银耳 梨 鲜鱼 姜 黄瓜 小米 咖喱 山药 面粉 芝麻 奶酪 可可 香草 肉桂 桃花 红豆 茶叶 红枣 山楂 绿豆 柠檬 咖啡豆'.split(' '),
+  book:[],foods:[],
+  setup(){
+    const lines=(`番茄炒蛋 炒 番茄 鸡蛋
+青椒土豆丝 炒 土豆 青椒
+胡萝卜炒玉米 炒 胡萝卜 玉米
+蘑菇炒鸡丁 炒 蘑菇 鸡肉 葱
+家常豆腐 炒 豆腐 青椒 酱油
+蒜蓉青菜 炒 青菜 蒜
+洋葱炒牛肉 炒 洋葱 牛肉
+鱼香肉丝 炒 猪肉 胡萝卜 青椒 糖
+宫保鸡丁 炒 鸡肉 花生 辣椒
+地三鲜 炒 茄子 土豆 青椒
+辣炒年糕 炒 糯米 辣椒 洋葱
+松仁玉米 炒 玉米 松子
+糖醋里脊 炒 猪肉 番茄 糖 醋
+醋溜白菜 炒 冬白菜 醋
+虾仁滑蛋 炒 虾仁 鸡蛋 葱
+秋葵小炒 炒 秋葵 胡萝卜
+笋尖炒肉 炒 春笋 猪肉
+麻婆豆腐 炒 豆腐 牛肉 辣椒
+番茄蛋花汤 煮 番茄 鸡蛋
+蘑菇鸡汤 煮 蘑菇 鸡肉
+冬日小火锅 煮 冬白菜 牛肉 豆腐 辣椒
+春笋鲜汤 煮 春笋 葱 猪肉
+南瓜栗子浓汤 煮 南瓜 栗子 牛奶
+萝卜丸子汤 煮 胡萝卜 猪肉
+银耳雪梨羹 煮 银耳 梨 糖
+山野菌菇汤 煮 松茸 蘑菇
+玉米排骨汤 煮 玉米 猪肉
+土豆牛腩汤 煮 土豆 牛肉 番茄
+西湖牛肉羹 煮 牛肉 鸡蛋 葱
+鲫鱼豆腐汤 煮 鲜鱼 豆腐 姜
+黄金蛋炒饭 炒 鸡蛋 水稻
+葱油拌面 煮 小麦 葱 酱油
+夏日凉面 煮 小麦 黄瓜 花生
+胡萝卜焖饭 焖 胡萝卜 水稻
+南瓜小米粥 焖 南瓜 小米
+番茄牛肉面 煮 小麦 番茄 牛肉
+鲜虾馄饨 煮 小麦 虾仁 猪肉
+香菇鸡肉饭 焖 水稻 蘑菇 鸡肉
+土豆咖喱饭 焖 水稻 土豆 咖喱 鸡肉
+山药粥 焖 水稻 山药
+春日花瓣饭 焖 水稻 樱花瓣
+菠萝炒饭 炒 水稻 菠萝 虾仁
+蜜汁叉烧饭 烤 水稻 猪肉 蜂蜜
+松茸焖饭 焖 水稻 松茸
+菌菇炒面 炒 小麦 蘑菇 青菜
+清蒸鱼 蒸 鲜鱼 姜 葱
+水蒸蛋 蒸 鸡蛋 葱
+粉蒸肉 蒸 猪肉 水稻
+荷叶糯米鸡 蒸 荷花 糯米 鸡肉
+蒸南瓜 蒸 南瓜
+玉米馒头 蒸 玉米 小麦
+翡翠菜包 蒸 青菜 小麦
+虾仁烧卖 蒸 糯米 虾仁
+蒜蓉蒸茄子 蒸 茄子 蒜
+清蒸桂香蟹 蒸 桂香蟹 姜
+太阳煎蛋 煎 鸡蛋
+香煎鱼 煎 鲜鱼 姜
+牛奶松饼 煎 面粉 鸡蛋 牛奶
+香煎豆腐 煎 豆腐 葱
+葱香土豆饼 煎 土豆 葱 面粉
+脆皮炸鸡 炸 鸡肉 面粉
+金黄薯条 炸 土豆
+炸虾天妇罗 炸 虾仁 面粉 鸡蛋
+酥炸蘑菇 炸 蘑菇 面粉
+芝麻球 炸 糯米 芝麻
+草莓奶油蛋糕 烤 草莓 面粉 鸡蛋 牛奶
+蓝莓芝士塔 烤 蓝莓 奶酪 面粉
+桃子蛋糕 烤 桃子 牛奶 鸡蛋 面粉
+樱桃小派 烤 樱桃 面粉
+巧克力曲奇 烤 可可 面粉 糖
+焦糖布丁 蒸 鸡蛋 牛奶 糖
+蜂蜜吐司 烤 蜂蜜 面粉 牛奶
+玫瑰花饼 烤 玫瑰 面粉 糖
+南瓜派 烤 南瓜 面粉 鸡蛋
+香草冰淇淋 冰 牛奶 糖 香草
+莓果酸奶 酿 草莓 牛奶
+草莓果酱 煮 草莓 糖
+苹果肉桂卷 烤 苹果 肉桂 面粉
+烤红薯 烤 红薯
+栗子蒙布朗 烤 栗子 牛奶 面粉
+桂花糯米糕 蒸 桂花 糯米
+桃花酥 烤 桃花 面粉 糖
+红豆沙包 蒸 红豆 小麦
+龙井茶酥 烤 茶叶 面粉
+山药枣泥糕 蒸 山药 红枣
+糖炒栗子 炒 栗子 糖
+桂花酒酿 酿 糯米 桂花
+冰糖葫芦 煮 山楂 糖
+绿豆糕 蒸 绿豆 糖
+荷香莲子羹 煮 莲蓬 银耳
+草莓牛奶 调 草莓 牛奶
+西瓜冰沙 冰 西瓜
+桃桃冷泡茶 调 桃子 茶叶
+蜂蜜柠檬水 调 蜂蜜 柠檬
+森林拿铁 咖 咖啡豆 牛奶
+冬日热可可 咖 可可 牛奶
+春芽茶 调 雨露芽 茶叶
+玫瑰奶茶 调 玫瑰 牛奶 茶叶
+蓝莓气泡水 调 蓝莓 柠檬
+冰椰咖啡 咖 青椰 咖啡豆
+葡萄酸奶 酿 葡萄 牛奶
+桂花乌龙茶 调 桂花 茶叶
+新春饺子 煮 小麦 猪肉 冬白菜
+元宵汤圆 煮 糯米 芝麻 糖
+清明青团 蒸 嫩艾草 糯米 红豆
+樱花糕 蒸 樱花瓣 糯米 糖
+端午粽子 蒸 糯米 红枣
+七夕巧果 炸 面粉 芝麻 糖
+中秋月饼 烤 面粉 红豆 鸭蛋
+重阳糕 蒸 糯米 栗子 红枣
+腊八粥 焖 水稻 红豆 花生 红枣
+除夕团圆锅 煮 鲜鱼 虾仁 冬白菜 豆腐
+银月蜜露 调 银月草 蜂蜜
+彩虹花慕斯 冰 彩虹花 牛奶 糖
+星光花茶 调 星星花 茶叶
+冰晶果雪酪 冰 冰晶果 牛奶
+晨露花糖 煮 晨露花瓣 糖
+金蜜烤鸡 烤 金色蜂蜜 鸡肉
+云朵舒芙蕾 烤 云绒花 鸡蛋 牛奶
+荧光蘑菇煲 煮 荧光蘑菇 月光草 鸡肉`).split('\n');
+    const fixed=new Set(lines.flatMap(l=>l.split(' ').slice(2)));
+    const add=(label,source,id,cost)=>{if(fixed.delete(label))this.foods.push({label,source,id,cost})};
+    for(let i=0;i<28;i++)add(produceList[i][0],'farm',i,Math.ceil(produceList[i][3]*1.45));
+    for(let i=0;i<96;i++)add(Year.items[i],'year',i,0);
+    Wilds.rare.forEach((n,i)=>add(n,'wild',i,0));
+    this.extra.forEach((n,i)=>add(n,'shop',i,/鸡肉|牛肉|猪肉|虾仁|鲜鱼|奶酪|松子/.test(n)?15:/葱|姜|糖|蒜|醋|辣椒|酱油/.test(n)?4:8));
+    if(fixed.size)throw Error('缺少食材 '+[...fixed]);
+    this.book=lines.map((line,id)=>{
+      const [name,method,...list]=line.split(' '),group=[18,30,45,55,65,80,90,102,112,120].findIndex(n=>id<n);
+      const ids=list.map(n=>this.foods.findIndex(f=>f.label===n)),tool=this.toolFor[this.methods.indexOf(method)];
+      const gear=method==='烤'&&list.includes('面粉')?[8,tool]:[tool];
+      const slot=group===7||[112,114].includes(id)?1:group===5||group===6||[103,104,105,107,108,109,113,115,116,118].includes(id)?2:0;
+      const special={20:'cold',32:'heat',55:'life',74:'heat',78:'cold',85:'guard',90:'pet',91:'heat',94:'speed',95:'cold',96:'luck',103:'cold',108:'night',111:'guard',112:'night',113:'luck',114:'regen',115:'heat',116:'pet',117:'power',118:'life',119:'guard'};
+      const effect=special[id]||['power','life','speed','regen','guard','pet','luck','regen','life','night'][group];
+      const base=ids.reduce((a,i)=>a+(this.foods[i].cost||32),0);
+      return {id,name,group,ids,method,gear,slot,effect,base};
+    });
+  },
+  fresh(){
+    const z=n=>Array(n).fill(0), supply=this.foods.map(f=>['番茄','鸡蛋','水稻','草莓','牛奶','糖'].includes(f.label)?(f.label==='鸡蛋'?3:1):0);
+    return {supply,gear:this.costs.map(v=>+!v),xp:0,known:this.book.map(r=>+([0,1,2,18,19,30,45,55,57,61,65,76,90,91].includes(r.id)||r.id===102)),
+      made:z(120),best:z(120),stock:z(600),sold:0,market:0,compost:0,failed:0,
+      buffs:[null,null,null],job:null,served:z(20),declined:z(20),parties:z(7),lastParty:0,
+      table:Array(6).fill(-1),icing:Array(3).fill(0),helpers:z(20),friendGift:z(20),luck:0,highlight:-1};
+  },
+  valid(s){
+    const k=s.kitchen,A=Journey.array,bit=v=>v===1||v===0,day=v=>intRange(v,0,s.day),dish=i=>intRange(i,0,119);
+    if(!Journey.fields(k,this.fresh())||!A(k.supply,this.foods.length)||!A(k.gear,15,bit)||!k.gear.every((v,i)=>v||this.costs[i])||
+      !A(k.known,120,bit)||!A(k.made,120)||!A(k.best,120,v=>intRange(v,0,4))||!A(k.stock,600)||!A(k.parties,7)||
+      ![k.sold,k.xp,k.compost,k.failed].every(countValue)||![k.market,k.luck,k.lastParty].every(day)||
+      !A(k.buffs,3,(b,i)=>b===null||Array.isArray(b)&&b.length===3&&dish(b[0])&&this.book[b[0]].slot===i&&intRange(b[1],0,4)&&day(b[2]))||
+      !A(k.icing,3,n=>intRange(n,0,24))||!A(k.table,6,n=>intRange(n,-1,599))||!intRange(k.highlight,-1,119)||
+      ![k.declined,k.served,k.helpers].every(a=>A(a,20,day))||!A(k.friendGift,20,bit))return false;
+    const j=k.job;
+    return j===null||Array.isArray(j)&&j.length===4&&intRange(j[0],0,19)&&dish(j[1])&&bit(j[2])&&countValue(j[3])&&this.preferences[j[0]].includes(j[1]);
+  }
+};
+Kitchen.setup();
+Journey.add('kitchen','1.13',Kitchen);
+
+</script>
+<script>
+// kitchen-rules.js
+'use strict';
+Object.assign(Kitchen,{
+  level(s){return Math.min(50,1+Math.floor(Math.sqrt(s.kitchen.xp/4)))},
+  rank(s){return this.ranks[[5,12,22,35,49,50].findIndex(n=>n>=this.level(s))]},
+  owned(s,i){return !!(s.kitchen.gear[i]||i===6&&Dream.has('oven',s))},
+  mats(i){const lv=this.levels[i];return [lv+1,lv,lv>=4?1:0]},
+  equip(s,i,buy){
+    if(!intRange(i,0,14)||this.owned(s,i)||this.level(s)<this.levels[i])return false;
+    const m=this.mats(i);
+    if(buy){if(this.costs[i]>s.gold)return false;s.gold-=this.costs[i]}
+    else{if(!Town.materials(s,m))return false;Town.addMaterials(s,...m.map(v=>-v))}
+    s.kitchen.gear[i]=1;return true;
+  },
+  count(s,i){
+    const {source,id}=this.foods[i],v=s.kitchen.supply[i];
+    if(source==='farm')return v+heldGoods(s,id)+s.estate.fridge[id];
+    if(source==='year')return v+s.year.stock[id];
+    if(source==='wild')return v+s.wilds.bag[id];
+    if(this.foods[i].label==='鲜鱼')return v+s.year.stock.slice(32,56).reduce((sum,n,j)=>sum+(!/蟹|虾/.test(Year.items[32+j])?n:0),0);
+    return v;
+  },
+  use(s,i,n){
+    const {source,id}=this.foods[i],k=s.kitchen;
+    const from=Math.min(k.supply[i],n);k.supply[i]-=from;n-=from;
+    if(!n)return;
+    if(source==='farm'){
+      const a=Math.min(heldGoods(s,id),n);if(a)Town.addItem(s,id,-a);s.estate.fridge[id]-=n-a;
+    }else if(source==='year')s.year.stock[id]-=n;
+    else if(source==='wild')s.wilds.bag[id]-=n;
+    else for(let j=32;j<56&&n;j++)if(!/蟹|虾/.test(Year.items[j])){
+      const a=Math.min(n,s.year.stock[j]);s.year.stock[j]-=a;n-=a;
+    }
+  },
+  buy(s,i,n=1){
+    const f=this.foods[i],k=s.kitchen;if(!f?.cost||!intRange(n,1,5)||s.gold<f.cost*n||!countValue(k.supply[i]+n))return false;
+    s.gold-=f.cost*n;k.supply[i]+=n;return true;
+  },
+  match(ids,method){return this.book.find(d=>d.method===method&&ids.length===d.ids.length&&d.ids.every(i=>ids.includes(i)))},
+  holiday(s,id){return this.dates[id-102]===Year.dateIn(s)||id===103&&Year.season(s)===3},
+  known(s,id){
+    const k=s.kitchen,r=this.book[id];
+    return !!(k.known[id]||k.made[id]||r.group===8&&this.holiday(s,id)||
+      r.group===9&&s.wilds.dug>=1+(id-112)*2||
+      r.group<8&&this.level(s)>=3+id%12||r.group<8&&this.seasons[Year.season(s)].includes(id));
+  },
+  cost(id){return 12+this.book[id].group*3},
+  source(s,id){
+    if(this.known(s,id))return '已学会';
+    if(id>=112)return '累计挖宝 '+s.wilds.dug+'/'+(1+2*(id-112))+' 或自由研究';
+    if(id>=102){const d=this.dates[id-102];return Year.short({day:d})+' '+this.holidays[id-102]+' 开放'}
+    return '厨师 Lv.'+(3+id%12)+' 或购买、研究';
+  },
+  learn(s,id){
+    if(!this.book[id]||id>=102||this.known(s,id)||s.gold<this.cost(id))return false;
+    s.gold-=this.cost(id);s.kitchen.known[id]=1;return true;
+  },
+  dawn(s){
+    const k=s.kitchen;if(!k)return;
+    k.buffs.fill(null);s.hp=Math.min(s.hp,maxLife(s));
+    this.dates.forEach((day,i)=>{if(day===Year.dateIn(s))k.known[102+i]=1});
+  },
+  enough(s,r,n){return r.ids.every(i=>this.count(s,i)>=n)&&r.gear.every(i=>this.owned(s,i))},
+  finish(s,p){
+    const k=s.kitchen,r=this.book[p.id],id=r?.id,n=p.n,fast=p.mode===2;
+    if(!r||!intRange(n,1,5)||(!fast&&n!==1)||!this.enough(s,r,n)||!intRange(p.mode,0,2)||
+      fast&&k.made[id]<(n>1?6:3)||!this.known(s,id)&&(!p.research||r.group===8))return false;
+    const pair=k.job&&k.job[1]===id&&k.job[2]&&!fast;
+    const score=fast?56:Math.round(100*p.good/p.steps.length);
+    if(!Number.isFinite(score)||score<0||score>100)return false;
+    const bonus=Math.min(8,Math.floor(this.level(s)/6))+Math.min(7,k.made[id])+(this.owned(s,13)?4:0)+(pair?8:0);
+    const grade=Math.min(fast?1:p.mode===1?2:4,[30,55,78,95,112].filter(n=>score+bonus>=n).length-1);
+    const index=id*5+grade;
+    if(grade>=0&&(!countValue(k.stock[index]+n)||!countValue(k.made[id]+n)))return false;
+    for(const i of r.ids)if(grade>=0||!['wild','year'].includes(this.foods[i].source))this.use(s,i,n);
+    if(s.wilds.display>=0&&!Wilds.stock(s,s.wilds.display))s.wilds.display=-1;
+    if(grade<0){k.compost=Town.add(k.compost,1);k.failed=Town.add(k.failed,1);return {id,score,grade,n,xp:0}}
+    const xp=(fast?2:10+grade*2+(p.research?3:0))*n;
+    k.known[id]=1;k.xp=Town.add(k.xp,xp);k.made[id]+=n;k.best[id]=Math.max(k.best[id],grade);k.stock[index]+=n;
+    if(pair)k.helpers[k.job[0]]=s.day;
+    if(id===65&&p.icing?.length===3)k.icing=p.icing.slice();
+    k.highlight=id;
+    return {id,score,grade,n,xp,index};
+  },
+  failMix(s,ids){
+    if(ids.length<2||ids.length>4||new Set(ids).size!==ids.length||!ids.every(i=>this.foods[i]&&this.count(s,i)))return false;
+    const used=ids.filter(i=>!['wild','year'].includes(this.foods[i].source));
+    if(!used.length)return false;
+    used.forEach(i=>this.use(s,i,1));s.kitchen.failed=Town.add(s.kitchen.failed,1);s.kitchen.compost=Town.add(s.kitchen.compost,1);return true;
+  },
+  fertilize(s){
+    const field=s.year.fields.find(f=>f&&f[1]>s.day);
+    if(!field||!s.kitchen.compost)return false;
+    s.kitchen.compost--;field[1]--;return true;
+  },
+  effects:{speed:['移速',5],power:['攻击',1],life:['生命上限',1],regen:['每秒回魔',1],guard:['首领伤害加成',1],
+    luck:['每日首次采集小麦',1],pet:['伙伴搜寻半径',24],night:['夜间攻击',1],cold:['抗寒护甲',12],heat:['耐热护甲',12]},
+  strength(r,q){return this.effects[r.effect][1]*(q>=3?2:1)},
+  buff(s,key){
+    if(!s?.kitchen?.buffs)return 0;
+    let n=0;
+    for(const b of s.kitchen.buffs)if(b&&b[2]===s.day){
+      const r=this.book[b[0]];if(r.effect===key)n=Math.max(n,this.strength(r,b[1]));
+    }
+    return n;
+  },
+  hit(s,m){return (nightAt(s)?this.buff(s,'night'):0)+(m.kind===6?this.buff(s,'guard'):0)},
+  armor(s){return Math.max(Year.season(s)===3||s.zone===8?this.buff(s,'cold'):0,Year.season(s)===1||[7,9].includes(s.zone)?this.buff(s,'heat'):0)},
+  lucky(s){
+    const n=this.buff(s,'luck');
+    if(!n||s.kitchen.luck===s.day)return '';
+    s.kitchen.luck=s.day;Town.addItem(s,9,n);return ' · 额外小麦 ×'+n;
+  },
+  eat(s,index){
+    const k=s.kitchen,r=this.book[Math.floor(index/5)];if(!r||!k.stock[index])return false;
+    k.stock[index]--;k.buffs[r.slot]=[r.id,index%5,s.day];
+    s.hp=Math.min(maxLife(s),s.hp+2+index%5);
+    s.bloom.mana=Math.min(maxMana(s),s.bloom.mana+8+(index%5)*3);
+    if(r.effect==='pet')bondUp(palAt(s),2,1);
+    return true;
+  },
+  price(s,index){
+    const k=s.kitchen,r=this.book[Math.floor(index/5)],n=k.market===s.day?k.sold:0;
+    return Math.max(1,Math.floor(r.base*(.58+.085*(index%5))*(n<3?1:n<6?.6:.25)));
+  },
+  sell(s,i){
+    const k=s.kitchen;if(!k.stock[i])return false;
+    const v=this.price(s,i);if(!countValue(s.gold+v))return false;
+    if(k.market!==s.day){k.market=s.day;k.sold=0}
+    k.stock[i]--;k.sold=Town.add(k.sold,1);s.gold+=v;return v;
+  }
+});
+
+</script>
+<script>
+// kitchen-social.js
+'use strict';
+Object.assign(Kitchen,{
+  preferences:[[72,0],[65,57],[94,90],[114,19],[81,1],[37,30],[24,18],[83,31],[42,0],[87,76],[27,30],[112,19],[60,55],[40,2],[70,57],[33,0],[77,90],[113,19],[80,2],[20,18]],
+  wishes:'想把花的香味也留下来|今天烤了一天蛋糕，想尝尝你的手艺|一起在窗边喝点什么吧|晚上的观星课会有点冷|午饭要和新裙子一样好看|陪小家伙们跑了一上午，肚子好饿|想来点清淡的|书读到一半，肚子先叫了|刚送完最后一封信|想尝一口晶亮亮的甜点|今晚还得去巡林，吃饱再走|想找点灵感调试新魔法|木料都锯好啦，想来点香喷喷的|等云散的工夫，能一起吃饭吗|想尝尝牧场的鲜奶做的点心|今天的庄稼长得真好，一起庆祝吧|我想知道果子还有什么吃法|来点森林里的味道吧|好久没吃到小时候的味道了|镇上的灯都亮了，该开饭啦'.split('|'),
+  reviews:['香气好像跟着我走到了花园。','这口感，明天我要写进自己的手记。','再配一杯热饮就更好了。','嗯，连指尖都暖和起来了。','我想慢慢吃完最后一口。'],
+  events:['生日会','围炉火锅','下午茶','中秋赏月','年夜饭','林间野餐','宠物派对'],
+  rules:['寿星到场 · 任意甜点','冬日小火锅或团圆锅','甜点与饮品各一','秋 15 日 · 中秋月饼','冬 28 日或春 1 日 · 主食与甜点','主食与饮品各一','伙伴陪伴 · 任意主食'],
+  accept(s,i,choice){
+    const k=s.kitchen;
+    if(k.job||!Town.arrived(s,i)||!intRange(choice,0,3)||k.declined[i]===s.day||k.served[i]===s.day)return false;
+    if(choice===3){k.declined[i]=s.day;return true}
+    const id=this.preferences[i][choice===1?1:0];k.helpers[i]=0;k.job=[i,id,+(choice===2),k.made[id]];k.known[id]=1;return true;
+  },
+  favorite(s,i){
+    const k=s.kitchen,id=this.preferences[i][0];
+    if(!Town.arrived(s,i)||s.town.contacts[i].love<30||k.friendGift[i])return false;
+    k.friendGift[i]=1;k.known[id]=1;
+    const gift=this.book[id].ids.find(j=>this.foods[j].cost);if(gift!==undefined)k.supply[gift]=Town.add(k.supply[gift],1);
+    return true;
+  },
+  findStock(s,id){return s.kitchen.stock.findIndex((n,i)=>n>0&&Math.floor(i/5)===id)},
+  deliver(s,invite){
+    const k=s.kitchen,j=k.job;if(!j)return '';
+    const [i,id,together,prior]=j,ix=this.findStock(s,id);
+    if(ix<0||together&&(k.made[id]<=prior||!k.helpers[i])||k.served[i]===s.day)return '';
+    const r=this.book[id],q=ix%5,tip=Math.min(40,Math.ceil(.5*r.base)+q*2),love=2+q+2*together+(invite?2:0)+(Year.born(s)===i?3:0);
+    k.stock[ix]--;Town.friend(s,i,love);s.gold=Town.add(s.gold,tip);k.served[i]=s.day;k.job=null;
+    const gift=(id+13+i)%90;k.known[gift]=1;
+    if(invite)this.feast={guests:[i],dishes:[-1,ix,-1,-1,-1,-1],event:-1};
+    return Town.people[i].name+'「'+r.name+'！'+(q>=3?'好吃得让我舍不得吞下去。':this.reviews[i%5])+'」好感 +'+love+' · '+tip+' 金 · 分享了'+this.book[gift].name+'的做法';
+  },
+  plate(s,index,pos){
+    const k=s.kitchen;
+    if(!intRange(index,-1,599)||!intRange(pos,0,5)||index!==-1&&!k.stock[index])return false;
+    if(k.table[pos]!==-1)k.stock[k.table[pos]]++;if(index!==-1)k.stock[index]--;k.table[pos]=index;return true;
+  },
+  guests(s){
+    const a=Dream.invited(s);
+    if(this.guest>=0&&Town.arrived(s,this.guest)&&!a.includes(this.guest))a.unshift(this.guest);
+    return a.slice(0,4);
+  },
+  eventOK(s,i,guests){
+    const k=s.kitchen,ids=k.table.filter(v=>v>=0).map(v=>Math.floor(v/5)),has=n=>ids.some(id=>this.book[id].slot===n);
+    if(!ids.length||k.lastParty===s.day||(!guests.length&&i!==6))return false;
+    return !![(guests.includes(Year.born(s))||s.year.own===Year.dateIn(s))&&has(2),ids.includes(20)||ids.includes(111),
+      has(2)&&has(1),Year.dateIn(s)===71&&ids.includes(108),[1,112].includes(Year.dateIn(s))&&has(0)&&has(2),has(0)&&has(1),has(0)][i];
+  },
+  party(s,i){
+    const k=s.kitchen,guests=this.guests(s);
+    if(!this.eventOK(s,i,guests))return '';
+    const dishes=k.table.slice(),ids=dishes.filter(v=>v>=0).map(v=>Math.floor(v/5));
+    const happy=guests.filter(g=>this.preferences[g].some(id=>ids.includes(id)));
+    guests.forEach(g=>Town.friend(s,g,3+(happy.includes(g)?3:0)+(Year.born(s)===g?3:0)));
+    if(i===6)bondUp(palAt(s),15,5);
+    k.parties[i]=Town.add(k.parties[i],1);k.lastParty=s.day;k.table.fill(-1);k.xp=Town.add(k.xp,10);
+    this.feast={guests,dishes,event:i};
+    const who=happy[0]??guests[0];
+    return this.events[i]+' · 厨艺 +10 '+(i===6?'· 伙伴亲密 +5 ':'')+(who===undefined?'伙伴开心地摇了摇尾巴！':Town.people[who].name+'「'+(happy.length?'还记得我喜欢的那一道，真开心！':this.reviews[who%5])+'」');
+  }
+});
+
+</script>
+<script>
+// kitchen-art.js
+'use strict';
+Object.assign(Kitchen,{
+  tint(name){
+    const a=[[/番茄|樱桃|草莓|红豆|红枣|山楂|辣椒|石榴/,'#e95251'],[/牛奶|面粉|水稻|豆腐|糯米|奶酪|银耳/,'#fff9df'],[/黄瓜|青椒|青菜|荷花|秋葵|嫩艾|茶|薄荷|春笋/,'#7fb951'],[/可可|咖啡|牛肉|栗子|蘑菇|酱油|芝麻/,'#91513e'],[/南瓜|胡萝卜|咖喱/,'#ff8f35'],[/桃|樱花|玫瑰|虾|猪肉|云绒/,'#ff9aa5'],[/葡萄|蓝莓|星星|茄子|红薯/,'#9462af'],[/银月|鲜鱼|冰晶|荧光/,'#59cfc6']];
+    return a.find(p=>p[0].test(name))?.[1]||'#ffcb51';
+  },
+  pic(id){
+    return cached('kbDish'+id,()=>surface(36,32,({g,r,e,l,box,star,flower,sparkle,poly})=>{
+      const d=this.book[id],n=d.name,colors=d.ids.map(i=>this.tint(this.foods[i].label)),cream='#fffbed',red='#ed4955',leaf='#66a047',dark='#904c36',tan='#e49a4b',c=colors[0];
+      const rng=randomSeed(817+id*311),bits=(x,y,w,h,a,b=2)=>{for(let j=0;j<a;j++){
+        const ang=rng()*6.28,f=Math.sqrt(rng()),u=x+Math.cos(ang)*f*w,v=y+Math.sin(ang)*f*h;
+        e(u,v,b,b*.68,colors[j%colors.length]);r(u-1,v-1,b,1,j%2?milk:'#ffdf96')
+      }};
+      const berry=(x,y)=>{e(x,y,2,2,plum);e(x,y-1,2,2,red);r(x-1,y-2,1,1,milk);l(x,y-3,x+2,y-4,leaf,1)};
+      const plate=()=>{e(18,23,16,7,ink);e(18,22,15,7,'#95abab');e(18,21,15,6,cream);e(18,21,12,4,'#f2cf9d')};
+      const bowl=()=>{e(18,24,9,6,ink);e(18,20,14,9,ink);e(18,19,13,9,'#70babb');e(18,19,12,7,'#c1eed5');e(18,17,14,6,ink);e(18,17,13,5,cream);e(18,17,12,4,'#dfa344');r(15,27,6,1,cream)};
+      if(d.slot===1){
+        const hot=['咖'].includes(d.method)||/茶|可可/.test(n);
+        if(hot){e(27,18,7,6,ink);e(27,18,5,4,cream);e(27,18,3,3,'#f8bc73')}
+        box(6,8,22,22,4,ink);box(7,9,20,20,4,hot?'#ffcd9e':'#cdf4ef');
+        box(9,11,16,hot?7:16,2,c);e(17,10,10,4,ink);e(17,10,9,3,cream);e(17,10,8,2,c);
+        if(hot){flower(17,20,c,cream,2);l(16,3,17,1,cream,2);e(17,10,3,1,cream)}
+        else{l(19,14,24,2,plum,2);l(20,13,25,2,'#ffe09c');box(11,17,4,4,1,cream);box(18,22,4,3,1,milk);r(8,14,1,11,cream);e(9,8,4,4,colors.at(-1));if(id===90)berry(9,8)}
+      }else if(d.group===1||/粥|饭|面|馄饨|汤圆|饺子|羹|酪|酒酿|火锅|煲|团圆锅/.test(n)){
+        bowl();
+        if(/饭|粥/.test(n))e(18,15,10,5,milk);
+        if(/面/.test(n))for(let j=0;j<5;j++){e(13+j*2,15,5,3,dark);e(13+j*2,14,5,3,gold)}
+        bits(18,15,10,4,16);
+        if(/汤圆|馄饨|饺子/.test(n))for(let j=0;j<4;j++)e([12,18,24,17][j],[14,11,15,18][j],3,3,cream);
+        for(let j=0;j<3;j++){r(13+j*5,5-j,1,4,cream);r(14+j*5,3-j,1,2,cream)}
+      }else if(/鱼/.test(n)&&id!==7){
+        plate();poly([[11,17],[3,10],[4,23]],ink);e(20,16,12,6,ink);e(20,16,11,5,id===45?'#7ccfc7':tan);
+        e(27,15,2,2,milk);r(27,14,2,2,ink);for(let j=0;j<3;j++)l(13+4*j,18,16+4*j,13,cream,1);l(10,14,20,10,leaf,2);
+      }else if(/蛋糕|糕$|慕斯|蒙布朗|布丁|舒芙蕾/.test(n)){
+        plate();box(6,10,24,14,3,ink);box(7,10,22,13,3,c);r(8,16,20,3,cream);e(18,11,11,5,cream);e(18,10,9,3,id===65?milk:c);
+        for(let i=0;i<3;i++)if(id===65)berry(12+i*6,i===1?6:9);else flower(12+6*i,i===1?6:9,colors.at(-1),gold,1);
+      }else if(id===55||id===46){
+        plate();e(18,17,12,7,dark);e(17,16,12,7,milk);e(18,15,6,5,'#ef792a');e(18,14,5,4,gold);r(16,12,3,2,cream)
+      }else if(id===76){box(8,8,20,22,4,ink);box(9,9,18,20,4,red);r(7,6,22,5,dark);r(8,6,20,3,gold);r(10,15,16,9,milk);berry(18,20)}
+      else if(id===87){l(12,30,25,4,dark,2);for(let j=0;j<3;j++){e(15+j*4,22-j*8,5,5,plum);e(15+j*4,21-j*8,4,4,red);r(13+j*4,18-j*8,3,2,cream)}}
+      else if(id===74){poly([[10,15],[26,15],[18,31]],dark);poly([[12,16],[24,16],[18,29]],tan);for(let j=0;j<3;j++)e(18,15-j*5,9-j*2,4,cream);berry(21,4)}
+      else if(id===106){plate();poly([[4,23],[14,6],[24,23]],'#42794b');poly([[12,22],[22,4],[32,22]],leaf);l(16,13,28,17,milk);l(23,8,21,22,milk)}
+      else if(/派|饼|塔|月饼|曲奇|酥|卷/.test(n)){
+        plate();for(let j=0;j<2;j++){const x=14+j*7,y=18-j*5;e(x,y,9,6,dark);e(x,y-2,9,5,tan);e(x,y-3,7,4,gold);flower(x,y-3,id===108?dark:c,cream,1.5)}
+      }else if(/包|馒头|青团|球|烧卖|栗子|红薯|吐司/.test(n)){
+        plate();for(let j=0;j<3;j++){const x=[18,11,24][j],y=[11,18,19][j];e(x,y,7,6,dark);e(x,y-1,6,5,/包|馒头/.test(n)?milk:c);r(x-3,y-4,5,2,cream);r(x,y-2,2,2,tan)}
+      }else{
+        plate();e(18,17,12,6,dark);e(18,16,12,6,tan);
+        if(/丝|薯条/.test(n))for(let j=0;j<8;j++)l(9+j*2,20,6+j*3,7+Math.floor(rng()*7),j%2?gold:'#ffde89',2);
+        else bits(18,15,10,5,20,3);
+        l(15,10,20,8,leaf,2);r(19,17,3,2,leaf);r(12,14,2,2,leaf)
+      }
+      // Silhouettes and toppings that distinguish similar ingredients and preparations.
+      const repaint=()=>g.clearRect(0,0,36,32);
+      if([1,7].includes(id)){for(let j=0;j<8;j++)l(8+j*2,20-j%3,14+j*2,12+j%2,j%3===0?leaf:id===1?milk:'#d97b5e',2)}
+      if(id===10){repaint();plate();for(let j=0;j<7;j++){let h=7+(j%4)*6+(j>=4?2:0),y=10+(j<4?5:0);box(h,y,6,9,2,dark);box(h+1,y,4,7,1,red);r(h+2,y+1,2,2,milk)}}
+      if([20,111].includes(id)){for(const x of [1,29]){box(x,13,6,6,2,ink);r(x+1,15,4,2,gold)}l(13,18,13,8,dark,2);r(11,6,6,4,gold);if(id===111)flower(25,14,red,milk,2)}
+      if(id===46){repaint();bowl();e(18,16,12,4,'#ffdb70');e(14,15,3,1,milk);for(const [x,y] of [[10,14],[23,15],[19,18]])r(x,y,3,2,leaf)}
+      if(id===50){for(const x of [11,18,24]){r(x-2,x===18?9:17,4,2,gold);r(x,x===18?11:19,2,2,tan)}}
+      if(id===51||id===82){for(const [x,y] of [[18,9],[11,16],[24,16]]){e(x,y,3,2,id===51?leaf:'#ae434a');r(x-1,y-1,2,1,cream)}}
+      if(id===52){for(const [x,y] of [[18,9],[11,16],[24,16]]){e(x,y,4,3,gold);e(x,y,2,2,'#ff8060');r(x-1,y-1,2,1,cream)}}
+      if(id===54){repaint();plate();for(const x of [4,30]){for(let j=0;j<3;j++)l(x,16+j*3,18,13+j*3,red,2);e(x,10,3,4,dark);e(x,10,2,3,red);r(x,6,1,3,milk)}e(18,16,11,7,dark);e(18,15,10,6,'#ff7938');for(const x of [13,22])e(x,10,1,2,ink);r(14,13,6,1,gold)}
+      if(id===59)for(let j=0;j<6;j++)r(10+j*3,11+Math.round(Math.sin(j)*4),2,2,leaf);
+      if(id===62||id===60||id===117){repaint();plate();for(let j=0;j<3;j++){let x=7+j*8;e(x+2,16,5,7,dark);e(x+2,15,4,6,id===117?tan:gold);l(x+3,10,x+6,5,id===62?red:cream,3);e(x+7,5,3,2,id===62?red:milk);r(x,13,2,2,cream)}}
+      if(id===64)for(let j=0;j<16;j++)r(9+j%5*4,14+Math.round(Math.sin(j*7)*5),2,1,dark);
+      if(id===69){for(const [x,y] of [[11,13],[16,14],[17,9],[23,13],[26,9],[14,17],[20,6]])box(x,y,3,3,1,'#582f38')}
+      if(id===75){repaint();bowl();e(18,16,12,4,cream);berry(11,16);berry(19,12);berry(25,17);l(24,13,30,2,leaf,2)}
+      if(id===77){e(21,10,6,4,dark);e(21,10,5,3,milk);e(21,10,3,2,dark);r(21,10,2,1,cream);l(16,14,24,12,tan)}
+      if(id===81)flower(21,8,'#ff94b3',gold,2);
+      if(id===88){repaint();plate();for(let j=0;j<3;j++){box(6+j*6,12-j*3,12,12,2,'#678247');box(7+j*6,12-j*3,10,9,2,'#bcdc76');flower(12+j*6,15-j*3,milk,leaf,1)}}
+      if(id===91){poly([[6,15],[8,3],[19,10]],leaf);poly([[8,13],[10,5],[17,10]],red);r(11,8,1,2,ink)}
+      if(id===93){e(24,8,6,6,tan);e(24,8,5,5,gold);for(const a of [0,1,2])l(24,8,24+Math.cos(a*2)*5,8+Math.sin(a*2)*5,cream)}
+      if(id===95){for(let j=0;j<3;j++)box(10+5*j,5+j%2,5,5,1,cream);l(22,9,27,1,dark,2)}
+      if(id===97){flower(14,19,red,gold,2);flower(23,10,'#ffc7cf',red,2)}
+      if(id===96){e(12,9,4,2,leaf);l(12,8,17,5,'#548558',2)}
+      if(id===99){repaint();e(18,18,11,12,dark);e(18,17,10,11,'#b87945');e(18,11,11,6,plum);e(18,11,10,5,milk);e(18,11,7,3,dark);l(20,12,26,1,'#a0dd83',2)}
+      if(id===101){flower(10,10,gold,red,2);flower(19,8,cream,gold,1)}
+      if(id===102){repaint();plate();for(const [x,y] of [[18,10],[10,18],[24,18]]){e(x,y,7,4,dark);e(x,y-1,7,4,cream);for(let i=-1;i<2;i++)l(x+i*3,y-4,x+i*2,y-1,'#ebbf8e',1)}}
+      if(id===108){e(20,10,7,5,dark);e(20,10,6,4,tan);flower(20,10,gold,dark,1.5)}
+      if(id===113){for(let i=0;i<4;i++)r(8,13+i*2,20,2,[red,gold,leaf,'#9a8afd'][i])}
+      if(id===119)for(const x of [12,21]){r(x,8,3,7,milk);e(x+1,7,5,3,'#70e5c1');r(x-1,6,2,2,cream)}
+      if(d.group===9){star(7,9,4,'#fff38a');sparkle(29,6,cream,3)}
+    }))
+  },
+  ingredient(i){
+    const {label,source,id}=this.foods[i];
+    if(source==='farm')return goodsArt(id);
+    if(source==='year')return Year.art(id);
+    if(source==='wild')return Wilds.art(id);
+    return cached('kbBag'+i,()=>surface(24,26,({r,e,box,flower})=>{
+      const c=this.tint(label);box(4,5,16,20,3,ink);box(5,6,14,18,3,milk);box(6,10,12,12,2,c);
+      r(3,3,18,4,plum);r(4,3,16,2,'#d78c44');
+      r(6,12,2,5,'#fff8d7');flower(13,15,milk,'#c28351',1.5)
+    }))
+  },
+  tableArt(g,x,y){
+    if(!state.kitchen)return;
+    state.kitchen.table.forEach((ix,i)=>{if(ix>=0)spriteOf(g,this.pic(Math.floor(ix/5)),x+(i%3-1)*10,y+3+Math.floor(i/3)*6,12,11)})
+  }
+});
+
+Object.assign(Kitchen,{
+  room(outdoor){
+    const season=Year.season(state);
+    return cached('kitchenRoom'+season+outdoor,()=>surface(256,130,({r,e,l,box,flower,sparkle})=>{
+      r(0,0,256,130,'#ffdfac');
+      for(let x=0;x<256;x+=16)r(x,0,1,90,'#f7c992');
+      for(let y=13;y<90;y+=16)r(0,y,256,1,'#f7c992');
+      const wood='#aa5a39',honey='#eaa45d',shade='#803e37',green=['#81bf65','#46a572','#e78b4e','#aed4d4'][season];
+      const sky=(x,y,w,h)=>{
+        r(x,y,w,h,'#81dce5');r(x,y+20,w,h-20,'#ffedb6');
+        for(let i=0;i<4;i++)e(x+13+i*9,y+10-i%2*3,6,3,milk);
+        for(let i=0;i<w;i+=9)e(x+i,y+h-8+(i*17%9),10,11,green);
+        for(let i=0;i<w-8;i+=12)flower(x+i+4,y+h-8+i%9,'#ffcfde',gold,1);
+      };
+      if(outdoor){sky(-3,0,266,70);r(0,64,256,66,green)}
+      else{
+        sky(95,0,66,44);
+        for(const x of [88,126,161]){r(x,0,5,48,shade);r(x+1,0,3,48,honey)}
+        r(88,19,78,4,wood);r(84,44,86,6,wood);r(84,44,86,2,honey);
+        for(let j=0;j<2;j++){
+          const x=j*180;
+          r(x,0,76,4,shade);r(x,4,76,3,honey);
+          for(let a=0;a<5;a++){
+            const u=x+4+a*14,v=14+a%3*3;
+            box(u,v,12,34-v,2,shade);box(u+1,v+1,10,32-v,2,['#f26d60','#fff0c1','#86b782','#e9ad51','#a07361'][a]);
+            r(u+1,v-2,10,4,wood);r(u+3,v+4,2,5,milk);r(u+2,26,8,4,milk)
+          }
+          r(x,34,76,6,shade);r(x,34,76,3,honey);
+        }
+        for(const x of [7,24,42,58,198,218,238]){
+          r(x,39,2,11,shade);e(x+1,52,4,6,shade);e(x+1,52,3,5,x%2?milk:'#bb9691');
+        }
+        for(const x of [75,177]){
+          box(x-7,56,14,15,3,wood);r(x-9,56,18,4,'#fc9164');
+          for(let i=-2;i<=2;i++){l(x,55,x+i*5,43+Math.abs(i)*4,'#529658',2);e(x+i*5,42+Math.abs(i)*4,4,3,'#7ebf56')}
+          flower(x,44,'#ff8d9f',gold,2)
+        }
+      }
+      r(0,70,256,60,shade);r(0,72,256,56,'#de8d52');
+      for(let i=0;i<4;i++){r(0,74+i*14,256,11,'#f5b874');r(i%2*108,73+i*14,2,12,wood)}
+      r(40,75,176,55,'#fff1ce');
+      for(let i=0;i<16;i++)r(40+i*12,75,6,55,'#ffd5ac');
+      for(let i=0;i<5;i++)r(40,76+i*12,176,5,'#ffc398');
+      for(let i=0;i<15;i++)for(let j=0;j<5;j++)r(40+i*12,76+j*12,6,5,'#f49679');
+      for(const x of [15,236]){
+        box(x-9,81,18,29,4,shade);box(x-8,82,16,27,3,'#9ecbc1');r(x-6,85,3,17,'#f5ffe1');r(x-7,78,14,5,wood);flower(x,96,milk,gold,2)
+      }
+    }))
+  },
+  scene(){
+    const p=this.play,t=this.time,s=state,f=this.feast,party=!!f||page===4;
+    const guests=f?.guests||this.guests(s),table=f?.dishes||s.kitchen.table;
+    return surface(256,130,({g,r,e,l,box,poly,flower,sparkle,star})=>{
+      const cream='#fffaf0',rose='#f06c6e',brown='#995039',honey='#e89036',mint='#77c7ac',iron='#60516a',steel='#8f8493',a=Math.sin(t*3);
+      g.imageSmoothingEnabled=false;g.drawImage(this.room(f?.event===5),0,0);
+      const hero=girl(s.look,0,0,Math.floor(t*3)%15===2,s.bloom.attire);
+      spriteOf(g,hero,party?38:51,84+Math.round(a),67,65);
+      if(!party){
+        for(let i=-1;i<2;i++){e(51+i*8,17+Math.abs(i)*2,7,6,brown);e(51+i*8,16+Math.abs(i)*2,6,6,cream)}
+        box(38,18,26,9,2,cream);r(39,25,24,2,rose);flower(59,21,rose,gold,1)
+      }
+      if(party){
+        guests.forEach((id,i)=>{const x=80+i*45;spriteOf(g,Town.personSprite(id),x,86+Math.round(2*Math.sin(t*3+i)),49,59);
+          if(f&&Math.sin(t*3+i)>.15){spriteOf(g,icon('heart'),x,22+Math.round(a*2),13,13);l(x-12,75,x-4,61,brown,2);e(x-4,60,3,2,gold)}
+        });
+        spriteOf(g,petSprite(s.pet,palAt(s).form,0,'idle',Math.floor(t*3)%2),20,125+Math.round(a*2),33,34);
+        table.forEach((ix,i)=>{const x=75+i%3*52,y=97+Math.floor(i/3)*27;e(x,y-3,20,5,'#d88657');
+          if(ix>=0)spriteOf(g,this.pic(Math.floor(ix/5)),x,y,36,32);else{e(x,y-5,17,5,cream);e(x,y-6,13,3,'#f6caa0')}
+        });
+        return
+      }
+      const pair=p&&s.kitchen.job?.[2]&&s.kitchen.job[1]===p.id;
+      if(pair)spriteOf(g,Town.personSprite(s.kitchen.job[0]),211,82+Math.round(a),57,61);
+      else spriteOf(g,petSprite(s.pet,palAt(s).form,0,'idle',Math.floor(t*2)%2),217,84+Math.round(a),42,43);
+      if(!p){
+        const id=this.result?.id??this.focus??(s.kitchen.highlight>=0?s.kitchen.highlight:0);
+        e(128,110,44,10,'#be7053');spriteOf(g,this.pic(id),128,119,85,75);
+        for(let i=0;i<5;i++)sparkle(80+i*24,56+Math.sin(t*2+i)*9,cream,Math.round(2+Math.sin(t*4+i)));
+        return
+      }
+      const d=this.book[p.id],op=p.steps[p.step],m=d.method,u=this.phase(p),pulse=Math.sin(Math.min(1,(p.elapsed||0)/.55)*Math.PI);
+      const colors=d.ids.map(i=>this.tint(this.foods[i].label)),x=128;
+      const steam=()=>{for(let i=0;i<7;i++){const h=(t*17+i*5)%34;e(108+i*7+Math.sin(i+h*.2)*3,71-h,1+h/12,2+h/14,h<23?cream:'#ffecc7')}};
+      const flame=()=>{for(let i=0;i<6;i++){const y=107+Math.sin(t*14+i)*3;e(103+i*10,y,6,10,'#f16c30');e(103+i*10,y+1,3,6,gold)}};
+      const chunks=(y,jump=0)=>{for(let i=0;i<12;i++){const v=y+Math.sin(i*13)*5-jump*(.65+i%4*.12),h=101+(i*13)%55+Math.sin(i+t*5)*3;e(h,v+1,5,4,brown);e(h,v,5,4,colors[i%colors.length]);r(h-2,v-2,3,1,cream)}};
+      if(/洗|切|揉|整形|打发|拌馅/.test(op)){
+        box(78,71,100,44,6,brown);box(79,70,98,42,6,'#f2be70');r(84,76,88,2,'#ffd9a2');
+        if(op.includes('洗')){
+          e(x,91,45,18,iron);e(x,89,43,16,'#69c3d0');chunks(86);
+          l(172,54,172,81,steel,6);l(135,54,172,54,steel,6);r(135,60,6,24,'#a9f5ff');
+          for(let i=0;i<6;i++)e(110+i*7,89+Math.sin(i+8*t)*5,2,2,milk)
+        }else if(op.includes('切')){
+          const h=105+u*48;
+          for(let i=0;i<6;i++){const w=op==='切片'?3:7;box(96+i*10,81,w,17,2,colors[i%colors.length])}
+          const y=61+Math.abs(Math.sin(t*7))*13;box(h,y,8,20,2,iron);r(h+1,y,5,19,'#deebed');r(h+2,y-14,4,15,brown)
+        }else{
+          const w=26+a*4;e(x,91,w,14-a*3,brown);e(x,89,w,14-a*3,'#ffedbd');r(87,77+a*8,82,5,brown);box(100,72+a*8,56,14,3,'#dd9352')
+        }
+      }else if(/奶油|草莓|装饰|定型/.test(op)){
+        box(85,67,86,43,7,brown);box(86,68,84,41,6,'#ffce88');r(86,86,84,8,rose);e(x,69,43,15,cream);
+        for(let j=0;j<8;j++)e(92+j*10,77,5,6,cream);
+        for(const pos of p.icing){const h=97+pos%5*15,y=59+Math.floor(pos/5)*4;e(h,y,5,6,plum);e(h,y-1,5,5,'#ff4755');r(h-2,y-3,2,2,milk);l(h,y-6,h+4,y-9,'#599d44',2)}
+        if(op==='抹奶油'){l(98+u*55,72,148+u*25,30,steel,5);l(98+u*55,72,135+u*25,44,cream,3)}
+      }else if(m==='烤'){
+        box(79,50,98,68,6,ink);box(81,52,94,64,5,rose);box(87,67,82,43,5,iron);box(90,69,76,35,4,u>.82?'#cb6042':'#ed9241');
+        for(let i=0;i<3;i++)e(97+i*14,60,4,4,i===1?gold:cream);
+        r(143,57,21,6,ink);r(145,59,Math.ceil(u*16),2,gold);
+        spriteOf(g,this.pic(d.id),128,105,44,22+Math.round(13*u));r(91,100,74,3,brown);r(95,70,3,22,'#ffd19b')
+      }else if('调冰咖酿'.includes(m)){
+        box(102,99,52,18,4,iron);r(106,103,44,8,mint);e(128,107,3,3,gold);
+        box(106,51,44,50,5,ink);box(108,53,40,46,4,'#d6f7f1');
+        box(110,67,36,31,2,colors[0]);e(x,67,17,4,cream);r(112,58,3,35,milk);
+        if(!/装杯|点缀/.test(op))for(let j=0;j<9;j++)e(x+Math.sin(t*10+j)*12,70+j*3,2,2,colors.at(-1));
+        if(m==='咖'){box(98,41,60,13,3,brown);r(125,53,5,15,'#8c4738');steam()}
+        else if(m==='酿'){r(101,48,54,9,brown);r(102,50,52,3,rose)}
+        else if(/装杯|点缀/.test(op)){flower(146,58,rose,gold,3);l(134,71,144,38,'#ef8099',3)}
+        else r(102,46,52,9,mint)
+      }else if('蒸煮焖'.includes(m)){
+        if(m!=='焖'){box(83,104,90,15,4,iron);r(87,115,82,3,steel);flame()}
+        box(84,71,88,40,10,ink);box(86,73,84,35,9,m==='蒸'?'#d58740':m==='焖'?cream:mint);
+        if(m==='蒸'){for(let i=0;i<9;i++)r(90+i*9,78,2,26,brown);r(86,93,84,4,gold)}
+        if(m==='焖'){box(113,92,30,12,3,iron);r(117,95,12,4,mint);e(136,97,2,2,rose)}
+        e(x,72,45,14,ink);e(x,71,43,13,cream);e(x,71,40,11,m==='蒸'?honey:'#ffbe58');chunks(71);
+        if(m==='蒸')spriteOf(g,this.pic(d.id),128,84,52,44);
+        for(let i=0;i<12;i++){const v=(t*6+i)%4;e(96+i*6,75-v*2,v,v,milk);e(96+i*6,75-v*2,v*.55,v*.55,'#ffcf76')}
+        steam();
+        if(/加水/.test(op)){l(183,39,149,69,'#85dfee',5);box(175,24,20,24,3,mint)}
+        if(/搅拌|浮沫/.test(op)){const h=128+Math.sin(t*5)*25;l(h,74,166,32,brown,4);e(h,74,9,4,'#bf714b')}
+        if(/盖盖|焖|计时/.test(op)){e(x,68+a*2,45,14,brown);e(x,65+a*2,43,14,m==='蒸'?'#dca355':mint);box(116,44+a*2,24,9,4,ink)}
+      }else{
+        const v=op==='颠锅'?Math.max(pulse,.55*Math.max(0,a)):0;
+        box(83,103,90,16,4,iron);r(87,114,82,3,steel);flame();e(x,90-v*10,45,22,ink);e(x,86-v*10,46,20,iron);l(164,88,204,68+v*10,ink,8);l(165,89,202,70+v*10,brown,5);e(x,81-v*10,46,15,steel);e(x,81-v*10,42,12,m==='炸'?gold:'#433e50');
+        if(op==='热油')e(x,81,18+u*13,7,'#ffc43d');
+        else if(m==='煎'){
+          const flip=op==='翻面'?Math.abs(Math.cos(t*2)):1,cy=80-Math.round(30*(1-flip));
+          if(d.id===55){e(x,cy,26,12*flip,cream);e(x+4,cy-2,10,8*flip,gold);r(x+1,cy-5,5,2,cream)}
+          else if(d.id===56){e(x,cy,25,10*flip,brown);e(x,cy-2,24,9*flip,honey);poly([[106,cy],[93,cy-9*flip],[93,cy+9*flip]],honey);e(145,cy-4,2,2,ink);for(let i=0;i<3;i++)l(114+8*i,cy+5*flip,119+8*i,cy-6*flip,milk,2)}
+          else {e(x,cy,26,12*flip,brown);e(x,cy-2,25,11*flip,d.id===58?cream:gold);r(x-12,cy-2,6,2,milk)}
+        }
+        else if(m==='炸'){for(let i=0;i<6;i++){e(101+i*10,80+Math.sin(i+t*6)*5,7,5,u<.3?milk:u>.83?brown:honey);e(103+i*10,85+Math.sin(i+t*6)*6,2,2,milk)}}
+        else chunks(78-v*9,38*v);
+        if(op==='翻炒'||op==='滑炒'){const h=128+Math.sin(t*6)*24;l(h,81,161,38,brown,4);box(h-6,75,15,8,3,honey)}
+        for(let i=0;i<8;i++)r(90+11*i,70-(i*13+22*t)%20,2,2,gold)
+      }
+      if(this.feedbackAt>t)for(let i=0;i<3;i++)star(67+i*10,39+Math.sin(i*6+t*6)*4,4,this.justGood?gold:rose);
+    })
+  }
+});
+
+</script>
+<script>
+// kitchen-play.js
+'use strict';
+Object.assign(Kitchen,{
+  stepsFor(d){
+    const seq={
+      炒:'清洗 切丁 热油 下料 翻炒 颠锅 调味 装盘',煮:'清洗 切片 加水 下料 撇浮沫 搅拌 转小火 盛汤',
+      煎:'备料 热油 下料 看火 翻面 调味 装盘',蒸:'清洗 备料 加水 入笼 盖盖 计时 开盖 装盘',
+      炸:'备料 热油 下料 翻动 看色 沥油 装盘',烤:'拌馅 揉面 整形 预热 入炉 烘烤 看色 出炉',
+      焖:'清洗 切丁 淘米 加水 下料 盖盖 焖饭 开盖',调:'清洗 切片 加料 搅打 装杯 点缀',
+      冰:'备料 加冰 搅打 降温 装杯 点缀',咖:'研磨 压粉 萃取 打奶泡 装杯 拉花',酿:'清洗 拌料 入缸 密封 发酵 开盖 装杯'
+    };
+    if(d.id===65||d.id===67)return ('清洗 切片 拌馅 揉面 打发 整形 预热 入炉 烘烤 看色 出炉 抹奶油 '+(d.id===65?'摆草莓 摆草莓 摆草莓':'装饰')+' 定型').split(' ');
+    if(d.id===78||d.id===117||d.id===42)return '清洗 备料 调味 预热 入炉 烘烤 看色 出炉'.split(' ');
+    if(d.id===18)return '清洗 切片 打蛋 加水 下料 搅拌 转小火 盛汤'.split(' ');
+    if(d.id===30)return '打蛋 热油 下料 翻炒 颠锅 调味 装盘'.split(' ');
+    if(d.id===0)return '清洗 切丁 打蛋 热油 翻炒 颠锅 调味 装盘'.split(' ');
+    if(d.id===55)return '热油 打蛋 下料 看火 翻面 装盘'.split(' ');
+    if([76,87,116].includes(d.id))return '清洗 备料 加水 加糖 搅拌 熬糖 收汁'.split(' ');
+    return seq[d.method].split(' ');
+  },
+  make(s,id,mode,n=1,research=false){
+    const d=this.book[id];if(!d||!this.enough(s,d,n)||!this.known(s,id)&&(!research||d.group===8))return false;
+    const p={id,mode,n,research,step:0,steps:this.stepsFor(d),good:0,elapsed:0,icing:[]};
+    if(mode===2)return this.complete(p);
+    this.play=p;this.justGood=true;this.feedbackAt=-1;paintPanel(true);return true;
+  },
+  complete(p){
+    const v=this.finish(state,p);this.play=null;this.research=false;
+    if(!v){paintPanel(true);note('请检查食材、厨具和熟练度');return false}
+    this.result=v;this.focus=null;this.mix=[];page=0;audioBox.sound(v.grade>=0?'reward':'click');
+    this.update('',true);return true
+  },
+  phase(p){
+    const speed=p.steps.length>=12?4.2:3.7;
+    const v=(p.elapsed/(speed*(p.mode===1?1.35:1)))%2;
+    return v>1?2-v:v
+  },
+  band(p){
+    const mid=[.61,.49,.68,.57][p.step%4],w=p.mode===1?.28:.15+Math.min(.035,this.level(state)*.001);
+    return [mid-w,mid+w];
+  },
+  hint(op){
+    if(op==='摆草莓')return '点蛋糕选择落点';
+    if(['颠锅','翻面'].includes(op))return '向上划';
+    if(['翻炒','搅拌','抹奶油','揉面','撇浮沫','翻动','清洗'].includes(op))return '左右划';
+    if(op.startsWith('切'))return '向下划';
+    return '点画面';
+  },
+  perform(step,point){
+    const p=this.play;if(!p||p.step!==step)return;
+    const op=p.steps[step],u=this.phase(p),[lo,hi]=this.band(p);
+    if(op==='摆草莓'){
+      const cell=point?clamp(Math.round((point.u*256-97)/15),0,4)+5*clamp(Math.round((point.v*130-59)/4),0,4):[10,2,14,21,8,16].find(v=>!p.icing.includes(v));
+      if(p.icing.includes(cell)){note('这里已经有草莓了，换个位置试试');return}
+      p.icing.push(cell)
+    }
+    const good=p.mode===1||op==='摆草莓'||u>=lo&&u<=hi;
+    p.good+=+good;this.justGood=good;this.feedbackAt=this.time+.74;
+    this.sound(op,good);
+    p.step++;p.elapsed=0;this.pointer=null;
+    if(p.step===p.steps.length)return this.complete(p);
+    this.stepLabel();this.draw(0);
+  },
+  sound(op,good){
+    if(!state.sfx||!audioBox.ctx)return;
+    const sounds=/煮|沫|水|洗|搅/.test(op)?[61,69,76]:/切|揉/.test(op)?[47,44]:/油|锅|翻|火/.test(op)?[52,55,52,57]:[72,76,79];
+    (good?sounds:[56,52]).forEach((n,i)=>audioBox.tone(n,i*.06,.095,.036,i%2?'sine':'triangle'))
+  },
+  stepLabel(){
+    const p=this.play,op=p.steps[p.step],btn=$('#kbAction'),[lo,hi]=this.band(p);
+    btn.dataset.do='kb step '+p.step;btn.textContent=op+'  '+(p.step+1)+' / '+p.steps.length;
+    $('#kbZone').style.left=100*lo+'%';$('#kbZone').style.width=100*(hi-lo)+'%';
+    $('#kbGuide').textContent=(p.mode===1||op==='摆草莓'?'随时操作':'指针到绿色时')+' · '+this.hint(op)+'或点下方按钮';
+    $('#kbNext').textContent='下一步 '+(p.steps[p.step+1]||'出餐')+' · 已掌握 '+p.good+' 次';
+    $('#kbMark').textContent=p.step?(this.justGood?'刚刚好！':'火候偏了，再试下一步'):'跟着节奏慢慢来';
+  },
+  bind(){
+    const canvas=$('#kbCanvas');this.pointer=null;
+    if(!canvas)return;
+    if(this.play){
+      this.stepLabel();
+      canvas.onpointerdown=e=>{
+        if(!e.isPrimary||!this.play)return;
+        canvas.setPointerCapture(e.pointerId);this.pointer={...elementPoint(canvas,e),step:this.play.step,id:e.pointerId}
+      };
+      canvas.onpointercancel=()=>{this.pointer=null};
+      canvas.onpointerup=e=>{
+        const a=this.pointer,p=this.play;if(!a||a.id!==e.pointerId||!p)return;
+        const b=elementPoint(canvas,e),dx=b.u-a.u,dy=b.v-a.v,h=this.hint(p.steps[p.step]);
+        this.pointer=null;
+        if((h==='向上划'&&dy>-.1)||(h==='左右划'&&Math.abs(dx)<.075)||(h==='向下划'&&dy<.1)){
+          $('#kbMark').textContent=h+'，也可以点按钮';return;
+        }
+        this.perform(a.step,b);
+      }
+    }
+    this.draw(0)
+  },
+  draw(dt){
+    const c=$('#kbCanvas');if(!c)return;
+    this.time+=dt;const p=this.play;
+    if(p){
+      p.elapsed+=dt;
+      const [lo,hi]=this.band(p),u=this.phase(p);
+      $('#kbHand').style.left=(100*u)+'%';
+      $('#kbHand').classList.toggle('ready',u>=lo&&u<=hi);
+    }
+    if(dt&&this.time-this.drawn<.045)return;
+    this.drawn=this.time;const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(this.scene(),0,0)
+  }
+});
+
+</script>
+<script>
+// kitchen-ui.js
+'use strict';
+Object.assign(Kitchen,{
+  B:(label,cmd,cls='',disabled=false)=>act(label,'kb '+cmd,cls,disabled),
+  bar:(...parts)=>'<div class="kbBar">'+parts.join('')+'</div>',
+  canvas(){return '<canvas id="kbCanvas" class="'+(this.play?'kbPlaying':'')+'" width="256" height="130" aria-label="像素厨房"></canvas>'},
+  link(tab=0){return this.B(['治愈厨房 · 120 道食谱','','厨具铺 · 购买与制作','','治愈厨房 · 点菜与摆盘'][tab],'open '+tab,'full primary')},
+  talk(i){return this.B('聊聊想吃的菜','person '+i,'full')},
+  end(){this.ice=false;this.play=this.feast=this.result=this.pointer=null;this.focus=null;this.research=false;this.message=''},
+  init(index){
+    this.end();page=intRange(index,0,4)?index:0;this.cat=-1;this.ingredientTab=0;this.method=0;this.mix=[];this.seat=0;
+    this.time=0;this.drawn=-1;this.guest=state.kitchen.job?.[0]??Dream.invited(state)[0]??-1;this.ice=this.shop=false;this.fill=-1;
+  },
+  update(msg,reset=false){dirty=true;save();paintPanel(reset);if(msg&&saveAllowed)note(msg)},
+  effect(r,q=0){return this.slots[r.slot]+' · '+this.effects[r.effect][0]+' +'+this.strength(r,q)},
+  title(s){
+    const k=s.kitchen,level=this.level(s),n=this.book.filter(d=>this.known(s,d.id)).length;
+    return '<div class="kbRank"><b>'+this.rank(s)+' Lv.'+level+'</b><small>已学 '+n+'/120 · 做过 '+k.made.filter(Boolean).length+' 道</small></div>'+
+      (level<50?meter(k.xp-4*(level-1)**2,4*(2*level-1)):'')
+  },
+  dishRow(s,id){
+    const r=this.book[id],seen=this.known(s,id),ready=seen&&this.enough(s,r,1);
+    return row(illustration(this.pic(id)),r.name+(s.kitchen.made[id]?' · '+this.quality[s.kitchen.best[id]]:''),seen?r.method+' · '+r.ids.map(i=>this.foods[i].label).join('、'):this.source(s,id),this.B(ready?'下厨':seen?'备料':'查看','pick '+id,ready?'primary':''))
+  },
+  recipes(s){
+    const k=s.kitchen,B=this.B,id=this.cat,season=Year.season(s),job=k.job;
+    const groups=['炒菜','汤羹','主食','蒸制','煎炸','烘焙','点心','饮品','节日','幻想'];
+    const nav='<div class="kbFilters">'+groups.map((n,i)=>B(n,'category '+i,i===id?'selected':'')).join('')+'</div>';
+    const show=id===-1?[...new Set([job?.[1]??0,0,18,30,55,90,65,...this.seasons[season]])]:this.book.filter(r=>id===10?this.known(s,r.id)&&this.enough(s,r,1):r.group===id).map(r=>r.id);
+    const n=show[0];
+    const hero=id===-1?'<div class="kbWelcome">'+this.canvas()+'<div><small>'+Year.short(s)+' · '+(job?Town.people[job[0]].name+'的委托':'今日推荐')+'</small><b>'+this.book[n].name+'</b>'+B('开始备菜','pick '+n,'primary')+'</div></div>':'';
+    return this.title(s)+hero+this.bar(B('推荐','category -1',id===-1?'selected':''),B('现在能做','category 10',id===10?'selected':''),B('食材铺','shop'))+nav+
+      '<div class="kbList">'+(show.map(j=>this.dishRow(s,j)).join('')||box('现有材料还不够，去食材铺补给吧。'))+'</div>'
+  },
+  origin(f){
+    const i=f.id;
+    if(f.source==='wild')return zones[i][0]+' · '+Wilds.need[i];
+    if(f.source==='year')return Year.names[Math.floor((i-Year.starts[Year.group(i)])/Year.ids(0,Year.group(i)).length)]+' · '+Year.conditionText(i);
+    return f.label==='鲜鱼'?'先用购入的鱼，再按图鉴次序用湖鱼':f.source==='farm'?(i<22?'农场或食材铺':'牧场或食材铺'):'食材铺'
+  },
+  supplyRow(s,i){
+    const f=this.foods[i],v=this.count(s,i),B=this.B;
+    return row(illustration(this.ingredient(i)),f.label+' ×'+v,this.origin(f),f.cost?B('买 '+f.cost+'金','buy '+i,'',s.gold<f.cost):B(f.source==='year'?'四季':'寻宝',f.source==='year'?'year':'wild'))
+  },
+  details(s,id){
+    const d=this.book[id],B=this.B,k=s.kitchen,n=k.made[id],learned=this.known(s,id),ok=this.enough(s,d,1),ready=ok&&(learned||this.research&&d.group!==8);
+    const pair=k.job?.[1]===id&&k.job[2],needs=d.gear.filter(i=>!this.owned(s,i));
+    return this.bar(B('‹ 返回',this.research?'tab 1':'list'),B('食材铺','shop'),B('厨具铺','gear'))+
+      row(illustration(this.pic(id)),d.name+' · '+d.method,this.effect(d)+'<br>做过 '+n+' 份'+(n?' · 最佳'+this.quality[k.best[id]]:''))+
+      (!learned&&!this.research?box('<b>'+this.source(s,id)+'</b>'+(id<102?B('买食谱 · '+this.cost(id)+'金','learn '+id,'full',s.gold<this.cost(id)):'')+(id<102||id>=112?B('自己研究','tab 1','full'):'') ):'')+
+      box('<div class="caption"><b>'+d.gear.map(i=>this.tools[i]).join(' + ')+'</b><small>'+Math.min(3,n)+'/3 快速 · '+Math.min(6,n)+'/6 批量</small></div>'+
+       (needs.length?B('添置'+needs.map(i=>this.tools[i]).join('和'),'gear','full'):'')+
+       (pair?'<p>'+Town.people[k.job[0]].name+'来帮忙，亲手或轻松模式加 8 分。</p>':'')+
+       this.bar(B('亲手做','cook 0','primary',!ready),B('轻松做','cook 1','',!ready),B('快速做','cook 2','',!ready||n<3))+
+       (n>=6?this.bar(...[2,3,5].map(q=>B('做 '+q+' 份','cook 2 '+q,'',!this.enough(s,d,q)))):'')+
+       '<small>亲手做可达传说。轻松做不计时，最高精致。快速做最高美味。每份消耗下列食材各一份。失败转成堆肥，四季和野外材料保留。</small>')+
+       d.ids.map(i=>this.supplyRow(s,i)).join('')+
+       (id===65&&n?box('上次的草莓摆法<div class="kbCake">'+Array.from({length:25},(_,i)=>'<i class="'+(k.icing.includes(i)?'berry':'')+'"></i>').join('')+'</div>'):'')
+  },
+  researchPanel(s){
+    const B=this.B,a=this.mix,d=this.match(a,this.methods[this.method]),go=d&&(d.group!==8||this.known(s,d.id));
+    const head=this.shop?this.bar(B('‹ 返回','leaveShop'),B('去研究','tab 1'))+box('每次买一份，放进厨房备料箱。野外特产和四季材料需亲手收集。'):
+      box('<b>自由研究 · 最多四种食材</b><p>'+ (a.map(i=>this.foods[i].label).join(' ＋ ')||'试试番茄和鸡蛋，再换一种做法。')+'</p>'+
+        '<div class="kbFilters">'+this.methods.map((n,i)=>B(n,'method '+i,this.method===i?'selected':'')).join('')+B('清空','clear')+'</div>'+
+        (d?B(go?'试做 · '+d.name:this.source(s,d.id),'research','full primary',!go):
+        a.length>=2?'<p>没有匹配的配方。继续会消耗普通食材，四季和野外材料保留。</p>'+B('做成堆肥','compost','full',!a.some(i=>this.foods[i].cost)):'')+
+        '<small>研究成功会记入食谱。节日菜在相应节日期间解锁。</small>');
+    const list=this.foods.map((f,i)=>i).filter(i=>this.ingredientTab===0?this.count(s,i)>0:this.foods[i].source===['','farm','shop','year','wild'][this.ingredientTab]);
+    return head+this.bar(...['已有','农牧','杂货','四季','野外'].map((v,i)=>B(v,'stockTab '+i,i===this.ingredientTab?'selected':'')))+
+      (this.shop?list.map(i=>this.supplyRow(s,i)).join(''):'<div class="kbFoods">'+list.map(i=>B(illustration(this.ingredient(i))+'<span>'+this.foods[i].label+' ×'+this.count(s,i)+'</span>','mix '+i,a.includes(i)?'selected':'',!this.count(s,i))).join('')+'</div>'+B('去食材铺','shop','full'))
+  },
+  gearPanel(s){
+    const B=this.B;
+    return this.title(s)+this.bar(B('‹ 回到菜谱','backDish'),B('冰箱','ice'),B('食材铺','shop'))+
+    box('<b>厨具铺 · '+this.tools.filter((_,i)=>this.owned(s,i)).length+'/15</b><p>升级厨师获得图纸。购买或用家园材料制作后，直接装进厨房。家里摆好的烤箱可以共用。</p><small>调料架让火候评分 +4。备菜先用厨房备料，再用随身食材，最后取冰箱。</small>')+
+     this.tools.map((name,i)=>{
+       const own=this.owned(s,i),can=this.level(s)>=this.levels[i],mat=this.mats(i);
+       return box('<div class="caption"><b>'+name+'</b><small>'+(own?'使用中':can?'图纸已解锁':'厨师 Lv.'+this.levels[i])+'</small></div><small>'+this.uses[i]+'</small>'+
+       (own?(i===11?B('存取食材','ice','full'):i===14?B('布置饭桌','tab 4','full'):''):'<p>'+Town.names(mat)+'</p>'+this.bar(B(this.costs[i]+'金购买','purchase '+i,'',!can||s.gold<this.costs[i]),B('制作','build '+i,'primary',!can||!Town.materials(s,mat)))))
+     }).join('')
+  },
+  fridge(s){
+    const B=this.B;
+    return B('‹ 返回厨具','gear','full')+box('冰箱与家园共用，可存取农牧收成。厨房赠送或买入的食材单独放在备料箱。')+
+      (produceList.map(([n],i)=>heldGoods(s,i)||s.estate.fridge[i]?row(illustration(goodsArt(i)),n,'随身 '+heldGoods(s,i)+' · 冷藏 '+s.estate.fridge[i],this.bar(B('存','store '+i,'',!heldGoods(s,i)),B('取','take '+i,'',!s.estate.fridge[i]))):'').join('')||box('暂时没有农牧收成。'))
+  },
+  basket(s){
+    const k=s.kitchen,B=this.B;
+    return box('<b>今日餐点 · 睡醒后失效</b><p>'+this.slots.map((n,i)=>{const b=k.buffs[i];return b?this.book[b[0]].name+' · '+this.effect(this.book[b[0]],b[1]):n+'空位'}).join('<br>')+
+      '</p><small>同类替换，同一种加成取最高。完美以上加成翻倍。当天卖到第 4 份降价，第 7 份再降。</small>')+
+      (k.compost?B('用一份堆肥 · 四季田提前一天 ×'+k.compost,'fertilize','full'):'')+
+      (k.stock.map((n,i)=>{
+        if(!n)return '';
+        const d=this.book[Math.floor(i/5)],q=i%5;
+        return row(illustration(this.pic(d.id)),d.name+' ×'+n,this.quality[q]+' · '+this.effect(d,q))+
+         this.bar(B('享用','eat '+i,'primary'),B('摆盘','place '+i),B('卖 '+this.price(s,i)+'金','sell '+i))
+      }).join('')||box('第一份番茄炒蛋的食材已经备好。'+B('去下厨','pick 0','full primary')))
+  },
+
+  dining(s){
+    const B=this.B,k=s.kitchen,j=k.job,i=this.guest,id=j?.[1],guest=Town.people[i],list=Town.people.filter(p=>Town.arrived(s,p.id));
+    const order=j?box('<b>'+Town.people[j[0]].name+'想吃'+this.book[id].name+'</b><p>'+(j[2]?'一起做，亲手或轻松模式完成一份。':'备好一份后可送去或请对方一起品尝。')+'交付会优先选品质较低的一份。</p>'+
+      this.bar(B('下厨','pick '+id,'primary'),B('交付','deliver 0'),B('请客','deliver 1'),B('放弃','drop'))):'';
+    const profile=guest?row(illustration(Town.personSprite(i)),guest.name+' · '+Town.hearts(s.town.contacts[i])+' 心','「'+this.wishes[i]+'。」')+
+      box('<b>想吃'+this.book[this.preferences[i][0]].name+'</b><p>也愿意尝尝'+this.book[this.preferences[i][1]].name+'。</p>'+
+      (j?'':k.served[i]===s.day||k.declined[i]===s.day?'<small>明天再来吧。</small>':this.bar(...['接单','换一道','一起做','婉拒'].map((n,h)=>B(n,'accept '+h,h===0?'primary':''))))+
+      (s.town.contacts[i].love>=30&&!k.friendGift[i]?B('收下好友食谱','gift','full'):'')):'';
+    const seats='<div class="kbFoods">'+k.table.map((ix,n)=>B(ix===-1?('空位 '+(n+1)):illustration(this.pic(Math.floor(ix/5)))+'<span>收回</span>','seat '+n,this.seat===n?'selected':'')).join('')+'</div>';
+    const can=k.table[this.seat]===-1;
+    return (this.message?box('<b>'+this.message+'</b>'):'')+this.canvas()+order+
+      box('<b>点一位朋友来坐坐</b><div class="kbBar">'+list.map(p=>B(p.name,'guest '+p.id,i===p.id?'selected':'')).join('')+'</div>')+profile+
+      box('<b>餐桌 · '+(this.guests(s).map(g=>Town.people[g].name).join('、')||'伙伴陪着你')+'</b><p>选一个空位摆菜，点已摆的菜可以收回。聚餐会吃掉桌上全部菜，每天一次。</p>'+seats+
+        (can?k.stock.map((n,v)=>n?B(this.book[Math.floor(v/5)].name+' · '+this.quality[v%5]+' ×'+n,'plate '+v,'full'):'').join('')||B('去做菜','tab 0','full'):'') )+
+      this.events.map((n,h)=>row('',n+' · '+k.parties[h]+' 次',this.rules[h],B(k.lastParty===s.day?'已聚餐':'开席','party '+h,'primary',!this.eventOK(s,h,this.guests(s))))).join('')
+  },
+  panel(){
+    const s=state,k=s.kitchen,B=this.B;
+    if(this.play){
+      const p=this.play;
+      return '<div class="kbSplit">'+this.canvas()+box('<div class="caption"><b>'+this.book[p.id].name+'</b><small>'+(p.mode===1?'轻松':'亲手')+'</small></div>'+
+        '<div class="kbMeter"><span id="kbZone"></span><i id="kbHand"></i></div><b id="kbGuide"></b>'+
+        '<button class="plate act full primary" id="kbAction"></button><div class="kbFeedback" id="kbMark"></div><small id="kbNext"></small>'+
+        B('退出 · 不扣食材','stop','full'))+'</div>';
+    }
+    if(this.result){
+      const {id,grade,n,score,xp}=this.result;
+      return '<div class="kbSplit">'+this.canvas()+box('<h2>'+(grade<0?'火候没掌握好':this.book[id].name+' ×'+n)+'</h2><p>'+
+        (grade<0?'得到堆肥一份，保留了野外特产和四季食材。可以试试轻松模式。':this.quality[grade]+' · 厨艺 +'+xp+' · '+this.effect(this.book[id],grade))+'</p>'+
+        '<small>操作得分 '+score+' · 已做 '+k.made[id]+' 份</small>'+
+        this.bar(B('再做','pick '+id),B('餐盒','tab 3'),B(k.job?'交付':'摆桌','tab 4','primary'))+B('回食谱','tab 0','full'))+'</div>';
+    }
+    if(this.shop)return this.researchPanel(s);
+    if(this.ice)return this.fridge(s);
+    if(this.focus!==null)return this.details(s,this.focus);
+    return [()=>this.recipes(s),()=>this.researchPanel(s),()=>this.gearPanel(s),()=>this.basket(s),()=>this.dining(s)][page]();
+  },
+  command(raw){
+    const [op,x,y]=raw.split(' '),a=Number(x),b=Number(y),s=state,k=s.kitchen;
+    if(op==='open'||op==='person'){openMenu('cookhouse',op==='person'?4:a);if(op==='person'){this.guest=a;paintPanel(true)}return}
+    if(menu!=='cookhouse')return;
+    if(op==='tab'){this.end();this.ice=this.shop=false;page=a;if(page===4&&k.job)this.guest=k.job[0];return paintPanel(true)}
+    if(this.play){
+      if(op==='step')return this.perform(a);
+      if(op==='stop'){this.play=null;return paintPanel(true)}
+      return;
+    }
+    this.message='';this.feast=null;
+    const change=(msg='',reset=false)=>this.update(msg,reset);
+    switch(op){
+      case 'category':this.cat=a;break;
+      case 'list':this.focus=null;this.cat=-1;page=0;break;
+      case 'pick':this.result=null;this.research=false;this.focus=a;this.shop=false;page=0;break;
+      case 'year':return openMenu('year');
+      case 'wild':return openMenu('wilds',4);
+      case 'learn':if(this.learn(s,a))return change('记下了这道菜');return;
+      case 'cook':return this.make(s,this.focus,a,b||1,this.research);
+      case 'mix':if(this.mix.includes(a))this.mix=this.mix.filter(j=>j!==a);else if(this.mix.length<4)this.mix.push(a);else return note('最多四种食材');return paintPanel();
+      case 'method':this.method=a;return paintPanel();
+      case 'research':{
+        const d=this.match(this.mix,this.methods[this.method]);if(!d)return;
+        this.focus=d.id;this.research=true;break;
+      }
+      case 'compost':if(this.failMix(s,this.mix)){this.mix=[];return change('已变成堆肥 · 在餐盒中施用',true)}return;
+      case 'fertilize':if(this.fertilize(s))return change('一块四季田提前一天成熟');return note('四季田里还没有正在生长的作物');
+      case 'clear':this.mix=[];break;
+      case 'shop':this.shop=true;this.ingredientTab=1;this.ice=false;break;
+      case 'leaveShop':this.shop=false;this.ingredientTab=0;break;
+      case 'stockTab':this.ingredientTab=a;return paintPanel();
+      case 'buy':if(this.buy(s,a))return change('买入'+this.foods[a].label+' ×1');return;
+      case 'gear':this.fill=this.focus??this.fill;this.focus=null;this.ice=false;page=2;break;
+      case 'backDish':this.focus=this.fill<0?null:this.fill;this.fill=-1;page=0;break;
+      case 'ice':this.ice=true;break;
+      case 'store':case 'take':{
+        const n=op==='store'?1:-1;
+        if(!intRange(a,0,27)||!countValue(heldGoods(s,a)-n)||!countValue(s.estate.fridge[a]+n))return;
+        addGoods(s,a,-n);s.estate.fridge[a]+=n;return change()
+      }
+      case 'build':case 'purchase':if(this.equip(s,a,op==='purchase'))return change('已添置'+this.tools[a]);return;
+      case 'eat':if(this.eat(s,a))return change('吃好了，效果持续到明早');return;
+      case 'sell':{const v=this.sell(s,a);if(v)return change('获得 '+v+' 金');return}
+      case 'place':{const n=k.table.indexOf(-1);if(n<0)return note('餐桌已满，请在饭桌页收回一道');if(this.plate(s,a,n))return change('摆在餐桌 '+(n+1)+' 号位');return}
+      case 'seat':this.seat=a;if(k.table[a]>=0){this.plate(s,-1,a);return change('已经收进餐盒')}return paintPanel();
+      case 'plate':if(this.plate(s,a,this.seat)){this.seat=Math.max(0,k.table.indexOf(-1));return change('已摆好')}return;
+      case 'guest':this.guest=a;return paintPanel();
+      case 'gift':if(this.favorite(s,this.guest))return change('收下了好友的食谱和食材');return;
+      case 'accept':if(this.accept(s,this.guest,a))return change(a===3?'改天再来':'已接下委托，食谱已记好',true);return;
+      case 'drop':if(k.job){k.declined[k.job[0]]=s.day;k.job=null;return change('已经取消，食材和成品都保留')}return;
+      case 'party':case 'deliver':{
+        this.message=op==='party'?this.party(s,a):this.deliver(s,!!a);
+        if(!this.message)return note('还没有可交付的料理，合做需要亲手或轻松完成');
+        audioBox.sound('reward');return change('',true)
+      }
+      default:return;
+    }
+    paintPanel(true)
+  }
+});
+
+</script>
+<script>
 // ui.js
 'use strict';
 const $=q=>document.querySelector(q), $$=q=>document.querySelectorAll(q);
@@ -17687,6 +18679,7 @@ const box=(html,cls='')=>'<div class="box '+cls+'">'+html+'</div>';
 const go=(z,label='前往'+zones[z][0])=>act(label,'go '+z,'full primary');
 function meter(a,b){return '<div class="meter"><span style="width:'+a*100/b+'%"></span></div>';}
 const sections={
+  cookhouse:['治愈厨房','home',['食谱','研究','厨具','餐盒','饭桌']],
   wilds:['探索手册','book',['野外','藏图','秘境','委托','图鉴']],
   far:['远野行记','flag',['路线','整备','图鉴','挑战','十二域']],
   refuge:['林间探访','home'],
@@ -17705,6 +18698,7 @@ const sections={
 function pageBody(){
   const s=state,q=currentQuest(s);
   switch(menu){
+    case 'cookhouse':return Kitchen.panel();
     case 'wilds':return Wilds.panel();
     case 'far':return Frontier.panel();
     case 'refuge':return Frontier.roomBody();
@@ -17722,7 +18716,7 @@ function pageBody(){
     case 'estate':return estateBody();
     case 'studio':return studioBody();
     case 'bag':
-      if(page===2)return dishList(s);
+      if(page===2)return Kitchen.link()+dishList(s);
       if(page===1)return bestiary.map(([name],i)=>row(illustration(spirit(i)),name,
         ['花语森林、月光湖畔','花语森林、星晶洞窟','月光湖畔、古树秘境','蜜糖花海','蜜糖花海','星晶洞窟、古树秘境','古树秘境'][i],
         '<small>已净化 '+s.catalog[i]+'</small>')).join('');
@@ -17759,9 +18753,9 @@ function pageBody(){
     case 'home':
       if(page===1)return decorations.map(([name,image,price,info],i)=>row(ic(image),name,info,
         act(!s.decor[i]?cost(price)+' 布置':s.decor[i]===1?'收起':'布置','decor '+i,s.decor[i]===1?'selected':''))).join('')+go(0,'回家看看');
-      if(page===2)return homeFront()+Villa.entryLink()+Trail.home()+box('<div style="text-align:center">'+illustration(cottage(),'fashion')+'<h2>第 '+s.day+' 天　'+timeText()+'</h2></div><p>睡到明早八点，恢复所有生命与魔法。花圃按现实时间生长。</p>'+act('回家休息','rest','full primary'))+
+      if(page===2)return homeFront()+Kitchen.link()+Villa.entryLink()+Trail.home()+box('<div style="text-align:center">'+illustration(cottage(),'fashion')+'<h2>第 '+s.day+' 天　'+timeText()+'</h2></div><p>睡到明早八点，恢复所有生命与魔法。花圃按现实时间生长。</p>'+act('回家休息','rest','full primary'))+
         go(0,'回到小屋门口');
-      if(!s.plots[pick])return homeFront()+Villa.entryLink()+Town.gateway()+'<div class="caption">选择花圃 <small>种子免费</small></div>'+plots()+
+      if(!s.plots[pick])return homeFront()+Kitchen.link()+Villa.entryLink()+Town.gateway()+'<div class="caption">选择花圃 <small>种子免费</small></div>'+plots()+
         crops.map(([name,image,secs,n],i)=>row(ic(image),name,secs+' 秒 · '+n+' 金'+[' 和 2 颗草莓','',' 和 1 颗星晶'][i],
         act('播种','plant '+pick+' '+i))).join('')+go(0,'去花圃旁边');
       return homeFront()+'<div class="caption">选择花圃 <small>浇水一次即可</small></div>'+plots()+growing()+go(0,'去花圃旁边');
@@ -17771,7 +18765,7 @@ function pageBody(){
         act(s.zone===i?'回起点':i===4 && s.quest<5?'未开启':'前往','go '+i,i===q.z?'primary':'',i===4 && s.quest<5))).join('');
     case 'settings':
       if(page)return optionsPage(page);
-      return box('<h2>花语森林 · 森林寻宝与探索 V1.12</h2><p>点小地图 → 探索手册，读图找宝、寻访秘境。点野外有亮光的采集点再使用工具。小镇大厅设有自然博物馆。</p><p>点顶部地名打开地图，选「十二域」跨区旅行。寻踪按钮会带你去找首领的线索。远野行记里可以查看路线、装备、图鉴与首领。到达地标再交互，战败会带着全部物品回家。</p><p>点家园 → 梦想家园 → 户型，选相邻地块加建。点门穿过房间。进屋后点家具互动，装修时点选家具可染色、编组。家宴里能邀请五心好友。进屋点房间按钮可切换楼层，仓库里的闲置家具可以转卖。</p><p>点顶部地名，打开森林寻宝。依地标寻找四季物产，收集四类足迹。用伙伴带路，或请它沿途找一份。</p><p>点左上角来信或冒险，和沐风追查星灯的下落。在巡护里收集材料，打造三件可以一起戴的装备。</p><p>点左上角日期打开年历。每季 28 天，「节」是庆典日。去田园种花，跟伙伴过节，手帐里可以看合影、生日和成就。</p><p>拖动左侧摇杆或点击空地移动。点左上的心愿追踪小兔的委托，点上方地名旅行。点伙伴可以摸摸它，点长椅能坐下，移动即可起身。点「自动」切换自动净化。</p>')+
+      return box('<h2>花语森林 · 治愈厨房 V1.13</h2><p>点背包 → 料理 → 治愈厨房。选番茄炒蛋，跟着提示滑动颠锅，或用轻松模式。打开饭桌接居民订单。</p><p>点小地图 → 探索手册，读图找宝、寻访秘境。点野外有亮光的采集点再使用工具。小镇大厅设有自然博物馆。</p><p>点顶部地名打开地图，选「十二域」跨区旅行。寻踪按钮会带你去找首领的线索。远野行记里可以查看路线、装备、图鉴与首领。到达地标再交互，战败会带着全部物品回家。</p><p>点家园 → 梦想家园 → 户型，选相邻地块加建。点门穿过房间。进屋后点家具互动，装修时点选家具可染色、编组。家宴里能邀请五心好友。进屋点房间按钮可切换楼层，仓库里的闲置家具可以转卖。</p><p>点顶部地名，打开森林寻宝。依地标寻找四季物产，收集四类足迹。用伙伴带路，或请它沿途找一份。</p><p>点左上角来信或冒险，和沐风追查星灯的下落。在巡护里收集材料，打造三件可以一起戴的装备。</p><p>点左上角日期打开年历。每季 28 天，「节」是庆典日。去田园种花，跟伙伴过节，手帐里可以看合影、生日和成就。</p><p>拖动左侧摇杆或点击空地移动。点左上的心愿追踪小兔的委托，点上方地名旅行。点伙伴可以摸摸它，点长椅能坐下，移动即可起身。点「自动」切换自动净化。</p>')+
         row(ic('flower'),'近战与闪避','点「切换」或按 V 换武器。按住大按钮自动接近并连击，点小怪也能追上去。拖动摇杆能接管移动。点双箭头或按 C 闪避。')+
         row(ic('book'),'星花工坊','点底部「技能」换武器和招式，主副手各有四格。点「自动」按格子里的开关施法。蓝条是魔力，会缓慢恢复。')+
         row(ic('starflower'),'装备与外观','点头像，再进「装备与角色成长」。净化、心愿和寻宝都能拿装备。装备影响属性，点「只用这件外观」能自由搭配。')+
@@ -17794,6 +18788,7 @@ function growing(){
     (left?act(p.water?'已浇水':'浇水，加速生长','water '+pick,'full',p.water):act('收获','gather '+pick,'primary full')));
 }
 function paintPanel(reset=false) {
+  $('#panel').classList.toggle('cookPanel',menu==='cookhouse');
   $('#panel').classList.toggle('wildPanel',menu==='wilds');
   $('#panel').classList.toggle('huntPanel',menu==='hunt');
   $('#panel').classList.toggle('dreamPanel',menu==='dream');
@@ -17812,6 +18807,7 @@ function paintPanel(reset=false) {
   $('#panel').classList.toggle('petPanel',menu==='pets');
   $('#panel').classList.toggle('studioPanel',menu==='studio');
   scroll.innerHTML=pageBody();paintIcons($('#panel'));scroll.scrollTop=pos;
+  if(menu==='cookhouse')Kitchen.bind();
   if(menu==='wilds')Wilds.draw(0);
   if(menu==='refuge')Frontier.roomDraw(0);
   if(menu==='hunt')Hunt.draw(0);
@@ -17827,6 +18823,7 @@ function openMenu(name,index=0){
   if(menu==='village'&&name!=='village')Town.resetPanel();
   Town.brake();
   resetInputs();game.stopWalking();game.lock=null;menu=name;page=0;pick=index;
+  if(name==='cookhouse')Kitchen.init(index);else Kitchen.end();
   if(name==='wilds')Wilds.init(index);
   if(name==='hunt')Hunt.init(index);
   if(name==='villa')Villa.init(index);
@@ -17838,12 +18835,14 @@ function openMenu(name,index=0){
 }
 function closeMenu(){
   if(menu==='village')Town.resetPanel();
+  if(menu==='cookhouse')Kitchen.end();
   if(menu==='wilds')Wilds.end();
   menu='';savePage='';incoming=null;importToken++;$('#overlay').hidden=true;$('#hud').inert=false;$('#life').inert=false;$('#toast').classList.remove('over');
   save();resetInputs();renderHud();if(life.active)refreshEstate();if(Town.active)Town.refresh();
 }
 function doAction(command){
   const [name,a,b]=command.split(' '),i=Number(a),j=Number(b);
+  if(name==='kb'||menu==='cookhouse'&&name==='page')return Kitchen.command(name==='kb'?command.slice(3):'tab '+i);
   if(menu==='year'&&(name==='yr'||name==='page'))return Almanac.command(name==='page'?'tab '+a:command.slice(3));
   if(name==='yearDress'||name==='yearFarm'){
     openMenu('year');if(name==='yearDress')Almanac.styleAct('dress');else Almanac.command('tab 1');return;
@@ -18038,7 +19037,8 @@ function frame(time){
   if(options.lite && time-last<31){requestAnimationFrame(frame);return;}
   const dt=clamp((time-last)/1000,0,.08);last=time;
   if(!document.hidden){
-    if(menu==='wilds')Wilds.draw(dt);
+    if(menu==='cookhouse')Kitchen.draw(dt);
+    else if(menu==='wilds')Wilds.draw(dt);
     else if(menu==='refuge')Frontier.roomDraw(dt);
     else if(menu==='hunt')Hunt.draw(dt);
     else if(menu==='dream')Dream.draw(dt);
