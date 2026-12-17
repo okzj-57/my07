@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
   <meta name="theme-color" content="#7ebf64">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <title>花语森林 · 随心生活 V1.18</title>
+  <title>花语森林 · 随心生活 V1.19</title>
   <link rel="icon" href="data:,">
   <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -843,6 +843,15 @@ small,.sub{font-size:13px;line-height:1.45;color:#8a5139}
 .yPeek{display:block;text-align:center;background:#f7e2b3;padding:3px;border-radius:4px}
 .yearPanel .yPlot img{width:40px;height:40px}
 .yearPanel .row img{width:40px;height:40px;flex-shrink:0}
+
+.skyLine{margin:6px 0 7px;background:#ffedc4;border:1px solid #e6aa6c;border-radius:7px;padding:6px 7px}
+.skyLine>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap}
+.skyLine .skyTimes{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:2px;margin:5px 0}
+.skyTimes>span{display:flex;align-items:center;flex-direction:column;min-width:0;background:#fff8df;border-radius:5px;color:#734734;line-height:1.3;padding:3px 0}
+.skyTimes>span.present{background:#dbedaf;box-shadow:inset 0 0 0 2px #88ab4a;color:#324f32}
+.skyTimes .ySkyIcon{margin:1px;width:24px;height:24px}
+.skyTimes b,.skyTimes small{font-size:11px;text-align:center;white-space:nowrap;letter-spacing:-.25px}
+@media(max-width:360px){.skyLine{padding:5px 3px}.skyTimes b,.skyTimes small{font-size:10px}}
 
 </style>
   <style>
@@ -1725,7 +1734,7 @@ class Forest {
         if(!s.decor[i] && !pay(decorations[i][2]))return false;
         s.decor[i]=s.decor[i]===1?2:1;break;
       case 'rest':
-        s.hp=maxLife(s);s.minutes=480;Year.advance(s);recoverAdventure(s);this.note('睡了个好觉，早安！');break;
+        s.hp=maxLife(s);Cycle.move(s,480,true);recoverAdventure(s);this.note('睡了个好觉，早安！');break;
       case 'music':case 'sfx':s[type]=!s[type];break;
       default:return false;
     }
@@ -1838,10 +1847,9 @@ class Forest {
     if(peace&&!this.resting)Leisure.quiet(this);else if(!peace)this.resting=false;
     if(peace)input={...input,attack:false,auto:false};
     this.time+=dt;if(Frontier.sail(this,dt))return;
-    s.minutes+=dt*2.4;
+    Cycle.tick(s,dt);
     for(const key of ['stun','chainTimer','shake','victory'])this[key]=Math.max(0,this[key]-dt);
     if(!this.chainTimer)this.chain=0;
-    if(s.minutes>=1440){Year.advance(s);s.minutes-=1440;}
     Frontier.tick(this,dt);
     this.invincible=Math.max(0,this.invincible-dt);this.cast=Math.max(0,this.cast-dt);
     if(this.activity){
@@ -3475,7 +3483,7 @@ function duetCard(id){
 // storage.js
 'use strict';
 // Older versions are read-only, even when importing their exported files.
-const legacyKey='huayu-forest-v1',previousKey='huayu-forest-v1.1',estateKey='huayu-forest-v1.2',palKey='huayu-forest-v1.3',bloomKey='huayu-forest-v1.4',townKey='huayu-forest-v1.5',yearKey='huayu-forest-v1.6',newKeys=['huayu-forest-v1.7','huayu-forest-v1.8','huayu-forest-v1.9','huayu-forest-v1.9.1','huayu-forest-v1.10','huayu-forest-v1.11','huayu-forest-v1.12','huayu-forest-v1.13','huayu-forest-v1.14','huayu-forest-v1.15','huayu-forest-v1.16','huayu-forest-v1.17'],saveKey=newKeys.at(-1),archiveKey=saveKey+'.snapshots',undoKey=saveKey+'.before-import';
+const legacyKey='huayu-forest-v1',previousKey='huayu-forest-v1.1',estateKey='huayu-forest-v1.2',palKey='huayu-forest-v1.3',bloomKey='huayu-forest-v1.4',townKey='huayu-forest-v1.5',yearKey='huayu-forest-v1.6',newKeys=['huayu-forest-v1.7','huayu-forest-v1.8','huayu-forest-v1.9','huayu-forest-v1.9.1','huayu-forest-v1.10','huayu-forest-v1.11','huayu-forest-v1.12','huayu-forest-v1.13','huayu-forest-v1.14','huayu-forest-v1.15','huayu-forest-v1.16','huayu-forest-v1.17','huayu-forest-v1.19'],saveKey=newKeys.at(-1),archiveKey=saveKey+'.snapshots',undoKey=saveKey+'.before-import';
 const limits=[.8,5.01,13.01];
 const intRange=(v,a,b)=>Number.isSafeInteger(v)&&v>=a&&v<=b;
 const countValue=v=>intRange(v,0,999999999);
@@ -3512,7 +3520,9 @@ function parseSave(raw){
   if(attachYear){data.year=Year.fresh();data.version=6;}
   const frontierUpgrade=data?.version===10;
   if(frontierUpgrade)Realms.migrate(data);
+  const classic=Number.isInteger(data?.version)&&data.version<19&&!Object.hasOwn(data,'calendar');
   Journey.upgrade(data);
+  if(classic&&data.calendar)data.calendar.legacyThrough=data.day;
   if(frontierUpgrade&&data?.realms?.clues)for(let i=0;i<5;i++)if(data.frontier.seen[i]&4)data.realms.clues[i]=1;
   if(!validateSave(data))throw Error('无法识别这个存档');
   if(attachYear)data.year.base=Year.stats(data);
@@ -5770,9 +5780,16 @@ class View {
     const grove=s.zone===0?Grove.land(world.floor,Year.season(s)):null;
     Frontier.background(g,grove?grove.canvas:s.zone>=5||s.zone===3?world.floor:Seasons.tint(world.floor),x,y,w,h,s.zone);
     g.save();g.translate(-x,-y);
-    if(grove)Grove.breeze(this,grove,s,t);
+    const lit=grove?Daylight.at(s,t):null;
+    if(lit){
+      lit.hero=Daylight.hero(game);
+      Stream.animate(this,lit,grove);
+      Grove.breeze(this,grove,s,t);
+      Daylight.ground(this,lit);
+      Daylight.shadows(this,lit,s);
+    }
     if(s.zone<5)details(this,t,s);
-    if(s.zone<3){
+    if(!grove&&s.zone<3){
       for(let u=-655;u<680;u+=29)if(!bridgeAt(u)){
         const a=riverCenter(u,s.zone),k=Year.season(s);
         if(k===3){g.fillStyle='#e6fbffac';g.fillRect(round(a)-16,u-6,32,9);g.fillStyle=milk;g.fillRect(round(a)-11,u-6,18,2)}
@@ -5780,7 +5797,7 @@ class View {
         else if(k===2){g.fillStyle='#e46b31';g.fillRect(round(a),round(u+t*2%9),5,3)}
       }
     }
-    for(let i=0;i<(options.lite?35:150);i++){
+    if(!grove)for(let i=0;i<(options.lite?35:150);i++){
       const a=(i*83.42+t*5)%1400-700, b=riverCenter(a,s.zone)+Math.sin(i*4.83)*riverWidth(a,s.zone)*.74;
       if(!this.onScreen(b,a)||bridges.some(u=>Math.abs(a-u)<26))continue;
       let f=Math.sin(i*31+t*2.6);
@@ -5864,8 +5881,9 @@ class View {
         g.globalAlpha=.32;g.fillStyle='#f55754';g.beginPath();g.ellipse(m.x,m.y,reach,reach*.73,0,0,Math.PI*2);g.fill();g.globalAlpha=1;
         pixelRing(g,m.x,m.y,reach,'#fc5b56',2);pixelRing(g,m.x,m.y,reach*(1-m.wind/(boss?.94:.54)),'#fff4b5');
       }
+      const img=m.wild?Frontier.actor(m,+(Math.sin(q*2)>0)):m.trail!==undefined?Trail.monster(m.trail,+(Math.sin(q*2)>0),m.stage):m.seasonId!==undefined?Year.spirit(m.seasonId,+(Math.sin(q*2)>0)):spirit(m.kind,+(Math.sin(q*2)>0)),y=m.y-jump;
+      if(lit)Daylight.cast(g,lit,img,m.x,m.y,img.width,img.height,0,.73);
       list.push([m.y,()=>{
-        const img=m.wild?Frontier.actor(m,+(Math.sin(q*2)>0)):m.trail!==undefined?Trail.monster(m.trail,+(Math.sin(q*2)>0),m.stage):m.seasonId!==undefined?Year.spirit(m.seasonId,+(Math.sin(q*2)>0)):spirit(m.kind,+(Math.sin(q*2)>0)),y=m.y-jump;
         if(m.illusion>0){g.globalAlpha=.5;for(let d of [-1,1])spriteOf(g,img,m.x+d*46,y+10);g.globalAlpha=1}
         if(m.tempest)pixelRing(g,m.x,m.y,15+Math.sin(q)*2,m.tempest===3?'#ffdf4c':'#d9f5ff',2);
         g.save();g.translate(round(m.x),round(y));g.scale(m.face,1);
@@ -5903,7 +5921,13 @@ class View {
       followerInForest(g,game,t);Wilds.paw(g,game,t);
     }]);
     shade(g,s.x,s.y,14,4);
-    list.push([s.y,()=>drawActor(g,game)]);
+    if(lit)ForestLife.add(this,lit,list);
+    list.push([s.y,()=>{
+      drawActor(g,game);
+      if(lit?.under){
+        g.save();g.globalAlpha=.18;spriteOf(g,Daylight.mask(lit.hero),s.x,s.y+16);g.restore()
+      }
+    }]);
     list.sort((a,b)=>a[0]-b[0]);for(const entry of list)entry[1]();
     if(s.zone!==3)Seasons.steps(g,s.x,s.y,t,game.moving,'forest'+s.zone);
     drawVisitor(g,game,t);
@@ -5947,7 +5971,8 @@ class View {
       }else spriteOf(g,icon('wand'),a.x,a.y+7,17,17);
     }
     for(const p of game.fx){if(options.lite&&p.size===1||!options.effects&&p.size!==2)continue;g.fillStyle=p.color;g.fillRect(round(p.x),round(p.y),p.size,p.size);}
-    this.sky(g,s,t);if(s.zone<5)lightWeather(g,this,s,t);
+    if(lit)Daylight.finish(this,s,lit);
+    else{this.sky(g,s,t);if(s.zone<5)lightWeather(g,this,s,t)}
     Frontier.overlay(this,t);
     Realms.weather(this,t);
     if(s.zone<5&&s.zone!==3)Seasons.air(g,x,y,w,h,t);
@@ -5970,13 +5995,6 @@ class View {
     const {w,h,x,y}=this,night=clamp(Math.max((s.minutes-1040)/130,(425-s.minutes)/120),0,1);
     if(night || s.zone===3 || rainAt(s)) {
       g.fillStyle='rgba(35,29,99,'+Math.max(.42*night,s.zone===3?.18:0,rainAt(s)?.15:0)+')';g.fillRect(x,y,w,h);
-      if(!s.zone){
-        for(const [a,b,r] of [[-60,-86,26],[-106,-82,38],[-42,-82,38],[-76,-120,24],...(s.decor[0]===1?[[-50,-36,38],[34,6,38]]:[])]){
-          const light=g.createRadialGradient(a,b,1,a,b,r);
-          light.addColorStop(0,'rgba(255,216,105,.57)');light.addColorStop(1,'rgba(255,192,83,0)');
-          g.fillStyle=light;g.fillRect(a-r,b-r,r*2,r*2);
-        }
-      }
     }
     if(!options.climate)return;
     if(s.zone===3){
@@ -7519,8 +7537,7 @@ estateCanvas.addEventListener('click',()=>{
 function tickEstate(dt){
   life.t+=dt;
   if(life.active&&!menu&&!life.draft){
-    state.minutes+=dt*2.4;
-    if(state.minutes>=1440){Year.advance(state);state.minutes-=1440;}
+    Cycle.tick(state,dt);
     if(life.pose&&life.pose.end<life.t){life.pose=null;refreshEstate();}
     if(life.petPose&&life.petPose.end<life.t)life.petPose=null;
     const v=life.hero,pet=life.pet;
@@ -9004,8 +9021,7 @@ Town.endEdit=op=>{
 };
 Town.rest=(minute)=>{
  if(![480,735,1020,1140,1320].includes(minute))return;
- if(state.minutes>=minute)Year.advance(state);
- state.minutes=minute;
+ Cycle.move(state,minute,state.minutes>=minute);
  if(minute===480){
    state.hp=maxLife(state);state.bloom.mana=maxMana(state);
    const id=state.town.boarded;if(id>=0)bondUp(palAt(state,id),6,4);
@@ -9494,8 +9510,7 @@ Town.updateHud=()=>{
   if($('#townTime').textContent!==text)$('#townTime').textContent=text;
 };
 Town.tick=dt=>{
-  Town.time+=dt;state.minutes+=dt*2.4;
-  if(state.minutes>=1440){Year.advance(state);state.minutes-=1440;}
+  Town.time+=dt;Cycle.tick(state,dt);
   const a=Town.hero,u=controls(),dx=Town.stick?.x||u.x,dy=Town.stick?.y||u.y,mag=Math.hypot(dx,dy),step=dt*(u.slow?36:87);
   if(mag>.08){
     Town.route=[];Town.path=null;const s=step/Math.max(1,mag),room=Town.at>=0;
@@ -10428,21 +10443,20 @@ const Year={
  festivals:'樱花节 花神节 森林运动会 萤火虫之夜 夏日烟花节 海风音乐节 丰收节 月光节 南瓜奇妙夜 初雪节 星光圣诞节 跨年晚会'.split(' '),
  gifts:'落樱花冠 花车徽章 松果奖杯 星光瓶 锦鲤风铃 海螺琴 穗花篮 月兔灯 南瓜提灯 初雪水晶球 驯鹿铃 星愿沙漏'.split(' '),
  birthdays:[2,9,16,21,27,31,38,45,49,55,59,66,74,78,81,87,93,97,102,110],
- season:s=>Math.floor((s.day-1)/28)%4,
- dateIn:s=>(s.day-1)%112+1,
+ season:s=>(s.day-1)%4,
+ dateIn:s=>Year.season(s)*28+Year.n(s),
+ occurrence:(slot,num=1)=>(num-1)*112+((slot-1)%28)*4+Math.floor((slot-1)/28)+1,
+ slotName:slot=>Year.names[Math.floor((slot-1)/28)]+((slot-1)%28+1)+'日',
+ legacyFest:day=>Year.days.findIndex((d,i)=>Math.floor(i/3)*28+d===(day-1)%112+1),
  num:s=>Math.ceil(s.day/112),
- n:s=>(s.day-1)%28+1,
+ n:s=>Math.floor((s.day-1)%112/4)+1,
  festival:s=>Year.days.findIndex((d,i)=>Math.floor(i/3)===Year.season(s)&&Year.n(s)===d),
  born:s=>Year.birthdays.indexOf(Year.dateIn(s)),
  short:s=>Year.names[Year.season(s)]+Year.n(s)+'日',
  date:s=>'第'+Year.num(s)+'年 · '+Year.short(s),
  badge:s=>Year.short(s)+(Year.festival(s)>=0?' 节':Year.born(s)>=0?' ♡':' 历'),
- weather(s){
-   const k=Year.season(s),i=(Year.n(s)-1+3*(Year.num(s)-1))%14;
-   const forecast=[[0,2,5,1,0,8,4,2,5,0,9,3,5,0],[1,3,5,0,8,2,0,9,4,3,5,0,1,0],[0,4,1,2,5,8,0,1,9,4,0,2,5,8],[1,6,0,8,7,6,0,4,9,1,6,7,0,9]][k][i];
-   return forecast===9&&s.minutes>=360&&s.minutes<1080?0:forecast;
- },
- forecast(day){return Year.skies[Year.weather({day,minutes:1200})]},
+ weather:s=>Cycle.weather(s),
+ forecast:day=>Cycle.outlook(day),
  fresh(){
    const zeros=n=>Array(n).fill(0);
    return {relic:-1,fields:Array(6).fill(null),stock:zeros(144),found:zeros(144),kills:zeros(20),
@@ -10464,7 +10478,7 @@ const Year={
       !arr(v.fields,6,p=>p===null||(Array.isArray(p)&&p.length===3&&intRange(p[0],0,31)&&Number.isSafeInteger(p[1])&&p[1]>0&&p[1]<=s.day+3&&intRange(p[2],0,1)))||
       !arr(v.yard,10,i=>i===-1||intRange(i,0,39)&&v.decor[i])||!arr(v.gear,6,i=>i===-1||intRange(i,0,15)&&v.coats[i]))return false;
    const rows=(a,n,f)=>Array.isArray(a)&&a.length<=n&&a.every(f);
-   const photo=a=>ints(a,24,999999999)&&date(a[0])&&a[0]>0&&a[1]===Year.festival({day:a[0]})&&a[1]<12&&
+   const photo=a=>ints(a,24,999999999)&&date(a[0])&&a[0]>0&&(a[1]===Year.festival({day:a[0]})||a[0]<=s.calendar?.legacyThrough&&a[1]===Year.legacyFest(a[0]))&&a[1]<12&&
      a[2]<20&&a[3]<24&&a[4]<6&&a[5]<9&&a.slice(6,9).every(n=>n<4)&&a.slice(9,15).every(n=>n<=16)&&a[15]<=4&&
      a.slice(16).every((n,j)=>n===0||n>=61&&n<=150&&itemSlot(n-1)===j+2);
    return (v.base===null||ints(v.base,6,999999999))&&rows(v.years,10,a=>ints(a,7,999999999))&&
@@ -10490,11 +10504,11 @@ const Year={
      y.years.unshift(Year.annual(s));if(y.years.length>10)y.years.pop();y.base=Year.stats(s);
      Year.log(s,6);
    }
-   s.day++;Kitchen.dawn(s);s.wilds.rescue=0;Year.rain(s);Dream.morning(s);
-   if(Year.n(s)===1)Year.log(s,0,Year.season(s));
+   s.day++;Kitchen.dawn(s);s.wilds.rescue=0;Cycle.pass(s,-1,s.minutes);Dream.morning(s);
+   Year.log(s,0,Year.season(s));
    if(s===state){
      const i=Year.festival(s),b=Year.born(s),next=Year.born({day:s.day+1});
-     const msg=i>=0?Year.festivals[i]+'开幕':b>=0?Town.people[b].name+'的生日':next>=0?'明天是'+Town.people[next].name+'的生日':Year.forecast(s.day);
+     const msg=i>=0?Year.festivals[i]+'开幕':b>=0?Town.people[b].name+'的生日':next>=0?'明天是'+Town.people[next].name+'的生日':Year.skyLabel(s);
      const door=Fable.visit(s);
      showFind(Year.short(s)+' · '+msg+(door<0?'':' · '+Town.people[door].name+'来敲门了'));
    }
@@ -10760,22 +10774,24 @@ const Almanac={
  banner(id=-1){return '<canvas id="ySky" width="240" height="78" data-id="'+id+'"></canvas>'},
  calendar(){
    const s=state,y=s.year,k=this.k,i=Year.festival(s),b=Year.born(s),soon=Year.born({day:s.day+1});
-   const base=(Year.num(s)-1)*112+k*28;
+   const base=(Year.num(s)-1)*112+k;
    const days=Array.from({length:28},(_,j)=>{
-     const d=base+j+1,p={day:d},f=Year.festival(p),who=Year.born(p);
+     const d=base+j*4+1,p={day:d},f=Year.festival(p),who=Year.born(p);
      return '<button data-do="yr day '+d+'" class="yDay '+(d===s.day?'now ':'')+(this.day===d?'pick ':'')+(f>=0?'event':'')+'">'+(j+1)+'<small>'+(f>=0?'节':who>=0?'♥':Year.dateIn(p)===y.own?'我':'')+'</small></button>';
    }).join('');
    const d={day:this.day},who=Year.born(d),f=Year.festival(d);
    if(Ease.on&&Tree.focus==='guardian')return this.banner()+box('<b>'+Year.grove[Year.season(s)]+'</b><p>在这个季节的森林里寻找守护者。</p>'+yFlex(yB('探索','hunt 0'),yB('挑战守护者','hunt 1','primary'),yB('精灵图鉴','beasts')));
-   if(Ease.on&&Tree.focus==='season')return this.banner()+this.shortcuts();
+   if(Ease.on&&Tree.focus==='season')return this.banner()+box(Cycle.daily(s.day))+this.shortcuts();
    return this.banner()+(this.day!==s.day?'<small class="yPeek">预览 · '+Year.short(d)+' · '+Year.dayOutlook(d.day)+'</small>':'')+box('<div class="caption"><b>'+Year.date(s)+'</b><b>'+Year.smallSky(s)+Year.skyLabel(s)+' '+timeText()+'</b></div>'+
+   '<small>每天换一季 · 春 → 夏 → 秋 → 冬 · 第 '+Year.n(s)+' 轮</small>'+
+   Cycle.daily(this.day)+
    '<small>明日 '+Year.short({day:s.day+1})+' · '+Year.dayOutlook(s.day+1)+(soon>=0?' · '+Town.people[soon].name+'生日':'')+'</small>'+
    (i>=0?yB(Year.festivals[i]+(y.lastFest===s.day?' · 查看合影':' · 现在去参加'),y.lastFest===s.day?'photos':'tab 2','full primary'):'')+
    (b>=0||y.own===Year.dateIn(s)?yB((b>=0?Town.people[b].name:'我')+'的生日','birthday','full primary'):'')+
-   yFlex(yB('睡到明早','sleep','primary'),yB(s.minutes<1080?'等到傍晚':'去看星空','night','',s.minutes>=1200)))+
+   yFlex(yB('睡到明早','sleep','primary'),yB('等到 20:00','night','',s.minutes>=1200)))+
    box(yNav(['春','夏','秋','冬'],'season',k)+'<div class="yGrid">'+days+'</div>'+
    '<p>'+Year.short(d)+' · '+Year.dayOutlook(d.day)+(f>=0?' · '+Year.festivals[f]:'')+(who>=0?' · '+Town.people[who].name+'生日':'')+(Year.dateIn(d)===y.own?' · 我的生日':'')+'</p>'+
-   '<small>「节」是庆典日，♥ 为生日。点日期预览，只有游玩或休息才会推进日历。</small>'+yB('把'+Year.short(d)+'记作我的生日','setday','full',y.own===Year.dateIn(d)))+
+   '<small>每轮四天，每年 28 轮。「节」是庆典，♥ 是生日。点日期可预览当天天气。</small>'+yB('把'+Year.short(d)+'记作我的生日','setday','full',y.own===Year.dateIn(d)))+
    (Ease.on?'':this.shortcuts());
  },
  shortcuts(){
@@ -10784,7 +10800,7 @@ const Almanac={
    ([3,4].includes(w)?yB(w===3?'追寻雷光精灵':'寻访雾中精灵','hunt 2','full primary'):'')+
    (w===7?yB(y.snow===s.day?'今日雪仗已完成':'大雪天 · 和伙伴打雪仗','snow','full primary',y.snow===s.day):'')+
    (w===8?yB('大风天 · 去小径寻物','wind','full primary'):'')+
-   (w===5&&Year.season(s)===0?yB('雨后 · 去找彩虹花','wind','full primary'):'')+
+   (Cycle.afterRain(s)&&Year.season(s)===0?yB('雨后 · 去找彩虹花','wind','full primary'):'')+
    (w===9?yB(y.wish===s.day?'心愿已寄出':'向流星许愿','wish','full primary',y.wish===s.day):'')+
    (f<0?'':yB('前往节日小镇','town','full')));
  },
@@ -10794,7 +10810,7 @@ const Almanac={
    const canvas=$('#ySky');if(canvas){
      const id=+canvas.dataset.id,g=canvas.getContext('2d');g.imageSmoothingEnabled=false;
      const preview=id<0&&!page&&this.day!==state.day;
-     const forecast=preview?{day:this.day,minutes:Year.weather({day:this.day,minutes:1200})===9?1200:660}:state;
+     const forecast=preview?{day:this.day,minutes:Cycle.has(this.day,9)?1200:660}:state;
      const fairNight=[3,4,7,8,10,11].includes(id);
      Seasons.party(g,id<0?Year.season(forecast):Math.floor(id/3),id,this.t,Town.night(forecast)||fairNight,null,id<0?forecast:null);
      if(this.scene)Year.showRound(g,this.scene,this.t);
@@ -10805,14 +10821,20 @@ const Almanac={
    let tip='',top=true;
    switch(op){
     case 'tab':page=i;this.reset();break;
-    case 'season':this.mode='';this.k=i;this.day=i===k?s.day:(Year.num(s)-1)*112+i*28+1;top=false;break;
+    case 'season':this.mode='';this.k=i;this.day=i===k?s.day:Year.occurrence(i*28+Year.n(s),Year.num(s));top=false;break;
     case 'day':this.day=i;top=false;break;
     case 'sleep':
-      s.minutes=480;Year.advance(s);s.hp=maxLife(s);recoverAdventure(s);
+      Cycle.move(s,480,true);s.hp=maxLife(s);recoverAdventure(s);
       if(s.town.boarded>=0)bondUp(palAt(s,s.town.boarded),6,4);
       this.reset();page=0;if(Town.active)Town.npcs(true);
       tip=Year.date(s)+' · '+(Year.festivals[Year.festival(s)]||Year.skyLabel(s));Moments.morning();break;
-    case 'night':s.minutes=Math.max(1200,s.minutes);if(Town.active)Town.npcs(true);break;
+    case 'waitSky':{
+      const next=Cycle.spans(s.day).find(a=>a.start>s.minutes);
+      if(!next||i!==next.start||this.day!==s.day)return;
+      Cycle.move(s,i);if(Town.active)Town.npcs(true);
+      tip=timeText()+' · '+Year.skyLabel(s);break;
+    }
+    case 'night':Cycle.move(s,Math.max(1200,s.minutes));if(Town.active)Town.npcs(true);break;
     case 'snow':if(Year.weather(s)!==7||y.snow===s.day)return;this.scene={id:9,stage:1,snow:true};this.round();break;
     case 'wind':this.reset();page=1;this.sub=1;this.index=2;break;
     case 'start':if(f<0||y.lastFest===s.day)return;this.scene={id:f,stage:0};this.round();break;
@@ -10885,10 +10907,10 @@ Year.condition=i=>{
  if([32,38,44,50,56,62,68,74].includes(i))return 6;
  return 0;
 };
-Year.req=['全天 · 任意天气','夜间 18–6 时','小雨或雷雨','雨后初晴日','雷雨','飘雪时','白天 6–18 时','大风天'];
+Year.req=['全天 · 任意天气','夜间 18–6 时','小雨或雷雨','见过雨后初晴的当天','雷雨','飘雪时','白天 6–18 时','大风天'];
 Year.available=(s,i)=>{
  const j=Year.group(i),w=Year.weather(s);
- return j>0&&j<5&&Year.ids(Year.season(s),j).includes(i)&&[true,Town.night(s),rainAt(s),w===5,w===3,[6,7].includes(w),!Town.night(s),w===8][Year.condition(i)];
+ return j>0&&j<5&&Year.ids(Year.season(s),j).includes(i)&&[true,Town.night(s),rainAt(s),Cycle.afterRain(s),w===3,[6,7].includes(w),!Town.night(s),w===8][Year.condition(i)];
 };
 Year.places=['四季田','月光湖湾','花海草坡','林间小径','星晶矿脉','小厨房'];
 Year.conditionText=i=>Year.places[Year.group(i)]+' · '+(i<32?'生长 '+(2+i%2)+' 天':i>=112?'需要 '+Year.items[i-112]:Year.req[Year.condition(i)]);
@@ -11412,7 +11434,7 @@ Year.plotIcon=(field,s)=>{
 // year-sky.js
 'use strict';
 // The visual sky can clear at dusk without losing the day's collecting conditions.
-Year.dayOutlook=day=>Year.forecast(day)==='彩虹'?'雨后有彩虹':Year.forecast(day);
+Year.dayOutlook=day=>Cycle.outlook(day);
 Year.skyLabel=s=>Year.weather(s)===5?(Town.night(s)?'雨后夜晴':'雨后初晴'):Year.skies[Year.weather(s)];
 Year.skyArt=(w,dark=false)=>Year.tile('sky-'+[w,+dark],({r,l,e,poly,star,snow,sparkle})=>{
  const white='#fffcf3',blue='#a6d7ee',grey='#8185ae';
@@ -11477,7 +11499,7 @@ Seasons.prism=()=>cached('distant-prism',()=>surface(264,108,({g,r})=>{
 Seasons.rainbowPhase=(s,t)=>{
  if(!options.climate||Year.weather(s)!==5||Town.night(s))return 0;
  const dusk=clamp((1080-s.minutes)/40,0,1),dawn=clamp((s.minutes-360)/35,0,1);
- const local=t%66;
+ const local=t;
  if(local>=19)return 0;
  const smooth=x=>x*x*(3-2*x);
  return dawn*dusk*smooth(Math.min(1,local/4,(19-local)/8));
@@ -11496,7 +11518,7 @@ Seasons.bow=(g,s,t,place,x,y,w,h,sky=false)=>{
  const dt=Seasons.prismTime(t,s,place),a=Seasons.rainbowPhase(s,dt);
  if(a<=0)return;
  const offset=place==='town'?512:0,anchor=place==='town'?384:0;
- const phase=dt%66;
+ const phase=dt;
  // Top-down playfields catch a fragment of refracted sunlight in a clearing.
  // The full arc is visible in the farm and calendar skies.
  const width=sky?Math.min(w*.92,h*3.8):Math.min(425,w*1.08);
@@ -12156,8 +12178,8 @@ Year.give=(s,id,item)=>{
  return f.name+' · 好感 +'+(p.love-old);
 };
 Year.journal=([day,kind,i,w])=>{
- const name=Town.people[i]?.name||'朋友',season=Year.names[Year.season({day})],event=Year.festivals[i];
- return row(Year.eventMark(kind,i,day),Year.date({day})+' · '+Year.skies[w],
+ const name=Town.people[i]?.name||'朋友',season=Year.names[kind===0?i:Year.season({day})],event=Year.festivals[i];
+ return row(Year.eventMark(kind,i,day),(day<state.calendar.legacyThrough||day===state.calendar.legacyThrough&&kind===1&&Year.legacyFest(day)===i?'第'+Year.num({day})+'年 · '+Year.slotName((day-1)%112+1):Year.date({day}))+' · '+Year.skies[w],
    [season+'天来了。窗外的树换了一身颜色。',event+'结束了。和伙伴一起带回了'+Year.gifts[i]+'。'+(Year.fairs[i]?.[1]||''),
    '第一次发现了'+(Year.items[i]||'一份小礼物')+'，画在图鉴上。','安抚了'+Year.spirits[16+i]+'，它把'+Year.relic[i]+'留在我手心。',name+'的生日。'+(Year.bdayStory[i]||''),'有人偷偷记住了我的生日。切蛋糕的时候，窗边站满了朋友。','把一年的故事系在树梢，明天再来。','看见一道流星，在心里许下小小的愿望。','和'+name+'第一次见面。','和'+petBook[i]?.name+'成为伙伴。','在小镇留下了一张合影。','第一次收获了这片四季田的果实。','完成了第 '+(i+1)+' 章的约定。'][kind]||'把今天收进手帐。');
 };
@@ -12173,7 +12195,7 @@ Year.picture=a=>surface(240,78,({g,r,flower})=>{
 });
 Almanac.birthday=function(){
  const s=state,y=s.year,b=Year.born(s),own=y.own===Year.dateIn(s),well=s.town.contacts.filter(p=>p.love>=60);
- let body=box('<b>我的生日 · '+(y.own?Year.short({day:y.own}):'还未填写')+'</b><p>在年历选中一个日期，点下面的按钮记下生日。</p>'+yB('选定 '+Year.short({day:this.day}),'setday','full',y.own===Year.dateIn({day:this.day})));
+ let body=box('<b>我的生日 · '+(y.own?Year.slotName(y.own):'还未填写')+'</b><p>在年历选中一个日期，点下面的按钮记下生日。</p>'+yB('选定 '+Year.short({day:this.day}),'setday','full',y.own===Year.dateIn({day:this.day})));
  if(own)body=box('<b>生日快乐！</b><p>'+(well.length?s.town.contacts.map((p,i)=>p.love>=60?Town.people[i].name:'').filter(Boolean).join('、')+'捧着蛋糕来敲门了。':'来自森林的一封信 · 愿你年年都有花可看。与居民达到六心，他们会来为你庆生。')+'</p>'+yB('分享蛋糕','own','primary full',!well.length||Year.num({day:y.ownLast||1})===Year.num(s)&&!!y.ownLast))+body;
  if(b>=0){
   const f=Town.people[b],present=Town.arrived(s,b);
@@ -12182,8 +12204,8 @@ Almanac.birthday=function(){
    yFlex(...[...new Set([0,f.fav])].map(id=>yB(Town.itemName(id)+' ×'+Town.itemCount(s,id),'gift '+id,'',!Town.itemCount(s,id))),yB((y.stock.slice(112).some(Boolean)?Year.items[y.stock.findIndex((v,j)=>j>=112&&v)]:'季节料理'),'gift -1','',!y.stock.slice(112).some(Boolean))):
    '<p>小镇 Lv.'+f.lv+' 后可以当面祝福。</p>'))+body;
  }
- return body+Town.people.slice().sort((a,b)=>((Year.birthdays[a.id]-Year.dateIn(s)+112)%112)-((Year.birthdays[b.id]-Year.dateIn(s)+112)%112)).map(f=>
-   row(illustration(Town.personSprite(f.id)),f.name+' · '+Year.short({day:Year.birthdays[f.id]}),'喜欢'+Town.itemName(f.fav)+(y.visits[f.id]?' · 已祝福 '+y.visits[f.id]+' 次':'')+(y.visits[f.id]?'<br>'+Year.bdayStory[f.id]:''))).join('');
+ return body+Town.people.slice().sort((a,b)=>((Year.occurrence(Year.birthdays[a.id])+112-(s.day-1)%112-1)%112)-((Year.occurrence(Year.birthdays[b.id])+112-(s.day-1)%112-1)%112)).map(f=>
+   row(illustration(Town.personSprite(f.id)),f.name+' · '+Year.slotName(Year.birthdays[f.id]),'喜欢'+Town.itemName(f.fav)+(y.visits[f.id]?' · 已祝福 '+y.visits[f.id]+' 次':'')+(y.visits[f.id]?'<br>'+Year.bdayStory[f.id]:''))).join('');
 };
 Almanac.diary=function(){
  const s=state,y=s.year;
@@ -12191,7 +12213,7 @@ Almanac.diary=function(){
  if(this.sub===4)return tabs+this.outfits();
  if(this.sub===1)return tabs+this.birthday();
  if(this.sub===5)return tabs+box('<small>本年进行中 · 冬28日结束后会保存本年度总结。</small>'+this.yearCard(Year.annual(s)))+y.years.map(a=>box(this.yearCard(a))).join('');
- if(this.sub===3)return tabs+(y.photos.map((a,i)=>box(illustration(Year.picture(a),'yArt')+'<b>'+Year.date({day:a[0]})+' · '+Year.festivals[a[1]]+'</b><p>'+Town.people[a[2]].name+'和'+petBook[a[3]].name+'</p>'+yB('保存合影','download '+i,'full'))).join('')||box('<b>还没有节日合影</b><p>每场庆典结束都会自动合影，这里会保留最近 12 张。</p>'+yB('查看节日日历','tab 0','full primary')));
+ if(this.sub===3)return tabs+(y.photos.map((a,i)=>box(illustration(Year.picture(a),'yArt')+'<b>'+(Year.num({day:a[0]})+'年 · '+Year.slotName(Math.floor(a[1]/3)*28+Year.days[a[1]]))+' · '+Year.festivals[a[1]]+'</b><p>'+Town.people[a[2]].name+'和'+petBook[a[3]].name+'</p>'+yB('保存合影','download '+i,'full'))).join('')||box('<b>还没有节日合影</b><p>每场庆典结束都会自动合影，这里会保留最近 12 张。</p>'+yB('查看节日日历','tab 0','full primary')));
  if(this.sub===2){
   const all=Year.awards(s),done=all.filter(a=>a.value>=a.goal||y.claims[a.id]).length;
   return tabs+box('<div class="caption"><b>成就 '+done+' / 100</b><small>每项赠 8 金和 1 星晶</small></div>'+meter(done,100)+
@@ -14352,7 +14374,7 @@ Object.assign(Frontier,{
       (p.id===2&&!Realms.traced(s)?'':this.sitePanel(s,p))+(p.id===7?Realms.servicePanel(s):'')+
       ([3,5].includes(z)&&[5,7].includes(p.id)?B((z===3?'乘矿车到':'搭帆船到')+sites[p.id===5?7:5].name,'ride','full'):'')+B('查看全部路线','book','full')+B('森林地图','map','full');
     return box('<div class="farTop"><b>'+zones[z][0]+' · '+this.progress(s)+'</b>'+B('地图','map')+'</div>'+
-      '<p>'+Year.date(s)+' · '+Year.skies[Year.weather(s)]+' · '+timeText()+'</p>'+
+      '<p>'+Year.date(s)+' · '+Year.skyLabel(s)+' · '+timeText()+'</p>'+
       '<small>沿小径自动走向地标，摇杆可中断。第一次来，建议先拜访'+sites[7].name+'。</small>')+
       Realms.tracePanel(s,-1)+row(illustration(Town.personSprite(this.person(s))),this.region(s)+(job===2?' · 已完成':job===1?' · 已接委托':' · 有口信'),
         job===1&&!this.done(s,w)?'去'+sites[w].name:job===1?'回去报告发现':sites[7].name,
@@ -14434,8 +14456,7 @@ Object.assign(Frontier,{
       return
     }
     if(cmd==='wait'&&id===5&&[8,18].includes(i)){
-      if(s.minutes>=60*i)Year.advance(s);
-      s.minutes=i*60;s.hp=maxLife(s);recoverAdventure(s);dirty=true;closeMenu();return note(Year.date(s)+' · '+timeText())
+      Cycle.move(s,i*60,s.minutes>=60*i);s.hp=maxLife(s);recoverAdventure(s);dirty=true;closeMenu();return note(Year.date(s)+' · '+timeText())
     }
     let msg='';
     if(cmd==='dig'&&id===9||cmd==='claim'&&reached&&[0,1,8].includes(id))msg=this.found(game,id);
@@ -15649,8 +15670,7 @@ Object.assign(Realms,{
     if(id===this.leads[z][0]&&!this.traced(s)){
       if(cmd==='tide'&&!this.ready(s)){
         const h=s.minutes<360&&z===2?8:s.minutes<1080?18:8;
-        if(h*60<=s.minutes)Year.advance(s);
-        s.minutes=60*h;save();dirty=true;paintPanel();return true
+        Cycle.move(s,h*60,h*60<=s.minutes);save();dirty=true;paintPanel();return true
       }
       if(cmd==='reveal'&&this.ready(s)){
         s.realms.clues[z]=1;save();game.emit('sound','reward');
@@ -17001,13 +17021,13 @@ Object.assign(Wilds,{
  events:['雨后的树洞','星石坠落','退潮的宝箱','受伤的雪团','路过的旧货商','遗失的货箱','巨大的花朵'],
  eventText:['雨水冲开了树根下的洞口，拨开树叶找找看。','天上划过流星，落地的碎光还没散去。','退潮了，拾起礁石上的蓝色木匣。','用一颗草莓安抚受伤的小兔。','用 6 金交换一张皱巴巴的旧图。','在当地净化两只普通精灵再来领回货物。','从花心收下一点特别的花粉。'],
  incident(s){
-   const w=Year.weather({day:s.day,minutes:1200}),r=randomSeed(s.day*17321+s.wilds.seed)();
+   const w=Cycle.has(s.day,9)?9:Cycle.has(s.day,5)?5:-1,r=randomSeed(s.day*17321+s.wilds.seed)();
    if(w===9)return 1;
    if(w===5&&r<.8)return 0;
    return 2+Math.floor(r*5)
  },
  eventZone(s){return [0,0,5,0,1,0,1][this.incident(s)]},
- eventTime(s){return this.incident(s)===1?Town.night(s):this.incident(s)!==2||this.fits(s,5)},
+ eventTime(s){return this.incident(s)===1?Year.weather(s)===9:this.incident(s)===0?Cycle.afterRain(s):this.incident(s)!==2||this.fits(s,5)},
  eventAct(g,p){
    const s=g.s,a=s.wilds,i=this.incident(s);
    if(p.kind!=='event'||!this.at(g,p)||a.incident===s.day||!this.eventTime(s)||i!==p.i)return '';
@@ -17942,7 +17962,7 @@ Object.assign(Wilds,{
    if(op==='kitchen'){this.leave();openMenu('bag');page=2;paintPanel(true);return}
    if(op==='record')return this.open(4,'record');
    if(op==='focus'){a.focus=1-a.focus;this.save();return}
-   if(op==='dusk'&&!Town.night(s)){s.minutes=1080;this.save('暮色降临');return}
+   if(op==='dusk'&&!Town.night(s)){Cycle.move(s,1080);this.save('暮色降临');return}
    if(op==='make'||op==='hang')return this.reward(this.wind(s,op),1);
    if(op==='unfold'&&this.unfold(s,i)){this.save();return this.open(1)}
    if(op==='trace')return this.reward(this.trace(s,i),1);
@@ -18209,7 +18229,7 @@ Object.assign(Kitchen,{
   source(s,id){
     if(this.known(s,id))return '已学会';
     if(id>=112)return '累计挖宝 '+s.wilds.dug+'/'+(1+2*(id-112))+' 或自由研究';
-    if(id>=102){const d=this.dates[id-102];return Year.short({day:d})+' '+this.holidays[id-102]+' 开放'}
+    if(id>=102){const d=this.dates[id-102];return Year.slotName(d)+' '+this.holidays[id-102]+' 开放'}
     return '厨师 Lv.'+(3+id%12)+' 或购买、研究';
   },
   learn(s,id){
@@ -19132,13 +19152,13 @@ const Fable={
     });
   },
   occasion(s,id){
-    const w=Year.weather({...s,minutes:1200}),b=Year.born(s);
+    const slots=Cycle.spans(s.day).filter(a=>a.end>s.minutes),b=Year.born(s);
     switch(id){
-      case 124:return [2,3,5].includes(w);
-      case 130:return w===9;
-      case 131:return ![2,3,6,7].includes(w);
+      case 124:return slots.some(a=>[2,3,5].includes(a.w));
+      case 130:return slots.some(a=>a.w===9);
+      case 131:return slots.some(a=>![2,3,6,7].includes(a.w));
       case 132:return Year.season(s)===2;
-      case 134:return [2,3,5].includes(w);
+      case 134:return slots.some(a=>[2,3,5].includes(a.w));
       case 137:return b>=0&&Town.arrived(s,b);
       case 138:return Year.season(s)===3;
       case 139:return !!s.frontier.wins[0];
@@ -19730,7 +19750,7 @@ Object.assign(Fable,{
   banner(){
     const s=state,n=s.fable.done.slice(60,120).filter(Boolean).length;
     return '<div class="fbHero"><canvas id="fbScene" width="288" height="82" aria-label="小镇日常"></canvas>'+
-      this.head(Year.short(s)+' · '+Year.skies[Year.weather(s)]+' '+timeText(),'故事 '+n+'/60')+'</div>'
+      this.head(Year.short(s)+' · '+Year.skyLabel(s)+' '+timeText(),'故事 '+n+'/60')+'</div>'
   },
   draw(dt){
     const c=$('#fbScene');if(!c)return;
@@ -19982,7 +20002,7 @@ const Ease={
    $('#viewport').classList.add('calm');this.install()
  },
  help(){
-   return box('<h2>花语森林 · 随心生活 V1.18</h2><p>点「想干什么」选一件事。顶部绿色是当前位置，点前面的名字返回，点「…」找更早的层级。左上角的目标可以接着做。选「自由闲逛」就能安心散步。</p>')+
+   return box('<h2>花语森林 · 随心生活 V1.19</h2><p>点「想干什么」选一件事。顶部绿色是当前位置，点前面的名字返回，点「…」找更早的层级。左上角的目标可以接着做。选「自由闲逛」就能安心散步。</p>')+
      row(illustration(Kitchen.pic(0)),'做美食','从「自己做饭 → 现在能做」试试番茄炒蛋。缺食材就点「寻找」，拿到以后点绿色提示回厨房。成品可以吃、送人、冷藏或出售。')+
      row(ic('heart'),'一起吃饭','先邀请，再做菜，出锅后端上餐桌。确认开席才会吃掉桌上的菜。中途退出可从「做美食 → 继续聚餐」回来。')+
      row(ic('tree'),'去冒险与寻宝','摇杆或点地面移动。选「去冒险」进入战斗。其他活动和自由闲逛都能安心探索。点小地图旅行，点左侧减号可折叠。')+
@@ -22653,6 +22673,7 @@ const Grove={
         if(at(x,y)!==1||k===1||snow)continue;
         r(x,y,2,1,k===0?'#ea968b':'#c27544');r(x+1,y-1,2,1,k===0?'#fff1cf':'#f78b44');
       }
+      Stream.bed(p,k);
       // Ground reeds and small river stones follow the same shore used by movement.
       for(let y=-680;y<680;y+=3+rnd(9)){
         if(bridges.some(b=>Math.abs(b-y)<26))continue;
@@ -22952,15 +22973,7 @@ Object.assign(Grove,{
       const pink=o.breeze?o.species===1:true;
       const wood=this.wood(k,pink,v);
       put(wood.trunk);put(wood.canopy,move);
-      if(q&&((x+y)%4===0)&&!Town.night(s)&&![3,7,8].includes(Year.weather(s))){
-        const bird=cached('groveBird',()=>this.art(14,13,({e,r,l})=>{
-          e(6,7,5,4,ink);e(6,7,4.5,3.5,'#58b1d3');e(7,8,3,2,milk);
-          e(8,5,3.5,3,ink);e(8,5,3,2.8,'#508cc0');r(9,4,1,2,ink);
-          r(11,6,2,1,gold);r(2,6,4,2,'#326696');l(1,6,0,4,'#287c97',1);
-          r(7,3,1.5,1,'#97e0ea');r(8,6,2,1,'#f79a8c');
-        }));
-        g.drawImage(bird,x+12+move,y-73-round(Math.max(0,Math.sin(t*2.2+x)-.75)*10),14,13);
-      }
+      if(q&&(x+y)%4===0&&!Town.night(s)&&![2,3,7,8].includes(Year.weather(s)))ForestLife.bird(g,o,t,s,move);
       if(q===2&&pink&&k===0&&options.climate>0&&!rainAt(s)){
         for(let i=0;i<3;i++){
           const f=(t*.19+v*.16+i/3)%1;
@@ -23280,6 +23293,613 @@ Object.assign(Grove,{
     }))
   }
 });
+
+</script>
+<script>
+// cycle.js
+'use strict';
+// Saved day remains the elapsed game day. A calendar slot identifies a season
+// and its occurrence within the year (e.g. spring 5), even in old keepsakes.
+const Cycle={
+  fresh(){return {legacyThrough:0}},
+  valid(s){return Journey.fields(s.calendar,this.fresh())&&intRange(s.calendar.legacyThrough,0,s.day)},
+  // Dawn fog lifts by morning. Clear-after-rain (5) can only follow rain,
+  // snow is confined to winter, and the meteor window begins at 18:00.
+  hours:[0,300,480,660,840,1020,1080],
+  plans:[
+    ['1401250','2250100','1188001','0400019','1122500','1402100','0401811','0012181','0225100','1112812','0141009','0423501','0125100','4400100'],
+    ['1223109','1132500','0400180','0023101','1181010','0225100','1411009','1102322','0408810','0132100','0022510','1118101','0012009','4481010'],
+    ['0400811','1100250','1181009','0425100','0401101','4400100','0102811','2210800','1401009','0441100','0100181','1102212','1400100','0100250'],
+    ['6676100','1166611','0100100','0188011','6677101','0401600','1166716','4401001','1000109','6686100','1467100','4416617','1186001','0010109']
+  ],
+  plan(day){
+    const k=(day-1)%4,i=(Math.floor((day-1)/4)+3*Math.floor((day-1)/112))%14;
+    return this.plans[k][i];
+  },
+  slot(m){return m<300?0:m<480?1:m<660?2:m<840?3:m<1020?4:m<1080?5:6},
+  weather(s){return +this.plan(s.day)[this.slot(s.minutes??540)]},
+  spans(day){
+    const plan=this.plan(day),rows=[];
+    for(let i=0;i<plan.length;i++){
+      const w=+plan[i],start=this.hours[i],end=this.hours[i+1]??1440;
+      if(rows.length&&rows.at(-1).w===w)rows.at(-1).end=end;
+      else rows.push({start,end,w});
+    }
+    return rows;
+  },
+  has(day,w){return this.plan(day).includes(String(w))},
+  afterRain(s){
+    const plan=this.plan(s.day),i=plan.indexOf('5');
+    return i>=0&&s.minutes>=this.hours[i];
+  },
+  // A wait, a sleep and a natural clock tick all use this interval walker.
+  // A shower that started and stopped during a time skip still waters plants.
+  pass(s,from,to){
+    const i=this.slot(from),end=this.slot(to);
+    if(i===end&&from>=0)return;
+    for(let n=from<0?0:i+1;n<=end;n++){
+      s.minutes=this.hours[n];const w=this.weather(s);
+      s.year.sky[w]=1;
+      if(w===2||w===3)Year.rain(s);
+    }
+    s.minutes=to;
+    if(s===state)dirty=true;
+  },
+  move(s,to,nextDay=false){
+    const from=s.minutes;
+    if(nextDay){
+      this.pass(s,from,1439.999);
+      s.minutes=to;
+      Year.advance(s);
+    }else{
+      s.minutes=to;this.pass(s,from,to);
+    }
+  },
+  tick(s,dt){
+    const to=s.minutes+dt*2.4;
+    if(to>=1440)this.move(s,to-1440,true);
+    else this.move(s,to);
+  },
+  clock(m){return String(Math.floor(m/60)).padStart(2,'0')+':'+String(Math.floor(m%60)).padStart(2,'0')},
+  label(w){return w===5?'雨后初晴':Year.skies[w]},
+  outlook(day){
+    const slots=this.spans(day).filter(a=>a.end>480);
+    return slots.map(a=>this.label(a.w)).join(' → ');
+  },
+  daily(day){
+    const today=day===state.day,now=state.minutes;
+    const spans=this.spans(day),idx=spans.findIndex(a=>now>=a.start&&now<a.end);
+    const title=today?'今日天气':Year.short({day})+'天气';
+    const next=spans[idx+1];
+    const hint=today?(next?this.clock(next.start)+' 转'+this.label(next.w):'明早 · '+Year.short({day:day+1})):'第 '+((day-1)%112+1)+' 天';
+    return '<section class="skyLine"><div><b>'+title+'</b><small>'+hint+'</small></div><div class="skyTimes">'+
+      spans.map((a,j)=>'<span class="'+(today&&idx===j?'present':'')+'">'+illustration(Year.skyArt(a.w,today&&idx===j?Town.night(state):a.start>=1080||a.end<=360),'ySkyIcon')+
+        '<b>'+(a.w===5?'雨后':this.label(a.w))+'</b><small>'+this.clock(a.start)+'</small></span>').join('')+'</div>'+
+       (today&&next?yB('等到 '+this.clock(next.start)+' · '+this.label(next.w),'waitSky '+next.start,'full'):'')+'</section>';
+  }
+};
+Journey.add('calendar','1.19',Cycle);
+
+</script>
+<script>
+// forest-light.js
+'use strict';
+// Data are in logical world coordinates. All brushes use the View transform,
+// including DPR scaling, and carry no game state.
+const Daylight={
+  smooth(a,b,x){const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)},
+  at(s,t){
+    const m=s.minutes,sky=Year.weather(s),slot=Cycle.slot(m),start=Cycle.hours[slot];
+    const old=slot?+Cycle.plan(s.day)[slot-1]:sky;
+    const m0=this.smooth(start,start+11,m);
+    const weight=a=>a[old]+(a[sky]-a[old])*m0;
+    const clarity=weight([1,.44,.08,0,.14,.85,.3,.04,.69,.85]);
+    const rain=weight([0,0,.64,1,0,0,0,0,0,0]);
+    const dawn=this.smooth(278,390,m),evening=this.smooth(1000,1160,m);
+    const night=1-dawn+evening;
+    const warm=(this.smooth(287,365,m)*(1-this.smooth(365,506,m))+
+      this.smooth(890,1042,m)*(1-this.smooth(1042,1150,m)))*(.22+clarity*.78);
+    const sun=this.smooth(319,413,m)*(1-this.smooth(1020,1110,m))*clarity;
+    const dir=Math.cos(Math.PI*clamp((m-312)/806,0,1));
+    const shade=.14+.39*Math.abs(dir);
+    const q=Grove.quality;
+    const wet=sky===5||rain>.15||slot>0&&[2,3].includes(old)&&m-start<95;
+    return {m,t,sky,season:Year.season(s),night,warm,sun,dir,shade,q,clarity,rain,wet,
+      wind:weight([.25,.39,.55,.9,.12,.27,.3,.81,1,.1]),spark:options.climate?Math.min(q+1,options.climate+1):0};
+  },
+  hero(game){
+    const {s}=game,{mode,dir,frame,blink}=actorPose(game);
+    return heroFrame(s.look,dir,mode,frame,blink,true,carried(s),s.bloom.attire,s.year.gear,s.year.relic);
+  },
+  masks:new WeakMap(),
+  mask(src){
+    let image=this.masks.get(src);
+    if(!image){
+      image=surface(src.width,src.height,({g})=>{
+        g.drawImage(src,0,0);g.globalCompositeOperation='source-in';g.fillStyle='#30294e';g.fillRect(0,0,src.width,src.height)
+      });
+      this.masks.set(src,image);
+    }
+    return image
+  },
+  cast(g,lit,src,x,y,w,h,base=0,strength=1,lean=0){
+    if(!lit.q||lit.sun<.04)return;
+    // Project the alpha silhouette from foot level away from the sun.
+    g.save();g.translate(round(x),round(y));
+    g.transform(1,0,-lit.dir*lit.shade,-(.2+.25*lit.shade),0,0);
+    g.globalAlpha=(.095+.215*lit.sun)*strength;
+    g.drawImage(this.mask(src),round(-w/2)+lean,-h+base,w,h);g.restore();
+  },
+  shadows(view,lit,s){
+    const {game,g}=view;
+    if(!lit.q||lit.sun<.04)return;
+    let canopy=false;
+    for(const p of game.world.props){
+      if(!p.breeze&&p.type!=='home'&&!p.sails)continue;
+      if(!view.onScreen(p.x,p.y,125)&&!(p.y>=view.y-76&&p.y<=view.y))continue;
+      if(p.x<view.x-136||p.x>view.x+view.w+136||p.y>view.y+view.h+14)continue;
+      const x=p.x,y=p.y;
+      if(p.breeze){
+        const wood=Grove.wood(lit.season,p.species===1,Grove.variant(p));
+        const lean=round((.7+lit.wind)*Math.sin(lit.t*1.31+x*.048+y*.031));
+        this.cast(g,lit,wood.trunk,x,y,100,112,6,.78);
+        this.cast(g,lit,wood.canopy,x,y,100,112,6,.82,lean);
+        const u=x+lit.dir*lit.shade*66+lean,v=y+(.2+.25*lit.shade)*66;
+        if(((s.x-u)/40)**2+((s.y-v)/13)**2<1)canopy=true;
+        if(lit.q===2||p.x%2===0){
+          g.save();g.globalAlpha=.38*lit.sun;g.fillStyle='#fff3a0';
+          for(let i=0;i<(lit.q===2?17:8);i++){
+            const z=(i*5+x+y)*.91,f=lit.t*1.13+z;
+            const a=round(u+Math.sin(z)*26+Math.cos(f)*3),b=round(v+Math.cos(z*2.44)*7);
+            g.fillRect(a,b,2+round(1.3*Math.sin(f)),1);
+            if(i%3===0)g.fillRect(a-1,b+1,2,1)
+          }
+          g.restore()
+        }
+      }else{
+        const img=p.sails?Grove.mill(lit.season,Town.night(s)):Grove.home(s);
+        this.cast(g,lit,img,x,y,img.width/2,img.height/2,2);
+      }
+    }
+    lit.under=canopy;
+    this.cast(g,lit,lit.hero,s.x,s.y,lit.hero.width,lit.hero.height,16,.9);
+    const pet=game.pet,pal=palAt(s);
+    const petArt=petSprite(s.pet,pal.form,pal.wear,'idle',0);
+    this.cast(g,lit,petArt,pet.x,pet.y,25,24,0,1);
+  },
+  veil(g,v,color,alpha){
+    if(alpha<.003)return;
+    g.globalAlpha=alpha;g.fillStyle=color;g.fillRect(v.x,v.y,v.w,v.h);g.globalAlpha=1
+  },
+  light(g,x,y,r,color,alpha,squash=1){
+    if(alpha<.01)return;
+    const source=cached('lantern:'+color,()=>surface(94,94,({g})=>{
+      const grad=g.createRadialGradient(47,47,0,47,47,47);
+      grad.addColorStop(0,color);grad.addColorStop(.25,color+'a4');grad.addColorStop(.62,color+'42');grad.addColorStop(1,color+'00');
+      g.fillStyle=grad;g.fillRect(0,0,94,94)
+    }));
+    g.globalAlpha=Math.min(1,alpha);g.drawImage(source,round(x-r),round(y-r*squash),round(2*r),round(r*2*squash));g.globalAlpha=1;
+  },
+  ground(v,lit){
+    const {g,x,y,w,h}=v,{t,q,sun,wet}=lit;
+    if(sun>.08&&q&&lit.spark){
+      // Cloud shadows move through the world. They never follow the camera.
+      const cloud=cached('driftingShade',()=>surface(224,115,({g,e})=>{
+        const rand=randomSeed(873);
+        g.globalAlpha=.068;
+        for(let i=0;i<33;i++)e(108+rand()*104-52,56+rand()*36-18,22+rand()*33,15+rand()*23,'#345172')
+      }));
+      g.save();g.globalAlpha=(lit.sky===1?.34:.18)*sun;
+      for(let j=Math.floor((y-111)/185);j<=(y+h+74)/185;j++){
+        const drift=(j*74+t*3.7)%440;
+        for(let i=Math.floor((x-drift-320)/440);i<=(x+w-drift)/440;i++)g.drawImage(cloud,round(i*440+drift),j*185,358,146);
+      }
+      g.restore()
+    }
+    if(wet){
+      const pools=[[-39,7,9],[-69,-22,6],[18,13,7],[62,22,10],[-123,13,11],[-198,25,8],[7,76,11],[200,23,9],[-14,146,10],[-12,-128,8]];
+      for(const [u,b,r] of pools){
+        if(!v.onScreen(u,b))continue;
+        g.fillStyle='#71526a52';g.fillRect(u-r,b-1,r*2,3);g.fillRect(u-r+3,b-2,r,5);
+        g.fillStyle='#9adad6ab';g.fillRect(u-r+1,b-1,r*2-3,2);g.fillRect(u-r+3,b-2,r-1,4);
+        g.fillStyle='#fff6cfbd';g.fillRect(u-r+3,b-1,4,1);g.fillRect(u+2,b,3,1);
+      }
+    }
+  },
+  beams(v,lit){
+    const {g,x,y,w,h}=v,{t,sun,q,night,warm}=lit;
+    if(!q||!lit.spark||lit.clarity<.4||sun+night<.25)return;
+    const moon=night>.8;
+    const rays=cached('woodlight'+moon,()=>surface(140,220,({g,r})=>{
+      const tint=moon?'#b1deff':'#fff3af';
+      for(let j=0;j<220;j++){
+        const a=28+Math.floor(j*.29),f=(1-j/220)**1.36;
+        for(const [b,k,n] of [[0,24,.35],[8,13,.43],[27,4,.5],[35,2,.4],[-11,6,.29]]){
+          g.globalAlpha=n*f;r(a+b,j,k+Math.floor(j*.033),1,tint)
+        }
+      }
+    }));
+    g.save();g.translate(x,y);if(lit.dir<0&&!moon){g.translate(w,0);g.scale(-1,1)}
+    const amount=q===1?2:4;
+    for(let j=0;j<amount;j++){
+      const dx=((j*327+180-x*.12+Math.sin(t*.32+j)*18)%(w+168)+w+168)%(w+168)-110;
+      g.globalAlpha=(moon?.13*night:.25*sun+.14*warm)*(.78+.18*Math.sin(j+t*.33));
+      g.drawImage(rays,round(dx),-10,164,Math.min(h,295));
+    }
+    g.restore()
+  },
+  windows(v,s,lit){
+    const {g,game}=v,{night,rain,t,q}=lit;
+    const strength=clamp(night+.24*rain,0,1);
+    if(strength<.02)return;
+    const glow=(x,y,r,n=1,color='#ffb044')=>this.light(g,x,y,r,color,n*strength);
+    const roof=-49-Villa.exterior(s).height,level=s.villa.rooms.length/2;
+    if(v.onScreen(-72,-51,228)||v.y< -130){
+      glow(-73,roof+41,22,.73);
+      for(const u of [-105,-41])glow(u,-84,35,.66);
+      for(let i=0;i<level;i++)for(const u of [-104,-72,-40])glow(u,roof+73+i*31,20,.5);
+      for(const u of [-88,-56]){
+        glow(u,-87,22,.88+.045*Math.sin(t*4+u));
+        this.light(g,u,-49,29,'#ffae55',strength*.36,.55)
+      }
+      glow(-75,-84,17,.72);
+      for(const u of [-200,-166])glow(u,-87,29,.65);
+      if(s.decor[0]===1)for(const [u,b] of [[-50,-32],[34,9]])glow(u,b,42,.94);
+    }
+    if(q&&options.effects){
+      if(game.cast>0)glow(s.x,s.y-21,61,Math.min(.74,game.cast*2.6),'#ffd2ff');
+      for(let i=0;i<Math.min(12,game.shots.length);i++){
+        const a=game.shots[i];glow(a.x,a.y,19,.64,a.friend?'#ffe789':'#99bfff');
+      }
+    }
+    if(!q)return;
+    for(const u of bridges){
+      if(!v.onScreen(riverCenter(u),u,120))continue;
+      const a=riverCenter(u),b=riverWidth(u,0)+16;
+      for(const side of [-1,1]){
+        const x=round(a+b*side),y=u-33;
+        glow(x,y+4,28,.8);
+        g.fillStyle='#673746';g.fillRect(x-2,y+6,5,15);g.fillRect(x-4,y+19,9,3);
+        g.fillStyle='#ca754a';g.fillRect(x-1,y+6,2,14);
+        g.fillStyle='#532d47';g.fillRect(x-4,y-3,9,2);g.fillRect(x-2,y-5,5,2);
+        g.fillStyle='#ffcb71';g.fillRect(x-2,y-4,4,1);
+        g.fillStyle='#8f3b31';g.fillRect(x-2,y+7,5,2);
+        g.fillStyle='#703445';g.fillRect(x-3,y-2,7,9);g.fillStyle='#ff8443';g.fillRect(x-2,y,5,6);
+        g.fillStyle='#fff2a1';g.fillRect(x-1,y+1,3,4);g.fillStyle='#e9a045';g.fillRect(x,y+7,1,2);
+      }
+    }
+  },
+  finish(v,s,lit){
+    const {g,x,y,w,h}=v,{t,q,sun,warm,night,rain}=lit;
+    g.save();
+    this.veil(g,v,'#fff0a1',sun*.045);
+    this.veil(g,v,'#74558d',rain*.105);
+    this.veil(g,v,'#ff894f',.22*warm);
+    this.veil(g,v,'#283274',.48*night);
+    this.veil(g,v,'#151944',.13*night*(1-this.smooth(240,345,lit.m)+this.smooth(1310,1439,lit.m)));
+    if(warm>.01||night>.02){
+      const key=lit.m<720?'dawn':'dusk';
+      const edge=cached('glaze'+key,()=>surface(8,192,({g})=>{
+        const grad=g.createLinearGradient(0,0,0,192);
+        grad.addColorStop(0,key==='dawn'?'#be9cf7':'#ff8da9');grad.addColorStop(.6,'#ffbc7b36');grad.addColorStop(1,'#ffce7100');
+        g.fillStyle=grad;g.fillRect(0,0,8,192)
+      }));
+      g.globalAlpha=.42*warm;g.drawImage(edge,x,y,w,h);g.globalAlpha=1;
+      if(q)this.light(g,v.game.s.x,v.game.s.y-8,96,'#a4dbef',night*.19,.85);
+    }
+    this.beams(v,lit);this.windows(v,s,lit);ForestLife.dusk(v,lit);
+    if(q&&lit.spark){
+      if(lit.m>305&&lit.m<498&&rain<.05&&lit.sky!==4){
+        g.globalAlpha=.29*Math.sin(Math.PI*(lit.m-305)/193);
+        for(let i=0;i<4;i++){
+          const u=((t*5+i*177-x*.2)%(w+250)+(w+250))%(w+250)-245;
+          g.drawImage(Seasons.haze(),x+round(u),y+round(h*(i+.18)/4),245,57);
+        }
+        g.globalAlpha=1;
+      }
+      if(rain>.01){
+        g.fillStyle='#e3ffffae';
+        const count=Math.ceil(rain*w*h/(q===1?3400:1700));
+        for(let i=0;i<count;i++){
+          const f=(t*2.72+i*.347)%1;if(f>.5)continue;
+          const a=x+round(i*83.51%w),b=y+round(i*143.887%h);
+          if(Math.abs(a-riverCenter(b))<riverWidth(b,0))continue;
+          const d=round(7*f);g.fillRect(a-d,b,1,1);g.fillRect(a+d,b,1,1);g.fillRect(a,b-1,2,1);
+        }
+      }
+      if(lit.wet){
+        const top=-49-Villa.exterior(s).height+61;
+        for(let i=0;i<7;i++){
+          const f=(t*.86+i*.274)%1;if(f>.71)continue;
+          const a=-126+17*i;g.fillStyle='#e2feff9c';
+          g.fillRect(a,top+round(55*f*f),1,2+round(f*4));
+        }
+      }
+    }
+    g.restore()
+  }
+};
+
+</script>
+<script>
+// forest-stream.js
+'use strict';
+// The bed is baked only when the season changes. Both reflections and fish
+// use the same two banks as collision, with the four bridge decks punched out.
+const Stream={
+  bed({g,r,e,l},k){
+    const ice=k===3,rand=randomSeed(2417);
+    const colors=[
+      ['#3997ac','#43aeBA','#55c5c6','#72d9c9','#9ce7c8','#d1efbc'],
+      ['#2588a2','#319fa9','#44bdb6','#6bd5bb','#91e6bc','#c9efae'],
+      ['#4d8ea4','#579fab','#6eb6b5','#96cbb9','#bbd7b0','#e5e5ae'],
+      ['#89b4d3','#98c4df','#acd6eb','#c1e0f2','#d4edf8','#edfaff']
+    ][k];
+    for(let y=-WY;y<WY;y++){
+      if(bridges.some(b=>y>b-34&&y<b+22))continue;
+      const x=riverCenter(y),w=riverWidth(y,0),drift=Math.sin(y*.12)*1.9;
+      for(let j=5;j>=0;j--){
+        const a=j===5?w:w*[.23,.48,.68,.84,.94][j]+rand()*1.4;
+        const c=x+drift*(5-j)*.6;
+        r(round(c-a),y,round(a*2),1,colors[j]);
+      }
+      if(y%4===0){
+        const x1=round(x+(rand()>.5?-1:1)*w*(.66+rand()*.26));
+        e(x1,y,2+rand()*2,1+rand(),ice?'#f3fbff88':'#2b846f50');
+        r(x1-1,y-1,2,1,'#f9ffe9aa');
+      }
+      if(ice&&(y+4)%65===0&&!bridges.some(b=>Math.abs(b-y)<49)){
+        const sign=y%2?1:-1,pt=[[0,0],[6,3],[5,8],[13,11],[10,15],[19,17]];
+        for(let i=1;i<pt.length;i++){
+          const a=pt[i-1],b=pt[i],c=round(x-w*sign*.81);
+          for(let j=0;j<2;j++)l(c+sign*a[0]+j,y+a[1],c+sign*b[0]+j,y+b[1],j?'#f1feff':'#639fbe');
+          if(i===3)l(c+sign*b[0],y+b[1],c+sign*21,y+6,'#f1feff');
+        }
+      }
+    }
+  },
+  mask(){
+    if(this.path)return this.path;
+    const path=new Path2D();
+    let start=-WY;
+    for(const b of [...bridges,WY+34]){
+      const end=b-33;
+      for(let y=start;y<=end;y+=2)path.lineTo(round(riverCenter(y)-riverWidth(y,0)+1),y);
+      for(let y=end;y>=start;y-=2)path.lineTo(round(riverCenter(y)+riverWidth(y,0)-1),y);
+      path.closePath();start=b+22;
+      if(start<WY)path.moveTo(round(riverCenter(start)-riverWidth(start,0)+1),start);
+    }
+    this.path=path;return path;
+  },
+  ring(g,x,y,f,r=7){
+    const a=round(1+r*f),b=round(a*.39);
+    g.globalAlpha=.79*(1-f);g.fillStyle='#e4ffff';
+    g.fillRect(x-a,y-1,1,3);g.fillRect(x+a,y-1,1,3);
+    g.fillRect(x-a+1,y-b,2*a-1,1);g.fillRect(x-a+1,y+b,2*a-1,1);
+    g.globalAlpha=1;
+  },
+  reflect(v,lit,grove){
+    const {g,game}=v,{s}=game,{q,t,season}=lit;
+    if(!q||season===3)return;
+    const image=(src,x,y,w,h,a,offset=0)=>{
+      g.save();g.translate(round(x),round(y));g.scale(1,-1);g.globalAlpha=a;
+      const step=q===2?2:4;
+      for(let u=0;u<h;u+=step){
+        const dy=Math.min(h-u,step);
+        const wobble=round(Math.sin(u*1.4+t*3+y)*(.7+lit.wind)+Math.sin(u*.32+t)*1.2);
+        g.drawImage(src,0,(h-u-dy)*src.height/h,src.width,dy*src.height/h,
+          round(-w/2+wobble+offset*u/h),-u-dy,w,dy);
+      }
+      g.restore()
+    };
+    for(const b of bridges){
+      if(b<v.y-48||b>v.y+v.h)continue;
+      const x=round(riverCenter(b)),a=x-48;
+      g.fillStyle='#2142565c';g.fillRect(a,b+21,96,9);
+      for(let n=0;n<10;n++){
+        const dx=round(Math.sin(t*2+n*2.4)*(1+n*.1));
+        g.globalAlpha=(10-n)*.044;
+        g.drawImage(grove.canvas,WX+a,WY+b+16-3*n,96,3,a+dx,b+22+n*2,96,2);
+      }
+      g.globalAlpha=1;
+      if(lit.night>.15)for(let j of [-1,1])Daylight.light(g,x+j*21,b+24,16,'#ffb342',.46*lit.night,1.5);
+    }
+    for(const p of game.world.props){
+      if(!p.breeze||p.x<26||p.x>216||p.y<v.y-64||p.y>v.y+v.h)continue;
+      const d=riverCenter(p.y)-p.x;if(Math.abs(d)>77)continue;
+      const wood=Grove.wood(season,p.species===1,Grove.variant(p));
+      image(wood.canopy,p.x,p.y,85,50,.31,d*.56);
+      image(wood.trunk,p.x,p.y,78,48,.22,d*.56);
+    }
+    const dx=riverCenter(s.y)-s.x,edge=Math.abs(dx)-riverWidth(s.y,0);
+    if(edge<21&&!bridgeAt(s.y))image(lit.hero,s.x+dx*.3,s.y+2,lit.hero.width,round(lit.hero.height*.59),.51,dx*.32);
+  },
+  pad(flower){
+    return cached('streamLotus'+flower,()=>Grove.art(21,17,({e,r,l})=>{
+      e(10,12,9,4,'#1b7c75');e(10,11,9,4,'#449957');e(9,10,8,3,'#9edc5b');
+      e(11,11,7,2,'#6abd59');l(10,10,5,13,'#24775a');r(13,9,3,1,'#daff97');
+      if(!flower)return;
+      for(let i=-1;i<=1;i++){
+        const x=10+i*3,y=i?7:4;
+        e(x,y,3,4,'#d54f78');e(x,y-.5,2.5,3.5,'#ff9db3');e(x,y-1,1.6,1.8,'#fff3dd')
+      }
+      e(10,9,4,2,'#ffe2d9');e(10,8,2,1.5,'#ffbc38');
+    }))
+  },
+  animate(v,lit,grove){
+    const {g,x,y,w,h}=v,{season:k,t,q,sun,rain,night}=lit;
+    if(x+w<69||x>173)return;
+    const ice=k===3;
+    g.save();g.clip(this.mask());this.reflect(v,lit,grove);
+    const min=Math.floor((y-37)/55),max=Math.ceil((y+h+33)/55);
+    for(let i=min;i<=max;i++){
+      const j=i+33,b=i*55,a=round(riverCenter(b));
+      if(!ice&&q&&j%3===1){
+        const f=(t+j*9.07)%24,hop=f<.66&&rain<.3?Math.sin(Math.PI*f/.66):0;
+        for(let m=0;m<q+1;m++){
+          const u=round(a+12*Math.sin(t*.57+j+.45*m)),d=round(b+15*Math.cos(t*.74+j)+m*5);
+          const up=m===0?hop:0,yy=d-round(14*up),tail=Math.cos(t*.74+j)>0?-1:1;
+          g.fillStyle='#19546764';g.fillRect(u-2,d+2,5,2);
+          g.fillStyle=up?'#ed7a3a':'#1e738ab3';g.fillRect(u-1,yy-3,3,6);g.fillRect(u-2,yy-2,5,3);
+          g.fillRect(u-2+round(Math.sin(t*7+j)),yy-4*tail,4,2);
+          g.fillStyle=up?'#fff1b6':'#99eeda99';g.fillRect(u-1,yy+tail,2,1);
+          if(!m&&f>.66&&f<1.55&&rain<.3)this.ring(g,u,d,(f-.66)/.89,12);
+        }
+      }
+      for(let m=0;m<7+q*7;m++){
+        const z=j*17+m*2.98,f=Math.sin(z*6+t*1.8);
+        const v0=b+round((m*9.23+(ice?0:t*3.2))%55);
+        const u=round(riverCenter(v0)+Math.sin(z*2.6+f*.15)*23);
+        g.fillStyle=ice?'#fffafa74':f>.57?'#dbfffcb0':'#a4fff652';
+        g.fillRect(u,v0,round(3+2*f),1);
+        if(q&&lit.spark&&f>.8&&(night>.5||sun>.3)&&m%2){
+          g.fillStyle=night>.5?'#cefaff':'#fff8c2';g.fillRect(u+2,v0-1,1,3);
+        }
+      }
+      if(!ice&&(sun>.1||night>.6)&&q){
+        const u=round(a+lit.dir*9+Math.sin(b)*4);
+        Daylight.light(g,u,b,15,night>.5?'#b8e9ff':'#ffefad',(.2*sun+.26*night)*lit.clarity,2.4);
+        for(let m=0;m<9;m++){
+          const s=Math.sin(i+t*2.3+m*2.06);
+          if(s>0){g.fillStyle='#fffddba5';g.fillRect(u+round(s*6)-6,b+5*m,round(10*s),1)}
+        }
+      }
+      if(!ice&&j%3!==2&&!bridges.some(by=>Math.abs(b-by)<32)){
+        const u=a+(j%2?-16:16),d=b+round(Math.sin(t*1.7+i));
+        if(k<2){
+          g.drawImage(this.pad(false),u-13,d-2,12,9);
+          g.drawImage(this.pad(k===1),u-7,d-14,18,15);
+        }else{
+          g.fillStyle='#e47839';g.fillRect(u,d,5,3);g.fillStyle='#ffd564';g.fillRect(u+1,d-1,2,4);
+        }
+      }
+      if(rain&&lit.spark)for(let j=0;j<round(6*rain*q);j++)
+        this.ring(g,a+round(23*Math.sin(9*j+i)),b+round((j*21.32)%53),(t*1.82+j*.342+i+42)%1);
+    }
+    g.restore()
+  }
+};
+
+</script>
+<script>
+// forest-life.js
+'use strict';
+// Ambient wildlife shares depth ordering with the scenery, but never enters
+// the combat and collection lists. A startled animal returns when the path clears.
+const ForestLife={
+  flights:new WeakMap(),
+  escape(anchor,t,near,duration){
+    let f=this.flights.get(anchor);
+    if(!f||t<f.last){f={last:t,amount:0};this.flights.set(anchor,f)}
+    const dt=clamp(t-f.last,0,.15);f.last=t;
+    f.amount=clamp(f.amount+dt*(near?1:-.48)/duration,0,1);
+    return f.amount*(2-f.amount)
+  },
+  bird(g,p,t,s,move){
+    const near=Math.hypot(p.x-s.x,p.y-18-s.y)<64;
+    const f=this.escape(p,t,near,.93),flap=f>0&&f<1?Math.floor(t*10)%3:0;
+    const bird=cached('azure'+flap,()=>Grove.art(18,17,({e,r,l})=>{
+      l(6,10,1,7,'#264569',2);l(6,9,1,6,'#63c3e3');
+      e(9,10,5,4,'#423651');e(9,10,4.5,3.5,'#48aaca');e(10,11,3.2,2.4,'#fff7d1');
+      e(12,8,3.5,3.5,'#3e3856');e(12,8,3,3,'#488bca');r(13,7,1.2,1.7,ink);r(12.5,6.5,1,1,milk);
+      r(15,8,2.5,1.5,gold);r(10,5,2.4,1,'#9fe9f4');r(11,9,2,1,'#ffac83');
+      const v=[9,5,13][flap];
+      l(8,10,4,v,'#305178',3);l(8,9,4,v-1,'#62ccea',2);l(8,9,4,v-1.5,'#bdeff8');
+    }));
+    const x=p.x+18+move+round(51*f),y=p.y-57-round(Math.max(0,Math.sin(t*2.2+p.x)-.75)*10+37*f+12*Math.sin(f*3.14));
+    g.save();g.translate(x,y);if(near&&f===1||!near&&f>0)g.scale(-1,1);
+    g.drawImage(bird,-9,-16,18,17);g.restore();
+  },
+  mammals:[[-141,16,0],[49,-45,1],[200,85,0],[-259,174,1],[-326,-84,0],[3,203,1],[376,-140,1],[-644,-265,0],[669,413,1],[431,244,0],[-373,331,0]],
+  fur(red,ears){
+    return cached('shy'+red+ears,()=>Grove.art(26,23,({e,r,l})=>{
+      const coat=red?'#e38947':'#ffefd7',dark=red?'#6d3b41':'#956353',cream='#fff8de';
+      if(red){
+        e(6,12,5,7,dark);e(6,12,4,6,coat);e(7,11,3,4,'#a84e35');
+        l(4,9,6,7,'#ffe08d',1);l(6,7,9,8,'#ffe08d',1);
+      }else e(5,16,3,3,cream);
+      e(12,16,7,5,dark);e(12,15.5,6,4,coat);e(16,16,3,3,cream);
+      for(let u of [14,19]){
+        const tip=red?7:ears?2:3,dx=red?1:ears?4:2;
+        l(u,10,u-dx,tip,dark,4);l(u,10,u-dx,tip,coat,3);l(u,10,u-dx,tip+1,'#ed9e92',1);
+        r(u-4,19,4,1.5,cream)
+      }
+      e(17,12,6,5,dark);e(17,12,5,4.5,coat);e(20,14,3,2,cream);
+      r(19,10,1.5,2.5,'#362538');r(19,10,.5,.5,milk);r(22,13,1,1,dark);r(16,13,2,1,'#f6a197');
+    }))
+  },
+  add(view,lit,list){
+    const {g,game}=view,{s}=game,{q,t,night,season:k,rain,sky}=lit;
+    const day=night<.3&&rain<.1&&![3,7,8].includes(sky);
+    if(!q)return;
+    if(day){
+      for(const point of this.mammals){
+        const [a,b,red]=point;if(!view.onScreen(a,b,81))continue;
+        const u=red?1:-1,near=Math.hypot(s.x-a,s.y-b)<58;
+        const hop=this.escape(point,t,near,1.28),dy=round(Math.abs(Math.sin(hop*Math.PI*4))*6);
+        const x=a+round(hop*u*34),y=b+round(hop*21);
+        list.push([y,()=>{
+          shade(g,x,y,6,2);g.save();g.translate(x,y-dy);g.scale(near?u:-u,1);
+          g.drawImage(this.fur(red,Math.sin(t*3)>0),-12,-20,24,22);g.restore()
+        }])
+      }
+    }
+    if(!lit.spark)return;
+    // New growth, insects and mushrooms concentrate by the existing flower beds.
+    const beds=[[-113,-28],[-45,-37],[51,47],[-156,60],[75,-28],[-204,-15],[-78,91],[26,104],[215,23],[-303,-114],[285,-125],[-33,-185],[-223,229],[208,242]];
+    for(let i=0;i<beds.length;i++){
+      const [a,b]=beds[i];if(!view.onScreen(a,b))continue;
+      if(day&&k!==3&&i%(q===1?2:1)===0){
+        const x=a+round(Math.cos(t*.89+i*7)*13),y=b-6+round(6*Math.sin(t*1.32+i));
+        list.push([y,()=>{
+          const bee=(i%4===0||i===6)&&k!==2,flap=round(2+Math.sin(t*15+i)*1.4);
+          if(bee){
+            g.fillStyle='#603644';g.fillRect(x-2,y-1,6,4);g.fillStyle=gold;g.fillRect(x-1,y,2,3);g.fillRect(x+2,y,1,2);
+            g.fillStyle='#f5ffffcf';g.fillRect(x-2,y-flap,2,flap);g.fillRect(x+1,y-flap-1,2,flap);
+          }else{
+            g.fillStyle='#563650';g.fillRect(x,y,1,4);
+            for(let j of [-1,1]){
+              const m=j===1?x+1:x-flap;
+              g.fillStyle=i%3===0?'#ab77d5':i%3===1?'#f08698':'#5caadd';g.fillRect(m,y-1,flap,4);
+              g.fillStyle=i%2?'#fff6ae':'#d1ffff';g.fillRect(m,y-1,flap,2);g.fillRect(m,y+3,flap,1);
+            }
+          }
+        }])
+      }
+      if(k!==3&&i%3===0)list.push([b,()=>{
+        for(const n of [0,5]){
+          g.fillStyle='#fff2da';g.fillRect(a+n,b-3,2,4);
+          g.fillStyle=night>.35?'#89faf3':'#ba667e';g.fillRect(a+n-2,b-4,6,2);g.fillRect(a+n-1,b-5,4,2);
+          g.fillStyle=milk;g.fillRect(a+n-1,b-4,1,1);
+        }
+      }]);
+    }
+    if(day&&k===1)for(let j=Math.floor(view.y/127);j<=(view.y+view.h)/127;j++){
+      const x=round(121+14*Math.sin(t*1.18+j)),y=round(j*127+70+10*Math.cos(t*1.8));
+      if(!view.onScreen(x,y))continue;
+      list.push([y,()=>{
+        g.fillStyle='#fffbd3ce';g.fillRect(x-6,y-1,13,2);g.fillRect(x-4,y+2,9,1);
+        g.fillStyle='#304d69';g.fillRect(x-1,y-2,3,3);g.fillRect(x,y,1,7);g.fillStyle='#10bfbc';g.fillRect(x,y,1,5);
+      }])
+    }
+    lit.beds=beds;
+  },
+  dusk(v,lit){
+    if(!lit.beds||lit.night<.1||lit.season===3)return;
+    const {g}=v,{t,night,q}=lit;
+    for(let i=0;i<lit.beds.length;i++){
+      const [a,b]=lit.beds[i];if(!v.onScreen(a,b,52))continue;
+      if(i%3===0)Daylight.light(g,a+3,b-4,17,'#55efd9',night*(.57+.12*Math.sin(t+i)));
+      if(lit.rain>.05||lit.sky===8||lit.season===2)continue;
+      for(let j=0;j<(lit.season===1?q+2:q);j++){
+        const u=t*.55+i+j*1.76,f=(.5+.5*Math.sin(u*3.4))*night;
+        const x=a+round(Math.sin(u)*29),y=b-5+round(Math.cos(u*1.49)*15);
+        Daylight.light(g,x,y,9,'#ffed50',f*.94);
+        g.fillStyle='#ffffb7';g.globalAlpha=f;g.fillRect(x,y,2,2);g.globalAlpha=1;
+      }
+    }
+  }
+};
 
 </script>
 <script>
