@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
   <meta name="theme-color" content="#7ebf64">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <title>花语森林 · 小屋漫步 V1.22</title>
+  <title>花语森林 · 花间日常 V1.23</title>
   <link rel="icon" href="data:,">
   <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -3712,10 +3712,10 @@ function duetCard(id){
 // storage.js
 'use strict';
 // Older versions are read-only, even when importing their exported files.
-// newKeys follows the schema revisions. V1.22 adds only transient controls,
-// so it reads the complete V1.21 schema and writes to a separate save slot.
+// newKeys follows the schema revisions. V1.23 retains the V1.21 fields.
+// V1.22 had its own key without a schema bump. Read it first.
 const legacyKey='huayu-forest-v1',previousKey='huayu-forest-v1.1',estateKey='huayu-forest-v1.2',palKey='huayu-forest-v1.3',bloomKey='huayu-forest-v1.4',townKey='huayu-forest-v1.5',yearKey='huayu-forest-v1.6',newKeys=['huayu-forest-v1.7','huayu-forest-v1.8','huayu-forest-v1.9','huayu-forest-v1.9.1','huayu-forest-v1.10','huayu-forest-v1.11','huayu-forest-v1.12','huayu-forest-v1.13','huayu-forest-v1.14','huayu-forest-v1.15','huayu-forest-v1.16','huayu-forest-v1.17','huayu-forest-v1.19','huayu-forest-v1.20','huayu-forest-v1.21'],
-  saveKey='huayu-forest-v1.22',archiveKey=saveKey+'.snapshots',undoKey=saveKey+'.before-import';
+  saveKey='huayu-forest-v1.23',archiveKey=saveKey+'.snapshots',undoKey=saveKey+'.before-import';
 const limits=[.8,5.01,13.01];
 const intRange=(v,a,b)=>Number.isSafeInteger(v)&&v>=a&&v<=b;
 const countValue=v=>intRange(v,0,999999999);
@@ -3777,7 +3777,7 @@ function checkpoint(data){
   checkpointTime=Date.now();
 }
 function priorEdition(suffix=''){
-  for(const key of [yearKey,...newKeys].reverse()){
+  for(const key of [yearKey,...newKeys,'huayu-forest-v1.22'].reverse()){
     const raw=localStorage.getItem(key+suffix);if(raw!==null)return raw;
   }
   return null;
@@ -4178,6 +4178,11 @@ function heroFrame(look,dir='down',action='idle',frame=0,blink=false,wand=true,t
     const dipping=pose?pose.dip:tend?Math.round(4*arc):sit||nap?4:ache?2:cut&&kind===2?Math.round(3*arc):evade?4:0;
     const breath=action==='idle'||nap?Math.round(.65*beat):0;
     const shift=side?lean:0;
+    const task=pose?.code,chewing=['bite','sip','taste'].includes(task)&&n>1&&n<6;
+    const focus=['stir','knife','wash','pour','mix','toss','hammer','scoop','season'].includes(task);
+    const smile=happy||action==='pat'||task==='pat'||task==='wave'||task==='play'&&n>3;
+    const lag=move?Math.round(1.7*Math.cos(n*Math.PI/4)):pose?Math.round(beat):breath;
+    const nod=focus?Math.round(arc*2):chewing?1:move?Math.round(-.6*beat):0;
     g.translate(dressed?56:28,dressed?64:52);if(dir==='left')g.scale(-1,1);
     g.translate(0,-bounce);
     // Boots, knees and stockings have independent front and rear contact poses.
@@ -4190,6 +4195,8 @@ function heroFrame(look,dir='down',action='idle',frame=0,blink=false,wand=true,t
       const boots=outfit[6]>=0?threadColor(outfit[6]):null;
       box(x-2,y-3,side?7:5,4,1,ink);r(x-1,y-2,side?5:3,2,boots?boots[1]:'#965237');
       r(x-1,y-2,2,1,boots?boots[2]:'#f8b670');
+      r(x-1,y-4,3,1,deep);r(x+1,y-4,1,1,gold);
+      if(side){r(x+2,y-1,2,1,boots?boots[0]:shadow);r(x+3,y-2,1,1,lace)}
     }
     g.translate(shift,dipping+breath);
     const sail=move||cut?-stride:evade?-5:0,headX=side?1:0;
@@ -4208,10 +4215,17 @@ function heroFrame(look,dir='down',action='idle',frame=0,blink=false,wand=true,t
         if(side&&sign===1)continue;
         const x=sign*11+(side?-2:0),y=-21+sign*stride*.35;
         for(let i=0;i<3;i++){
-          const a=x+Math.round(sail*i*.52)+sign*(i===1?3:1)-(run&&side?i*2:0);
+          const a=x+Math.round(sail*i*.52+lag*i*.62)+sign*(i===1?3:1)-(run&&side?i*2:0);
           const b=y+i*(hair===0?4:5)+(hair===1?1:0),w=hair===0?4-i*.6:3;
           e(a,b,w+1,4,line);e(a,b,w,3,rose);e(a,b-1,w,2,pink);
-          r(a-1,b-2,3,1,bright);if(i===2)r(a-2,b+1,5,1,lace);
+          r(a-1,b-2,3,1,bright);r(a-1,b-2,1,1,glint);
+          r(a+sign*2,b,1,2,shadow);
+          if(i===2){
+            const tip=a+lag+sign*2;
+            l(a,b+1,tip,b+4,deep,2);r(tip,b+4,2,1,hem);
+            for(const s of [-1,1]){r(a+s*2-1,b,3,3,deep);r(a+s*2-1,b,2,2,hem)}
+            r(a,b+1,1,2,lace)
+          }
         }
       }
     }
@@ -4223,6 +4237,11 @@ function heroFrame(look,dir='down',action='idle',frame=0,blink=false,wand=true,t
     poly([[-4,-15],[4,-15],[drift+5,-7],[drift-5,-7]],fabric);
     l(-3,-13,drift-5,-9,hem,2);l(2,-13,drift+3,-10,hem);
     for(let i=-6;i<=6;i+=3)r(i+drift-1,-7-Math.floor(Math.abs(i)/6),3,1,lace);
+    for(const s of [-1,1]){
+      l(s*2,-12,s*4+drift,-8,deep);r(s*5+drift,-10,1,2,hem);
+      r(s*3+drift,-6,2,1,lace);r(s*3+drift,-9,1,1,lace)
+    }
+    r(drift,-10,2,3,hem);r(drift,-10,1,1,lace);
     box(-6,-20,13,9,2,line);box(-5,-20,11,8,2,fabric);
     r(-5,-14,11,2,deep);r(-4,-14,8,1,hem);
     r(-5,-19,11,2,lace);r(-1,-18,3,3,deep);r(0,-18,2,2,gold);
@@ -4235,12 +4254,14 @@ function heroFrame(look,dir='down',action='idle',frame=0,blink=false,wand=true,t
     const arm=(x,y,handX,handY)=>{
       l(x-2,y-1,handX-2,handY-2,line,5);l(x-1,y,handX-1,handY-1,lace,3);
       e(x,y,3,3,line);e(x,y,2,2,lace);r(x-2,y+1,5,1,hem);
-      e(handX,handY,2,2,line);e(handX,handY,1,1,skin);
+      const cuffX=Math.round((handX*2+x)/3),cuffY=Math.round((handY*2+y)/3);
+      e(cuffX,cuffY,2,2,deep);r(cuffX-1,cuffY-1,3,2,hem);r(cuffX-1,cuffY-1,1,1,lace);
+      e(handX,handY,2,2,line);e(handX,handY,1,1,warm);r(handX-1,handY-1,2,2,skin);
     };
     if(!side)arm(-6,-16,-8,happy?-20-Math.round(arc*4):-12+Math.round(stride*.6));
     if(!back&&side)arm(4,-17,pose?pose.farX:7+stride,pose?pose.farY:-13);
     // Cheeks and eyes are redrawn in profile. Back view has braided highlights.
-    g.save();g.translate(headX,action==='magic'?-1:0);
+    g.save();g.translate(headX+(side&&focus&&n>2?1:0),action==='magic'?-1:nod);
     e(-1,-29,14,13,line);e(-1,-29,13,12,shadow);
     e(-1,-30,13,11,rose);e(-2,-31,12,10,pink);e(-2,-34,10,6,bright);
     if(back){
@@ -4250,6 +4271,14 @@ function heroFrame(look,dir='down',action='idle',frame=0,blink=false,wand=true,t
         r(x-1,-36+Math.abs(x)*.25,4,2,bright);l(x,-28,x-1,-22,rose);
       }
       for(let j=-2;j<=2;j++){e(j*4,-23+Math.abs(j),3,2,shadow);e(j*4,-24+Math.abs(j),3,1,bright);}
+      for(let j=-2;j<=2;j++){
+        const x=j*4,y=-26+Math.abs(j);
+        l(x-2,y-1,x,y+1,shadow);l(x,y+1,x+2,y-1,bright);r(x-1,y-1,2,1,glint)
+      }
+      for(const s of [-1,1]){
+        l(s,-22,s*5+lag,-17,deep,3);l(s,-22,s*5+lag,-17,hem);
+        box(s*4-3,-24,7,5,1,line);box(s*4-2,-23,5,3,1,fabric);r(s*4-1,-23,3,1,hem)
+      }
       r(-4,-23,7,4,line);r(-3,-22,5,2,hem);r(-1,-22,1,2,lace);
     }else{
       const x=side?3:0,w=side?9:11;
@@ -4257,27 +4286,47 @@ function heroFrame(look,dir='down',action='idle',frame=0,blink=false,wand=true,t
       box(x-w+1,-30,2*w-1,12,4,skin);
       if(side){r(11,-24,2,3,skin);r(13,-24,1,3,line);}
       for(const a of side?[6]:[-6,4]){
-        const y=-26;
+        const y=-26+(focus&&n>2?1:0);
         if(ache){l(a,y,a+2,y+2,line);l(a+2,y+2,a,y+4,line);}
-        else if(happy||action==='pat'){r(a,y+1,3,1,line);r(a-1,y+2,1,1,line);r(a+3,y+2,1,1,line);}
+        else if(smile){r(a,y+1,3,1,line);r(a-1,y+2,1,1,line);r(a+3,y+2,1,1,line);}
         else if(blink||nap){r(a,y+2,4,1,line);r(a-1,y+1,1,1,line);}
         else{
-          r(a,y,3,5,'#422737');r(a-1,y,5,1,'#572837');r(a,y+3,3,1,'#9a5247');r(a,y,1,2,'#fff');r(a+2,y+3,1,1,'#ffdba3');
+          const iris=['#a54c68','#6972a3','#328980','#b15b38'][hair%4];
+          const gleam=['#ffb591','#aaddff','#9ae8bd','#ffd98d'][hair%4];
+          const lash=side||a>0?3:-1;
+          r(a-1,y,5,1,line);r(a,y,3,5,'#38233a');r(a+lash,y-1,1,2,line);
+          r(a,y+2,3,2,iris);r(a,y+3,2,1,gleam);r(a,y,1,2,'#fff');r(a+1,y,1,1,lace);r(a+2,y+2,1,1,lace);
+          if(focus)r(a,y-2,3,1,shadow);
         }
       }
-      for(const x of side?[3]:[-9,6]){r(x,-22,4,2,'#ff9999');r(x,-21,2,1,'#ffc09d');}
-      if(!side){r(-1,-21,3,happy?2:1,'#b84b5e');if(happy)r(-1,-20,3,1,'#ff8f84');}
-      else r(9,-21,2,1,'#ad5256');
+      for(const x of side?[2]:[-9,6]){
+        r(x,-21,4,2,'#ffaf9d');r(x+1,-21,2,1,'#ff8490');r(x,-21,1,1,lace)
+      }
+      const mouth=side?9:-1;
+      if(chewing){e(mouth+1,-20,1,1,'#95384d');r(mouth+1,-20,1,1,'#ff9094');r(mouth-2,-20,1,1,warm)}
+      else if(smile){r(mouth-1,-21,4,2,'#9d344a');r(mouth,-20,2,2,'#ff8188')}
+      else if(focus)r(mouth,-20,2,1,'#ad5256');
+      else{r(mouth,-20,side?2:3,1,'#ad5256');r(mouth+(side?1:2),-21,1,1,'#ad5256')}
       const bangs=side?[[-10,-28,3,7],[-7,-29,5,9],[-3,-30,4,6],[2,-33,4,6],[8,-33,4,5]]:
         [[-11,-29,2,7],[-8,-33,3,6],[-3,-33,4,5],[3,-35,4,7],[8,-34,3,6],[11,-29,2,6]];
       for(let [x,y,a,b] of bangs){e(x,y,a,b,shadow);e(x,y-1,a,b,pink);}
       e(-1,-35,10,5,pink);
       r(-8,-35,5,2,bright);r(-6,-35,3,1,glint);r(0,-36,6,1,bright);r(4,-34,3,1,bright);
+      // Broken bands of reflected light follow the parting, even in profile.
+      for(const [x,y,w] of [[-10,-32,2],[-7,-33,3],[-3,-34,2],[1,-36,3],[6,-35,2],[9,-33,1]]){
+        r(x,y,w,1,bright);r(x,y,1,1,glint);r(x+1,y+2,1,1,rose)
+      }
+      l(0,-39,2,-37,rose);l(1,-39,4,-38,bright);
       if(side){r(-9,-28,3,1,bright);r(-7,-24,2,2,bright);r(-4,-29,2,1,glint);}
     }
     if(hair===0)for(const x of side?[-10]:[-11,10]){
       e(x,-36,5,6,line);e(x,-36,4,5,rose);e(x-1,-37,4,4,pink);
       e(x-1,-39,3,1,bright);r(x-3,-39,2,1,glint);r(x-2,-32,4,1,deep);
+    }
+    for(const x of side?[-10]:[-11,10]){
+      r(x-1,-30,3,1,deep);r(x,-30,1,1,lace);r(x,-29,1,2,gold);
+      r(x+Math.sign(x),-28,2,1,hem);
+      if(hair===0){r(x-2,-37,1,3,rose);r(x-1,-35,2,1,bright);r(x+2,-36,1,2,shadow)}
     }
     if(hair===3){r(-12,-24,4,3,rose);r(-12,-24,2,2,bright);}
     if(season[2]>=0||relic===0||relic===3)Year.cloth(p,season,2,beat,side,back,relic);
@@ -6700,13 +6749,13 @@ sizeDisplay();
 // furnishings.js
 'use strict';
 // Furniture is painted at tile resolution. The origin is the front edge of the footprint.
-function furnishingArt(f,t=0){
-  if(f.id>=72)return Dream.sprite(f,t);
+function furnishingArt(f,t=0,inUse=false){
+  if(f.id>=72)return Dream.sprite(f,t,inUse);
   if(f.id>=40)return Town.prizeArt(f.id-40);
   const [kind]=furnishing[f.id], [cols,rows]=itemSize(f),w=cols*cell,d=rows*cell;
   const phase=kind==='fish'||kind==='tv'?Math.floor(t*3)%16:kind==='hearth'||kind==='well'?Math.floor(t*3)%3:0;
   const bloom=f.flower<0?-1:f.bloom>nowSec()?-2:f.flower;
-  const key=['deco',f.id,f.style,f.rot,+f.on,bloom,phase].join(':');
+  const key=['deco',+inUse,f.id,f.style,f.rot,+f.on,bloom,phase].join(':');
   return cached(key,()=>{
     if(f.rot&&['bed','double','rug'].includes(kind)){
       const src=furnishingArt({...f,rot:0},t);
@@ -6847,6 +6896,7 @@ function furnishingArt(f,t=0){
             oval(m,-22,m-4,4,'#77c8d6');r(4,-34,3,10,ink);r(6,-34,6,3,ink);r(5,-33,6,1,white);
           }else{
             trim(4,-16,w-8,12,ink,rim);r(6,-14,w-12,1,light);
+            if(inUse){oval(m,-22,m-4,4,ink);oval(m,-22,m-8,2,red);break}
             oval(m,-22,m-4,4,ink);trim(3,-31,w-6,9,red);oval(m,-31,m-3,3,pink);r(m-2,-36,5,3,dark);
           }
           break;
@@ -6854,6 +6904,7 @@ function furnishingArt(f,t=0){
         case 'coffee':case 'table':{
           legs();trim(2,-d-6,w-4,d+3,wood);plank(-d-9,d+4);
           r(m-6,-d-8,12,d,pink);stitch(m-6,-d-7,12,d-2);
+          if(inUse)break;
           cup(m-5,-d/2-12);
           if(w>26){oval(8,-d/2-3,6,3,pale);e(8,-d/2-6,4,3,grain);r(6,-d/2-7,2,2,white);}
           break;
@@ -7465,7 +7516,23 @@ function leaveEstate(write=true){
   $('#life').hidden=true;$('#hud').hidden=false;
   resetInputs();dirty=true;if(write){save();renderHud();view.draw();}
 }
+const storageLabels=['全部',...categories,'工坊','纪念'];
+function storageCategory(f){
+  if(Dream.protected(f.id)||f.id>=128)return 10;
+  const def=furnishing[f.id],kind=def[0];
+  if(f.id<40)return def[5]+1;
+  if(['work','forge','wine','easel'].includes(kind))return 9;
+  if(['cat','petbed','bowl','den','toy'].includes(kind))return 7;
+  if(['bed','closet','vanity','tub','rack'].includes(kind))return 1;
+  if(['sofa','shelf','piano','record','chair','collect','fish'].includes(kind))return 2;
+  if(['oven','stove','sink','fridge','table','tea','jar'].includes(kind))return 3;
+  if(['pot','vase','bonsai'].includes(kind))return 4;
+  if(['lamp','hearth'].includes(kind))return 5;
+  if(['cart','arch','scope'].includes(kind))return 8;
+  return 6;
+}
 const lifePanels={
+  setup:['准备家具','home'],
   rooms:['小屋扩建','home'],shop:['家具店','lamp'],warehouse:['家具仓库','bag'],
   finishings:['墙纸与地板','home',['墙纸','地板']],seeds:['种子店','flower'],plot:['照料田地','flower'],
   landOffer:['开垦田地','tree'],adoption:['领养动物','paw'],herd:['牧场伙伴','paw'],animal:['我的动物','paw'],
@@ -7474,6 +7541,7 @@ const lifePanels={
 };
 function showLifePanel(name,id=0,tab=0){
   if(name==='seeds'||name==='plot')life.filter=0;
+  if(name==='warehouse')life.storageFilter=0;
   life.panel=name;life.subject=id;sections.estate=lifePanels[name].slice();
   if(name==='plot'&&!state.estate.fields[id])sections.estate[0]='第 '+(id+1)+' 块地';
   openMenu('estate');
@@ -7495,7 +7563,7 @@ function dishList(s,forSale=false){
     const n=h.meals[i],b=benefit[kind];
     if(!n)return '';
     return row(illustration(dishArt(i)),name+' × '+n,forSale?'每份 '+price+' 金':'回复 '+hp+' 心 · '+b[0]+' +'+b[1]+'，持续 3 分钟',
-      forSale?homeBtn('卖 1','sellDish '+i)+(n>1?homeBtn('全卖','sellDish '+i+' 1'):''):Dream.invited(s).length&&s.dream.meal!==s.day&&Dream.has('table')?Dream.B('招待朋友','visit','primary'):homeBtn('吃掉','eat '+i,'primary'));
+      forSale?homeBtn('卖 1','sellDish '+i)+(n>1?homeBtn('全卖','sellDish '+i+' 1'):''):Dream.invited(s).length&&s.dream.meal!==s.day&&(Live.on||Dream.has('table'))?Dream.B('招待朋友','visit','primary'):homeBtn('吃掉','eat '+i,'primary'));
   }).join('');
   if(!countSum(h.meals))list+=box('<p>还没有做好的料理。收集食材，在林间厨房试试第一份点心吧。</p>');
   if(!forSale&&menu!=='bag')list+=homeBtn('去市集卖料理','market 1','full');
@@ -7514,13 +7582,14 @@ function seedOptions(index){
 function estateBody(){
   const s=state,h=s.estate,layout=currentHome(),i=life.subject,p=h.fields[i],a=h.animals[i],f=h.items[i],b=homeBtn;
   switch(life.panel){
+    case 'setup':return HomeSetup.panel();
     case 'rooms':{
       const up=extensions[h.level];
-      return (Ease.on?'':Dream.link()+Villa.entryLink())+box('<b>家园 Lv.'+h.level+' · '+Dream.ids(s).length+' 个空间</b><p>'+(up?'下一次扩建会添置'+up[0]+'，附送配套家具。':'全部房间已开放。')+'</p>'+
+      return (Ease.on?'':Dream.link()+Villa.entryLink())+box('<b>家园 Lv.'+h.level+' · '+Dream.ids(s).length+' 个空间</b><p>'+(up?'下一次扩建会添置'+up[0]+'，附送配套家具。':'全部房间已解锁。')+'</p>'+
         (up?b(cost(up[1])+' 扩建小屋','extend','full primary'):''))+
         roomsHome.map(([name,level],k)=>row(illustration(furnishingArt(furniturePiece([5,1,11,3,15,37][k],floorThemes[k])),'objectArt'),name,
           ['客厅、书架与水族箱','休息到明早，恢复元气','储存食材，烹饪点心','照镜子，试穿新衣','晒晒太阳，种盆鲜花','把鲜花和秋千搬到林间'][k],
-          b(h.level<level?'Lv.'+level:h.room===k?'当前':'进入','room '+k,h.room===k?'selected':'',h.level<level||h.room===k))).join('');
+          Dream.retired(s,k)?Dream.B('户型恢复','plan'):b(h.level<level?'Lv.'+level:h.room===k?'当前':'进入','room '+k,h.room===k?'selected':'',h.level<level||h.room===k))).join('');
     }
     case 'shop':
       return (Ease.on?'':Dream.B('家具工坊 · 新品与旧物','market','full primary'))+smallChoices(categories,'category',life.category)+
@@ -7530,12 +7599,18 @@ function estateBody(){
           return box(illustration(furnishingArt(furniturePiece(k,life.theme)),'objectArt')+'<b>'+item[1]+'</b><small>'+item[2]+' × '+item[3]+(item[6]?' · '+item[6]:'')+'</small>'+b(cost(item[4])+' 买入','order '+k+' '+life.theme));
         }).join('')+'</div>'+b('打开仓库','warehouse','full primary');
     case 'warehouse':{
-      const items=layout.items.map((item,k)=>{
-        if(item.room!==-1)return '';
+      // Purchases append to the inventory. Never reorder the save itself or lose furniture indices.
+      const list=layout.items.map((item,k)=>({item,k,cat:storageCategory(item)})).filter(p=>p.item.room===-1).reverse();
+      const pick=life.storageFilter||0;
+      const tabs=storageLabels.map((name,j)=>{
+        const count=j?list.filter(e=>e.cat===j).length:list.length;
+        return count||!j||pick===j?b(name+' '+count,'storageFilter '+j,j===pick?'selected':''):'';
+      }).join('');
+      const items=list.filter(e=>!pick||e.cat===pick).map(({item,k})=>{
         const nest=comfortBeds.find(([,type,style])=>item.id===type&&item.style===style);
         return row(illustration(furnishingArt(item),'objectArt'),nest?.[0]||furnishing[item.id][1],stylesHome[item.style][0],b('摆放','place '+k,'primary'));
       }).join('');
-      return box('<p>在'+Villa.label(h.room)+'摆放家具，拖到喜欢的位置后点保存。</p>')+(items||box('<p>暂时没有闲置家具。装修时可以把别的房间的家具收进来。</p>'))+
+      return box('<div class="hmRoles">'+tabs+'</div><small>新购优先 · 摆放到'+Villa.label(h.room)+'，拖好位置后点保存。</small>')+(items||box('<p>'+(pick?'本类已全部摆放。':'暂时没有闲置家具，在装修时可以把家具收回来。')+'</p>'))+
         (life.draft?'':Villa.B('出售闲置家具','market','full')+b('去家具店','shop','full'));
     }
     case 'finishings':{
@@ -7666,6 +7741,8 @@ function runLifeCommand(command){
   const [op,raw,second]=command.split(' '),i=Number(raw||0),j=Number(second||0);
   const h=state.estate;
   if(life.drag)return;
+  if(op.startsWith('fit'))return HomeSetup.act(op,i);
+  if(op==='storageFilter'&&life.panel==='warehouse'&&intRange(i,0,storageLabels.length-1)){life.storageFilter=i;return paintPanel(true)}
   if(Live.on&&['cut','pot','potWater'].includes(op))return House.pot(op,i,j);
   if(Live.on&&['storeGood','takeGood'].includes(op))return Cold.start('raw',i,op==='takeGood');
   if(Live.on&&op==='cook')return CookLive.family(i);
@@ -7880,7 +7957,8 @@ function petSprite(id,form=0,wear=0,mode='idle',step=0){
     const fox=id===2||id===10,cat=[0,3,4,21].includes(id),owl=id===12;
     const wing=[12,17,20,22,23].includes(id),deer=id===15||id===18;
     const bird=[9,12,13,23].includes(id),rose=form===2||form===4,luna=form===3||form===5,final=form>3;
-    const wave=[0,1,2,1][n],beat=walk?[0,-1,0,-1][n]:sleep?1:happy?-wave:0;
+    const wave=[0,1,2,1][n],sway=[0,1,0,-1][n],beat=walk?[0,-1,0,-1][n]:sleep?1:happy?-wave:0;
+    const nibble=mode==='eat',earFlick=!sleep&&(walk||happy||n===1);
     const [edge,shade,coat,shine,mark]=coats[id];
     const dark='#41233a',cream='#fff5d7',snow='#fffef3',pink='#ff8096',light='#ffe069';
     const jewel=rose?'#ff5a97':luna?'#8162e9':'#63bc68',gleam=rose?'#ffaac1':luna?'#99e9ff':'#c1ee82';
@@ -7913,9 +7991,10 @@ function petSprite(id,form=0,wear=0,mode='idle',step=0){
       }
     }else if(cat||id===5||id===11||id===16||id===20||fox){
       const thick=id===16||fox||id===11;
-      const x=id===16?41:42,y=24+wave;
+      const x=id===16?41:42+(sleep?0:sway),y=24+wave+(sleep?3:happy?-3:0);
       const tail=id===21?mark:shade;
       oval(38,33,7,6,tail);oval(x,y+4,thick?8:5,thick?10:8,coat);e(38,32,4,4,coat);
+      if(cat||fox){r(x-2,y-1,3,1,shine);r(x-3,y,2,2,shine);r(x-1,y,1,1,cream)}
       if(id===16){
         oval(39,18+wave,10,11,shade);e(40,17+wave,8,8,coat);e(42,16+wave,5,6,shine);
         e(38,19+wave,4,4,mark);e(39,20+wave,3,3,coat);
@@ -7979,18 +8058,24 @@ function petSprite(id,form=0,wear=0,mode='idle',step=0){
       if(id===13||owl||id===9){for(const x of [12,36])oval(x,34-wave,4,6,coat);}
       else if(id===23){star(24,37,4,light);star(24,37,2,snow);}
       else for(const s of [-1,1]){
-        const y=happy?32-wave:37+(walk?(s===1?n%2:n%2-1):0);
-        oval(23+8*s,y,3,4,shine);r(22+8*s,y+2,3,1,cream);
+        const reach=walk?Math.max(0,s*sway)*3:0;
+        const y=happy?33-wave-s*sway:nibble?34-wave:37-reach;
+        const x=23+(nibble?5:8)*s+(walk?sway:0);
+        oval(x,y,3,4,shine);r(x-1,y+2,3,1,cream);
+        if(happy||reach){
+          r(x-1,y,3,2,pink);r(x-1,y-2,1,1,pink);r(x+1,y-2,1,1,pink)
+        }else{r(x-1,y+2,1,1,shade);r(x+1,y+2,1,1,shade)}
       }
-      g.save();g.translate(0,(sleep?4:mode==='eat'?wave*2:mode==='idle'&&n===1?-1:0));
+      g.save();g.translate(happy?sway:0,(sleep?4:mode==='eat'?wave*2:mode==='idle'&&n===1?-1:0));
       for(const s of [-1,1]){
         g.save();g.translate(23,0);g.scale(s,1);
         if(cat||fox||id===5||id===17){
-          const x=fox?15:13,y=fox?4:7;
+          const twitch=earFlick&&s===1?2:0;
+          const x=(fox?15:13)+twitch,y=(fox?4:7)+twitch+(sleep?5:0);
           tri(2,16,x,y,x+2,24,edge);tri(5,16,x-1,y+3,x,21,[4,21].includes(id)?mark:coat);
-          tri(8,16,x-2,y+6,x,19,pink);
+          tri(8,16,x-2,y+6,x,19,pink);r(x-2,y+5,1,2,cream);r(x-1,y+9,1,3,cream);
           if(fox){tri(6,20,18,19,12,27,edge);tri(6,21,16,20,11,26,cream);}
-        }else if(id===1){oval(7,12,4,11,shine);e(7,11,2,8,pink);}
+        }else if(id===1){const x=7+(earFlick?s:0),y=sleep?17:12;oval(x,y,4,11,shine);e(x,y-1,2,8,pink);r(x-1,y-7,1,6,cream)}
         else if(id===6){oval(13,23+wave,6,11,shade);e(14,21+wave,4,9,coat);e(14,23+wave,2,6,pink);}
         else if(id===7||id===11||id===16||id===0){oval(10,15,6,6,id===11?cream:coat);e(10,15,3,3,id===11?mark:pink);}
         else if(id===14){oval(13,21,6,4,mark);r(13,20,5,2,pink);oval(11,14,4,5,light);}
@@ -8034,6 +8119,13 @@ function petSprite(id,form=0,wear=0,mode='idle',step=0){
       }
       if(id===9){e(23,15,3,3,light);l(21,14,19,10,shade,2);}
       if(id===20){for(let j=0;j<4;j++)e(22,15-j*2,4-j,2,['#ff6767','#ffe560','#80ed9b','#9995fb'][j]);}
+      for(const s of [-1,1]){
+        if(!bird){
+          r(22+s*10,26,3,1,shine);r(22+s*11,27,2,1,shine);
+          if(cat||fox){l(23+s*9,28,23+s*14,27,edge);l(23+s*10,30,23+s*14,31,edge)}
+          if(deer||id===1){r(22+s*3,17,2,1,cream);r(22+s*4,19,2,1,cream)}
+        }else{l(23+s*2,19,23+s*5,18,cream);r(22+s*7,19,2,1,cream)}
+      }
       if(!bird&&id!==21&&id!==22)e(23,29,5,4,cream);
     }
     const cx=id===19?19:23,cy=id===19?28:25;
@@ -8041,20 +8133,26 @@ function petSprite(id,form=0,wear=0,mode='idle',step=0){
       const x=cx+side*6;
       if(blink){r(x-2,cy,5,1,dark);r(x-1,cy+(happy?-1:1),3,1,dark);}
       else{
-        e(x,cy,2,3,dark);r(x-1,cy-2,2,2,snow);r(x,cy+1,2,1,[4,10,17].includes(id)?'#55c9fd':owl?light:'#aa5771');
+        e(x,cy,2,3,dark);r(x-1,cy+1,3,1,[4,10,17].includes(id)?'#55c9fd':owl?light:deer?'#ac6338':'#aa5771');
+        r(x-1,cy-2,2,2,snow);r(x+1,cy,1,1,cream);r(x-1,cy+2,2,1,edge);
       }
       r(x+side*2-2,cy+3,4,2,pink);r(x+side*2-1,cy+3,2,1,'#ffc0af');
     }
     if(bird){oval(cx,cy+3,id===9?5:3,2,'#ff983b');r(cx-1,cy+2,3,1,light);}
     else{
       r(cx-1,cy+2,3,2,dark);
-      if(happy||mode==='eat'){e(cx,cy+5,2,2,dark);r(cx-1,cy+5,3,2,pink);}
+      if(happy||nibble){e(cx,cy+5,2,nibble&&n%2?1:2,dark);r(cx-1,cy+5,3,nibble&&n%2?1:2,pink);if(nibble)r(cx+4,cy+5+wave,1,1,gold)}
       else {r(cx-2,cy+4,2,1,dark);r(cx+1,cy+4,2,1,dark);}
     }
     if(id===4){for(const x of [9,13,17]){e(x,15-Math.abs(13-x)*.7,4,4,edge);e(x,14-Math.abs(13-x)*.7,3,3,cream)}flower(11,15,'#fb9abb',light,1.5)}
     if(id===3){l(23,14,27,6,'#226b3c',2);e(28,6,4,2,'#5ab341');r(28,5,3,1,'#bcf27a');l(26,15,29,8,'#36723c',2);e(32,10,4,2,'#4f9d3e');r(30,9,3,1,'#b4ef65');oval(28,15,4,4,'#ff9625');r(26,13,3,1,cream)}
     if(id===10){sparkle(23,7,'#5674c9',4);sparkle(23,7,snow,3);for(const x of [12,34]){sparkle(x,16,'#6a9df7',4);sparkle(x,16,snow,3)}r(20,17,6,1,'#779ff5')}
     if(id!==19)g.restore();
+    if(sleep){
+      const y=16-wave*2;
+      r(39,y,5,1,edge);r(39,y+4,5,1,edge);
+      for(let j=1;j<=3;j++)r(43-j,y+j,1,1,edge)
+    }
     if(form){
       for(const x of [8,39]){sparkle(x,17+wave,gleam);sparkle(x+3,11-wave,light,1);}
       if(rose){petal(32,16,pink);if(final)petal(12,17,cream);}
@@ -9324,43 +9422,77 @@ Town.shades=[0,1,2,4,3,0,3,5,4,2,1,0,4,3,0];
 Town.palette=(id,part=0)=>Town.swatches[(Town.shades[id]+state.town.paints[id][part]+(part?1:0))%6];
 Town.hair=['#af553f','#f39b61','#744347','#665491','#f4c376','#cd8a64','#ddd0de','#4b5577','#dc7050','#d87da1','#604742','#8975af','#874336','#3a5961','#f7cc92','#af693a','#ea7434','#6db19c','#e5c3bd','#d6c6a4'];
 Town.color=id=>Town.swatches[[0,1,2,4,3,0,2,3,1,4,2,3,5,5,3,1,0,4,0,5][id]];
-Town.personSprite=(id,step=0,emotion=0,rain=false,face=1)=>cached('resident_'+[id,step,emotion,+rain,face],()=>surface(44,48,({g,r,e,l,box,poly,flower,star})=>{
+Town.personSprite=(id,step=0,emotion=0,rain=false,face=1,act='idle',frame=0)=>cached('resident_'+[id,step,emotion,+rain,face,act,frame],()=>surface(44,48,({g,r,e,l,box,poly,flower,star})=>{
   if(face<0){g.translate(44,0);g.scale(-1,1);}
   const [name,dark,coat,trim,light]=Town.color(id),h=Town.hair[id],o='#533044',skin=['#ffe0b6','#ffd3a5','#ffd9b7','#efb884'][id%4];
-  const bob=step%2?-1:0;
+  const beat=[0,1,0,-1][frame%4],greeting=act==='wave',eating=act==='eat',speaking=act==='talk',working=act==='help';
+  const bob=step%2?-1:working?Math.max(0,beat):speaking&&beat===1?-1:0;
+  const pearl='#fff7dc',shine='#fffce9',hairLight=['#e99068','#fff19e','#ae7066','#ad8fcf','#fff6c3','#ffc08b','#fff4eb','#8392b9','#ffa588','#ffc9b2','#988067','#e1b5eb','#bc7050','#77a69d','#ffebbb','#eea76e','#ffb44f','#a1eabe','#fff2d4','#fff7e1'][id];
   for(let i=0;i<2;i++){const k=i?1:-1,x=22+k*4+((step===1?2:step===3?-2:0)*k);
-    r(x-2,39,5,6,o);r(x-1,39,3,4,'#fff4d8');box(x-3,43-(i?step===1:step===3),7,4,1,o);r(x-1,44,4,1,dark);}
+    r(x-2,39,5,6,o);r(x-1,39,3,4,'#fff4d8');box(x-3,43-(i?step===1:step===3),7,4,1,o);r(x-1,44,4,1,dark);r(x,44,2,1,trim);r(x-1,42,3,1,coat);}
   g.translate(0,bob);
   if([0,2,3,4,7,9,14,17].includes(id)){
-    for(const k of [-1,1]){e(22+10*k,28,5,10,o);e(22+10*k,28,4,9,h);r(20+10*k,29,2,6,dark);}
+    for(const k of [-1,1]){e(22+10*k,28,5,10,o);e(22+10*k,28,4,9,h);r(20+10*k,29,2,6,dark);l(22+11*k,27,22+11*k+beat,32,hairLight);r(21+10*k,32,4,2,trim);r(22+10*k,32,2,1,pearl);}
   }
   const skirt=![10,11,12,13,15,16,19].includes(id);
   for(const [a,b,c] of [[10,42,o],[8,40,coat],[7,38,trim]]){
     const w=skirt?a:a-2;poly([[15,30],[29,30],[22+w,b-3],[22+w,b],[22-w,b],[22-w,b-3]],c);
   }
   r(19,31,6,8,'#fff5cf');r(20,32,4,2,dark);r(21,35,2,1,coat);r(21,37,2,1,coat);
+  // Coats, apron bibs, sashes and pin badges are separate from hats.
+  for(const s of [-1,1]){
+    const x=22+s*5;
+    l(22+s*3,32,x+s,38,dark);l(22+s*2,31,x,37,light);
+    r(x-1,40,3,1,pearl);r(x,38,1,1,gold)
+  }
+  if([0,1,2,5,6,12,14,15,16,18].includes(id)){
+    box(17,32,11,8,2,dark);box(18,32,9,8,1,pearl);r(18,34,9,1,light);r(20,37,5,2,coat);
+    if(id===6){r(21,34,2,5,'#ea4668');r(20,35,4,2,'#ea4668')}
+    if(id===12){r(18,34,8,6,'#98492c');r(19,36,6,3,'#cd733c');r(20,34,1,3,pearl);r(23,33,2,4,gold)}
+    if([0,18].includes(id))flower(23,36,coat,gold,1);
+    if(id===1||id===2){r(20,36,5,3,dark);r(21,36,3,2,trim);r(22,34,1,2,coat)}
+  }else{
+    for(const s of [-1,1]){r(21+s*2,32,3,2,dark);r(21+s*2,32,2,1,trim)}
+    r(21,32,2,2,gold);r(18,36,9,2,dark);r(22,36,2,2,gold)
+  }
   for(const k of [-1,1]){
     let y=36+(step===1?1:step===3?-1:0)*k-(emotion===1&&k>0?6:0);
-    l(21+6*k,32,21+9*k,y,o,4);e(22+10*k,y+2,2,2,o);e(22+10*k,y+2,1,1,skin);r(21+8*k,33,3,2,light);
+    let x=22+10*k;
+    if(k>0&&greeting){x=36+beat*2;y=26+beat}
+    if(k>0&&(eating||speaking)){x=30+beat;y=eating?30-beat*2:33+beat}
+    if(working){x+=3;y=34+k*beat*2}
+    l(21+6*k,32,x-1,y,o,4);l(22+6*k,33,x,y,coat,2);
+    e(x,y,2,2,dark);r(x-1,y-1,3,2,light);
+    e(x,y+1,2,2,o);e(x,y+1,1,1,skin);r(x-1,y,1,1,pearl);
   }
   if([0,1,6,14,18].includes(id))for(const k of [-1,1]){e(22+k*10,17,5,5,o);e(22+k*10,16,4,4,h);}
   e(22,22,12,10,o);e(22,20,12,9,o);e(22,20,11,8,h);e(22,24,10,7,skin);
   for(const k of [-1,1]){
     const x=22+k*5;
-    if(emotion===1){r(x-1,24,4,1,o);r(x,23,2,1,o);}
-    else{r(x,23,2,4,o);r(x,23,1,1,'#fffef7');if(emotion===2)l(x-1,22-k,x+1,22+k,o);}
-    r(x-1,27,4,1,'#f98e85');r(21+k*10,21,2,5,h);
+    if(act==='blink'){r(x-1,25,4,1,o);r(x+k*2,24,1,1,o)}
+    else if(emotion===1){r(x-1,24,4,1,o);r(x,23,2,1,o);}
+    else{r(x-1,23,3,4,o);r(x-1,22,3,1,o);r(x+k*2,22,1,1,o);r(x-1,25,3,1,dark);r(x,25,1,1,trim);r(x-1,23,1,2,shine);r(x+1,24,1,1,pearl);if(emotion===2)l(x-1,22-k,x+1,22+k,o);}
+    r(x-2,27,4,2,'#ffa692');r(x-1,27,2,1,'#f17c77');r(x-2,27,1,1,pearl);r(21+k*10,21,2,5,h);
     if([4,7,13,19].includes(id)){r(x-2,22,6,1,'#725264');r(x-2,26,6,1,'#725264');r(x-2,23,1,3,'#725264');r(x+3,23,1,3,'#725264');r(20,24,4,1,'#725264');}
   }
   r(21,emotion===2?27:28,3,1,'#af5055');
   if(emotion===1)r(22,29,1,1,'#bc4848');
-  for(let k=0;k<4;k++){const x=14+k*5; e(x,17,3,3+(id+k)%3,h);r(x-2,15+(k%2),3,1,'#ffdbad');}
+  if((speaking||eating)&&frame%2){r(21,28,3,2,'#9e434a');r(22,29,2,1,'#ff8e85')}
+  const fringe=(id+1)%4;
+  for(let k=0;k<4;k++){
+    const x=14+k*5,y=17-(fringe===1?Math.abs(k-2):0),len=[3,4,3,4][(k+id)%4];
+    e(x,y,3,len,h);r(x-2,y-1+(k%2),4,1,hairLight);r(x-1,y-1+(k%2),1,1,pearl);
+    if(fringe===2||k===0)l(x+1,y+1,x+3,y+len,h)
+  }
+  if(fringe===0)l(19,15,25,19,hairLight);
+  for(const k of [-1,1]){r(22+11*k,22,1,3,hairLight);r(22+10*k,27,1,2,gold);r(22+10*k,29,1,1,pearl)}
   if(id===19){r(31,27,3,18,'#904b25');e(32,27,3,3,'#da8a32');e(22,30,7,3,'#fff7e6');r(21,28,3,1,'#9b5f4e');}
   if([1,2,6,8,10,12,13,15,16,18,19].includes(id)){
     const hat=id===1?'#fff4d7':trim;
     e(22,14,10,5,o);e(22,14,9,4,hat);
     if(id===1)for(let j=0;j<3;j++){e(16+j*6,10,5,5,o);e(16+j*6,10,4,4,hat);}
     r(10,15,25,3,o);r(10,15,25,2,dark);r(13,15,13,1,light);
+    r(15,11,4,1,pearl);r(29,13,2,2,coat);r(14,16,2,1,gold);r(29,16,2,1,gold);
     if(id===6){r(21,10,2,6,'#ec557d');r(19,12,6,2,'#ec557d');}
   }else if([3,11,17].includes(id)){
     poly([[10,16],[18,8],[29,4],[26,9],[35,16]],o);poly([[13,15],[19,9],[26,6],[24,10],[32,15]],coat);
@@ -9380,7 +9512,7 @@ Town.personSprite=(id,step=0,emotion=0,rain=false,face=1)=>cached('resident_'+[i
     l(22,3,14,10,milk);l(22,3,30,10,milk);r(21,1,3,3,o);
     // The canopy extends behind the walker. Erase its lower half by
     // compositing a front layer of the character.
-    g.drawImage(Town.personSprite(id,step,emotion,false),0,16,44,32,0,16-bob,44,32);
+    g.drawImage(Town.personSprite(id,step,emotion,false,1,act,frame),0,16,44,32,0,16-bob,44,32);
   }
 }));
 Town.building=(id,night)=>{
@@ -9844,7 +9976,9 @@ Town.drawHero=(g,x,y,t,walk,dir='down',pose=0)=>{
 Town.folkDraw=(g,f,t,indoors=false)=>{
   const id=f.id,sad=Town.blue(state,id);
   shade(g,f.x,f.y,10,3);
-  spriteOf(g,Town.personSprite(id,f.moving?Math.floor(t*7)%4:0,sad?2:t%4<.13?1:0,!indoors&&rainAt(state),f.dir==='right'?1:-1),f.x,f.y+2);
+  const beat=(t+id*.89)%6.2,near=!indoors&&Town.hero&&distance(f,Town.hero)<63;
+  const act=f.moving?'walk':Live.active?.helper===f?'help':near&&beat<1.18&&!sad?'wave':beat>5.99?'blink':'idle';
+  spriteOf(g,Town.personSprite(id,f.moving?Math.floor(t*7)%4:0,sad?2:act==='wave'?1:0,!indoors&&rainAt(state),f.dir==='right'?1:-1,act,['wave','help'].includes(act)?Math.floor(t*6)%4:0),f.x,f.y+2);
   Seasons.costume(g,f.x,f.y,Year.festival(state));
   Fable.pose(g,f,t,indoors);
 };
@@ -13448,14 +13582,14 @@ const Villa={
  width:(room=state.estate.room,v=state.villa)=>10+4*(v?.widths[room]||0),
  entry:grid=>grid.length-(grid.cols||grid.length/8)+5,
  inside:i=>i<4||i>=6&&i!==11,
- has:(h,i,v,d=state.dream)=>i>=10?!!d?.rooms[i]?.open:intRange(i,0,h.rooms.length-1)||intRange(i,6,5+v.rooms.length),
+ has:(h,i,v,d=state.dream)=>i>=10?!!d?.rooms[i]?.open:d?.rooms[i]?.cell!==-2&&(intRange(i,0,h.rooms.length-1)||intRange(i,6,5+v.rooms.length)),
  label:(i,v=state.villa)=>i<6?roomsHome[i][0]:(i<8?'二楼':'三楼')+Villa.names[v.purpose[i-6]],
  style:(h,i)=>i<6?h.rooms[i]:(h.extra||state.villa.rooms)[i-6],
  valid(s){
    const v=s.villa;
    return !!(Journey.fields(v,Villa.fresh())&&Array.isArray(v.rooms)&&[0,2,4].includes(v.rooms.length)&&
     v.rooms.every(r=>Journey.fields(r,{wall:0,floor:0})&&intRange(r.wall,0,5)&&intRange(r.floor,0,5))&&
-    Journey.array(v.widths,10,(x,i)=>intRange(x,0,2)&&(!x||Villa.inside(i)&&!!s.estate?.rooms&&Villa.has(s.estate,i,v,s.dream)))&&
+    Journey.array(v.widths,10,(x,i)=>intRange(x,0,2)&&(!x||Villa.inside(i)&&!!s.estate?.rooms&&(Villa.has(s.estate,i,v,s.dream)||s.dream?.rooms[i]?.cell===-2)))&&
     Journey.array(v.purpose,4,i=>intRange(i,0,Villa.names.length-1))&&countValue(v.sales)&&intRange(v.paint,0,5)&&intRange(v.pattern,0,3));
  },
  // A bill is recalculated when the player confirms. Occupancy is tested with the prospective width.
@@ -13586,7 +13720,7 @@ Villa.draw=dt=>{
 Villa.B=(text,command,cls='',disabled=false)=>act(text,'vi '+command,cls,disabled);
 Villa.init=()=>{Villa.focus=state.estate.room;Villa.offer=null;Villa.motion=0};
 Villa.entryLink=()=>row(illustration(Villa.exterior(state)),'夏木的扩建图纸',Villa.label(state.estate.room)+' · '+Villa.width()+' × '+Dream.depth(state.estate.room)+' 格 · '+(1+state.villa.rooms.length/2)+' 层',act('建房','open villa','primary'));
-Villa.capacity=(s=state)=>s.estate.rooms.map((_,i)=>i).concat(s.villa.rooms.map((_,i)=>6+i));
+Villa.capacity=(s=state)=>s.estate.rooms.map((_,i)=>i).concat(s.villa.rooms.map((_,i)=>6+i)).filter(i=>Villa.has(s.estate,i,s.villa,s.dream));
 Villa.price=b=>b[0]+' 金 · 木料 '+b[1]+' · 石料 '+b[2]+(b[3]?' · 星光 '+b[3]:'');
 Villa.controls=()=>{
  const s=state,v=s.villa,h=s.estate,i=Villa.focus,B=Villa.B;
@@ -16004,6 +16138,10 @@ const Dream={
  protected:id=>id>=40&&id<72,
  room(i){return {open:0,level:[1,1,1,1,1,1,2,2,3,3,0,4][i]??1,cell:-1,role:i===10?19:i===11?24:-1,wide:0,deep:0,wall:1,floor:1,trim:0,door:0}},
  fresh(){return {rooms:Array.from({length:32},(_,i)=>Dream.room(i)),plans:[null,null,null],looks:[null,null,null],fish:[],fed:0,display:-1,song:0,read:0,tool:0,heat:0,bath:0,craft:0,star:0,wine:0,market:[0,0,0,0],guests:[],sleep:-1,host:0,birthday:0,meal:0,auto:1,party:0,stories:0,petDay:0,review:0,special:[0,0,0],quality:Array(10).fill(0),unlocked:0,soil:0}},
+ // Keep purchased dimensions and IDs when a legacy extension is put away.
+ removable:i=>i>=0&&!Dream.base.includes(i),
+ retired(s,i){return i<10&&this.removable(i)&&s.dream.rooms[i].cell===-2&&
+   (i<s.estate.rooms.length||i>=6&&i<6+s.villa.rooms.length)},
  ids(s=state){return s.dream.rooms.map((r,i)=>i).filter(i=>Villa.has(s.estate,i,s.villa,s.dream))},
  space:(s,k=1)=>s.estate.items.filter(f=>!Dream.protected(f.id)).length+roomSets.slice(s.estate.rooms.length).flat().length+k<=240,
  depth:(i=state.estate.room,d=state.dream)=>8+2*(d.rooms[i]?.deep||0),
@@ -16037,10 +16175,10 @@ const Dream={
    const d=s.dream,B=(n,max=1)=>intRange(n,0,max),A=Journey.array;
    if(!Journey.fields(d,this.fresh())||!s.estate||!Array.isArray(s.estate.rooms)||!Array.isArray(s.estate.items))return false;
    if(!A(d.rooms,32,(r,i)=>Journey.fields(r,this.room(i))&&B(r.open)&&B(r.level,4)&&
-    (i>=12||r.level===this.room(i).level)&&intRange(r.cell,-1,24)&&intRange(r.role,-1,this.names.length-1)&&
+    (i>=12||r.level===this.room(i).level)&&intRange(r.cell,-2,24)&&intRange(r.role,-1,this.names.length-1)&&
     B(r.wide,2)&&B(r.deep,2)&&B(r.wall,5)&&B(r.floor,5)&&B(r.trim,3)&&B(r.door,2)&&
     (!r.open||i>=10&&r.role>=0)&&(!r.deep||Villa.inside(i))&&(!r.wide||i>=10&&Villa.inside(i))&&
-    (Villa.has(s.estate,i,s.villa,d)||!r.wide&&!r.deep&&r.cell===-1)))return false;
+    (r.cell===-2?this.retired(s,i):Villa.has(s.estate,i,s.villa,d)||!r.wide&&!r.deep&&r.cell===-1)))return false;
    if(d.rooms[11].open&&s.villa.rooms.length!==4)return false;
    for(let l=0;l<5;l++){
      const m=this.map(l,s);if(!m||m.some(i=>i>=0)&&(!m.includes(this.base[l])||!this.linked(m.map((v,i)=>v<0?-1:i).filter(i=>i>=0))))return false;
@@ -16187,10 +16325,10 @@ Dream.series=[
  'poster 烟花挂毯 21 31|piano 贝壳风琴 21 47|basket 丰收麦篮 21 22|lamp 玉兔月灯 11 24|chair 南瓜小凳 11 19|globe 雪景球 11 24|tree 星光圣诞树 21 35|clock 跨年沙漏 11 28'
 ].flatMap(s=>s.split('|').map(a=>a.split(' ')));
 for(const [key,label,d,price] of Dream.series)furnishing.push([key,label,+d[0],+d[1],Number(price),8]);
-Dream.sprite=function(f,t=0){
+Dream.sprite=function(f,t=0,inUse=false){
  const id=f.id,kind=furnishing[id][0],n=id-72,w=furnishing[id][2]*18,h=furnishing[id][3]*18+36,m=w/2;
  const phase=['hearth','lamp','fish','clock','fan','record'].includes(kind)?Math.floor(t*3)%4:0;
- return cached('hm'+[id,f.style,f.rot,+f.on,phase,f.flower],()=>{
+ return cached('hm'+[id,+inUse,f.style,f.rot,+f.on,phase,f.flower],()=>{
  const img=surface(w,h,({g,r,e,l,box,star,flower,sparkle,poly})=>{
    const [,edge,c,light,pale,snow,leaf]=stylesHome[f.style],wood='#b9613d',oak='#e69c58',sky='#8be1e1',mint='#5eac73';
    g.translate(0,h-2);
@@ -16209,7 +16347,7 @@ Dream.sprite=function(f,t=0){
       if(f.on)for(let j=-1;j<=1;j++)e(m+j*4,-10,4,4+(j+phase+1)%4,j?'#ff6849':gold);
       plank(-34);for(const x of [6,w-7])e(x,-25,2,2,gold);
       if(kind==='oven'){box(m-9,-15,18,7,3,oak);r(m-5,-14,2,4,milk);r(m+2,-14,2,4,milk)}
-      if(kind==='stove'){rim(m,-37,11,5,edge);r(3,-40,w-6,2,ink);e(m,-44,2,2,gold)}
+      if(kind==='stove'&&!inUse){rim(m,-37,11,5,edge);r(3,-40,w-6,2,ink);e(m,-44,2,2,gold)}
       if(kind==='forge'){jewel(m,-39);r(4,-44,5,11,ink)}
       if(id===137){for(let x=4;x<w;x+=9)l(x,-33,x-3,-26,'#ff6231',2)}
       break;
@@ -16218,7 +16356,7 @@ Dream.sprite=function(f,t=0){
       if(id===79){panel(5,-39,w-10,24,wood);for(let j=8;j<w-7;j+=3)r(j,-36,2,22,j%2?pale:c)}
       if(id===73){r(7,-32,3,18,ink);r(4,-32,11,5,edge);panel(19,-25,22,10,light);e(26,-22,2,2,gold)}
       if(id===125){jewel(m,-25);vase(9,-21);panel(w-14,-25,9,11,sky)}
-      if(kind==='table'||id===124){for(let j=9;j<w-5;j+=16)rim(j,-13,6,3,milk);vase(m,-24)}
+      if(kind==='table'&&!inUse||id===124){for(let j=9;j<w-5;j+=16)rim(j,-13,6,3,milk);vase(m,-24)}
       if(id===96){rim(9,-20,7,6,pale);r(0,-25,6,3,c);e(9,-27,2,2,gold)}
       if(id===100){for(const x of [6,w-7]){rim(x,-4,4,4,wood);vase(x,-24)}r(2,-40,2,25,wood);r(w-4,-40,2,25,wood);for(let x=0;x<w;x+=6)box(x,-41,6,8,2,x%12?milk:c)}
       break;
@@ -16383,6 +16521,8 @@ Object.assign(Dream,{
     }else if(n>=0){
       const price=this.billBuild(),roomLeft=d.rooms.some((a,j)=>j>=12&&!a.open)&&m.filter(v=>v>=0).length<19;
       pane='<b>新建 · '+this.names[this.rolePick]+'</b>'+this.bar(...['10 × 8','14 × 10','18 × 12'].map((name,j)=>B(name,'size '+j,this.size===j?'selected tab':'')))+roles+'<p>'+this.price(price)+'</p>'+wallet+B(roomLeft?'确认建造':'本层或房间数量已满','build','primary full',!roomLeft||!Villa.canPay(s,price));
+      const saved=d.rooms.flatMap((a,j)=>a.level===l&&this.retired(s,j)?[B('恢复'+this.label(j)+' · 免费','restore '+j)]:[]);
+      if(saved.length&&m.filter(v=>v>=0).length<19)pane='<b>放回空房</b>'+this.bar(...saved)+'<small>保留扩建尺寸。收起的家具可从仓库摆放。</small><hr>'+pane;
     }else if(this.part==='role'){
       pane='<b>房间用途</b>'+roles+this.bar(B('挂上新门牌','setrole','primary'),B('取消','back'));
     }else if(this.part==='style'){
@@ -16392,8 +16532,8 @@ Object.assign(Dream,{
       pane='<div class="caption"><b>'+this.label(i)+' · '+w+' × '+h+'</b><small>'+s.estate.items.filter(f=>f.room===i).length+' 件家具</small></div>'+
        this.bar(B('进屋','enter','primary'),B('装修','edit'),B('移动','moving'),B('用途','purpose'),B('门窗','style','',!Villa.inside(i)))+
        this.bar(B('隔墙与门','links'),B(House.private(i)?'解锁':'上锁','privacy '+(House.private(i)?0:1),House.private(i)?'selected tab':''),B('推荐户型','schemes'))+
-       this.bar(wide?B('加宽至 '+(w+4),'expand 0'):'',deep?B('加深至 '+(h+2),'expand 1'):'',i>=12?B('拆除','remove','hmWarn'):'')+
-       '<small>点＋扩建。上锁后朋友不能进入，你和宠物仍能进出。自建房间可以拆除。</small>';
+       this.bar(wide?B('加宽至 '+(w+4),'expand 0'):'',deep?B('加深至 '+(h+2),'expand 1'):'',this.removable(i)?B('移除房间','remove','hmWarn'):'')+
+       '<small>点＋扩建。上锁后朋友不能进入，你和宠物仍能进出。初始小屋和各层楼梯间需保留。</small>';
     }
     return this.levels()+board+box(pane)+this.bar(B('夏木建房 · 外观','old'),B('原有房间升级','original'))+wallet;
   },
@@ -16433,6 +16573,10 @@ Object.assign(Dream,{
     else if(op==='old')return openMenu('villa');
     else if(op==='original'){Villa.enter(0,true);return showLifePanel('rooms')}
     else if(op==='enter'||op==='edit'){Villa.enter(i,op==='edit');if(op==='edit')runLifeCommand('edit');return}
+    else if(op==='restore'&&intRange(x,0,9)&&this.retired(s,x)&&d.rooms[x].level===l&&n>=0&&m[n]===-1&&m.filter(t=>t>=0).length<19&&m.some((a,j)=>a>=0&&this.near(j,n))){
+      this.freeze(l,m);d.rooms[x].cell=n;this.focus=x;
+      return done(this.label(x)+'已恢复 · 可从仓库重新布置');
+    }
     else if(op==='build'&&n>=0&&m[n]===-1&&m.some((a,j)=>a>=0&&this.near(j,n))){
       const id=d.rooms.findIndex((a,j)=>j>=12&&!a.open);if(id<0||m.filter(t=>t>=0).length>=19)return;
       if(!this.pay(this.billBuild()))return note('金币或材料不足');
@@ -16443,13 +16587,21 @@ Object.assign(Dream,{
       [m[n],m[k]]=[m[k],m[n]];
       if(!this.linked(m.map((v,j)=>v>=0?j:-1).filter(q=>q>=0)))return fail();
       this.freeze(l,m);return done('门与房间位置已更新');
-    }else if(op==='remove'&&i>=12){
-      m[k]=-1;if(!this.linked(m.map((v,j)=>v>=0?j:-1).filter(q=>q>=0)))return fail();
-      return this.ask('拆除'+this.label(i)+'？','家具会全部回到仓库，收回木料 2、石料 1。',()=>{
+    }else if(op==='remove'&&this.removable(i)){
+      const canRemove=()=>{const a=this.map(l);return a[k]===i&&this.linked(a.flatMap((v,j)=>v>=0&&v!==i?[j]:[]))};
+      if(!canRemove())return note('这里是必经通道，请先移动相邻房间，让它们连到楼梯间或客厅');
+      const count=h.items.filter(f=>f.room===i).length,doors=s.floorplan.links.filter(e=>(e[0]===i||e[1]===i)).length;
+      return this.ask('移除'+this.label(i)+'？',count+' 件家具将退回仓库。食材、盆栽和收藏保留。'+
+        (doors?'相关的 '+doors+' 处门会拆除。':'')+(House.private(i)?'房间锁会解除。':'')+
+        (i>=12?'收回木料 2、石料 1，重建需另付费。':'以后点本层的＋可免费恢复空房，保留扩建尺寸。')+
+        (h.room===i?'你将回到'+this.label(this.base[l])+'。':''),()=>{
+        if(state!==s||!canRemove()||life.draft||Live.active)return fail();
         for(const f of h.items)if(f.room===i)f.room=-1;
-        House.erase(i);this.freeze(l,m);d.rooms[i]=this.room(i);this.focus=this.base[l];
-        if(h.room===i)h.room=this.focus;Town.addMaterials(s,2,1,0);done('房间已拆除');
-      },'拆除');
+        House.erase(i);m[k]=-1;this.freeze(l,m);this.focus=this.base[l];
+        if(i>=12){d.rooms[i]=this.room(i);Town.addMaterials(s,2,1,0)}else r.cell=-2;
+        if(h.room===i)h.room=this.focus;
+        done('房间已移除 · 收回家具 '+count+' 件');
+      },'确认移除');
     }else if(op==='expand'&&Villa.inside(i)){
       const a=x?r.deep:i<10?v.widths[i]:r.wide;if(a>=2)return;
       const b=x?(a?[64,8,6,1]:[28,3,2,0]):(a?[85,12,7,2]:[32,4,2,0]);
@@ -16546,12 +16698,12 @@ Object.assign(Dream,{
    return nav+(craft?box('<b>工作台</b><p>'+Town.names(s.town.mats)+'</p>'+this.toolsShop()):'')+themes+this.bar(...options.map((o,j)=>B(o,'cat '+j,j===a?'selected tab':'')))+
      '<div class="hmGrid">'+pages[a].map(id=>{
        const [kind,name,w,h,p]=furnishing[id],b=this.craftPrice(id),tip=this.actionNames[kind]||'布置';
-       return '<div>'+this.art(id,t)+'<b>'+name+'</b><small>'+w+'×'+h+' · '+tip+(craft?'<br>'+this.price(b):'')+'</small>'+B(craft?'制作':p+' 金 买入',(craft?'make ':'buy ')+id,'primary',craft?!Villa.canPay(s,b)||!this.has('work'):s.gold<p)+'</div>'
+       return '<div>'+this.art(id,t)+'<b>'+name+'</b><small>'+w+'×'+h+' · '+tip+(craft?'<br>'+this.price(b):'')+'</small>'+B(craft?'制作':p+' 金 买入',(craft?'make ':'buy ')+id,'primary',craft?!Villa.canPay(s,b)||!Live.on&&!this.has('work'):s.gold<p)+'</div>'
      }).join('')+'</div>';
  },
  toolsShop(){
    const s=state,k=s.dream.tool,ready=this.has('work');
-   if(!ready)return '请先买一张工作台，摆放并保存。';
+   if(!ready&&!Live.on)return '请先买一张工作台，摆放并保存。';
    return ['刨木刀 · 每天加工木料','矿镐 · 每天加工石料','染钵 · 每天调出花料'].map((n,j)=>this.bar('<small>'+n+'</small>',j<k?this.B('使用','process '+j,'',s.dream.craft===s.day):this.B('12 金打造','tool '+j,'',k!==j||s.gold<12))).join('');
  },
  storeAct(op,x){
@@ -16725,9 +16877,9 @@ Object.assign(Dream,{
    if(i>=10){s.dream.special[i-10]--;return 2}
    const q=s.dream.quality[i]>0;s.estate.meals[i]--;if(q)s.dream.quality[i]--;return q?2:1;
  },
- cookOK(i){
+ cookOK(i,prepare=false){
    const s=state;
-   return !!(this.dish(i)&&(i<10||s.dream.read&(1<<(i-10)))&&this.dish(i)[1].every(id=>heldGoods(s,id)+s.estate.fridge[id])&&this.has(this.methods[i]===2?'oven':'stove'));
+   return !!(this.dish(i)&&(i<10||s.dream.read&(1<<(i-10)))&&this.dish(i)[1].every(id=>heldGoods(s,id)+s.estate.fridge[id])&&(prepare&&Live.on||this.has(this.methods[i]===2?'oven':'stove')));
  },
  kitchenPanel(){
    const B=this.B,s=state,k=this.kitchen;
@@ -16739,8 +16891,8 @@ Object.assign(Dream,{
    const list=[10,11,12,0,1,2,3,4,5,6,7,8,9].filter(i=>!oven||this.methods[i]===2);
    return (this.invited().length&&s.dream.meal!==s.day?this.B('已做好家常菜？去招待来客','visit','full primary'):'')+Kitchen.link()+box('<b>'+(oven?'烤箱 · 出炉时光':'厨房 · 亲手下厨')+'</b><p>炒、煮需要摆好的炉灶，烘焙需要烤箱。佳品会让做客的朋友更开心。</p>'+this.bar(B('炉灶与烤箱','market'),B('招待朋友','visit')))+list.map(i=>{
      const [name,ids]=this.dish(i),m=this.methods[i],ok=i<10||s.dream.read&(1<<(i-10));
-     return row(illustration(this.dishPic(i)),name+' ×'+this.dishCount(i),!ok?'去书架读故事学习':!this.has(m===2?'oven':'stove')?'请先摆放'+(m===2?'烤箱':'灶台'):ids.map(j=>produceList[j][0]+(heldGoods(s,j)+s.estate.fridge[j]?'✓':'缺')).join(' '),
-       this.bar(B(['炒','煮','烤'][m],'prepare '+i,'primary',!this.cookOK(i)),i>=10&&this.dishCount(i)?B('吃','taste '+i):''));
+     return row(illustration(this.dishPic(i)),name+' ×'+this.dishCount(i),!ok?'去书架读故事学习':!this.has(m===2?'oven':'stove')?'开始时可摆放'+(m===2?'烤箱':'灶台'):ids.map(j=>produceList[j][0]+(heldGoods(s,j)+s.estate.fridge[j]?'✓':'缺')).join(' '),
+       this.bar(B(['炒','煮','烤'][m],'prepare '+i,'primary',!this.cookOK(i,true)),i>=10&&this.dishCount(i)?B('吃','taste '+i):''));
    }).join('');
  },
  flameAt(t){return .5+.49*Math.sin(t*2.9-.7)},
@@ -16748,7 +16900,7 @@ Object.assign(Dream,{
    const s=state,d=s.dream,h=s.estate,B=this.B;
    if(op==='taste'&&Live.on&&intRange(x,10,12))return Dine.extra(x);
    if(op==='taste'&&intRange(x,10,12)&&this.consume(x)){s.hp=maxLife(s);s.bloom.mana=maxMana(s);Moments.play(Moments.course(this.dish(x)[0]),this.dishPic(x),'享用了'+this.dish(x)[0],'生命和魔法已回满');return this.changed('私房菜补满生命和魔法')}
-   if(op==='prepare'&&intRange(x,0,12)&&this.cookOK(x)){
+   if(op==='prepare'&&intRange(x,0,12)&&this.cookOK(x,true)){
      if(Live.on)return CookLive.family(x,'dream');
      this.kitchen={id:x,step:0,method:this.methods[x],good:0,flip:0};this.sceneTime=0;return paintPanel(true)
    }
@@ -16830,7 +16982,7 @@ Object.assign(Dream,{
    const s=state,d=s.dream,B=this.B,ids=this.invited(),birthday=Year.born(s),special=Year.dateIn(s)===s.year.own||ids.includes(birthday),tab=this.has('table'),ready=d.meal!==s.day;
    const names=ids.map(j=>Town.people[j].name).join('、');
    const msg=this.feedback||'来客会在房间里读书、休息。点他们就能聊聊近况。';
-   const table=Array.from({length:13},(_,i)=>this.dishCount(i)?row(illustration(this.dishPic(i)),this.dish(i)[0]+' ×'+this.dishCount(i),(i<10&&d.quality[i]?'佳品 · ':'')+(ids.filter(n=>this.fav(n)===i).map(n=>Town.people[n].name).join('、')||'大家')+'喜欢',B('上桌','serve '+i,'primary',!tab||!ids.length||!ready)):'').join('');
+   const table=Array.from({length:13},(_,i)=>this.dishCount(i)?row(illustration(this.dishPic(i)),this.dish(i)[0]+' ×'+this.dishCount(i),(i<10&&d.quality[i]?'佳品 · ':'')+(ids.filter(n=>this.fav(n)===i).map(n=>Town.people[n].name).join('、')||'大家')+'喜欢',B('上桌','serve '+i,'primary',!tab&&!Live.on||!ids.length||!ready)):'').join('');
    const friends=Town.people.filter(f=>s.town.contacts[f.id].love>=50);
    const welcome=box('<b>'+(names||'花开小镇的好朋友')+'</b><p>'+msg+'</p>'+
      this.bar(B('去客厅','go 0'),B('串门 '+(d.auto?'开':'关'),'auto'),B('送客','bye','',!ids.length))+
@@ -16838,7 +16990,7 @@ Object.assign(Dream,{
      box('<b>邀请到家 · '+ids.length+'/4</b><p>五心可以来访，八心赠送展柜。留宿需要客房和床。</p>'+
        (friends.length?friends.map(({id,name})=>row(illustration(Town.personSprite(id)),name+' · '+Town.hearts(s.town.contacts[id])+' 心','喜欢'+this.dish(this.fav(id))[0]+(birthday===id?' · 今天生日':''),this.bar(B(ids.includes(id)?'聊天':'邀请',ids.includes(id)?'talk '+id:'invite '+id,'primary',!ids.includes(id)&&ids.length>=4),ids.includes(id)?B(d.sleep===id?'已留宿':'留宿','stay '+id,'',d.sleep>=0):''))).join(''):'还没有五心朋友，先到花开小镇和居民聊天、送礼吧。'));
    const meal=
-     box('<b>今晚的餐桌</b><p>'+(tab?ready?'每天共享一份料理，越合口味好感越高。':'今天已经一起吃过了。':'先在家里摆放餐桌。')+'</p>'+table+this.bar(B('亲手下厨','stove'),B('听听评价','review','',!ids.length)));
+     box('<b>今晚的餐桌</b><p>'+(tab?ready?'每天共享一份料理，越合口味好感越高。':'今天已经一起吃过了。':'选好菜后可以摆放餐桌。')+'</p>'+table+this.bar(B('亲手下厨','stove'),B('听听评价','review','',!ids.length)));
    const parties=
      box('<b>家中小聚</b><p>准备一份草莓蛋糕，在你或来客的生日举办派对。普通聚会需要两位来客。</p>'+
        this.bar(B('好友聚会','party','',ids.length<2||d.party===s.day),B('生日派对','birthday','primary',!ids.length||!special||d.birthday===s.day)));
@@ -18496,7 +18648,7 @@ Journey.add('kitchen','1.13',Kitchen);
 Object.assign(Kitchen,{
   level(s){return Math.min(50,1+Math.floor(Math.sqrt(s.kitchen.xp/4)))},
   rank(s){return this.ranks[[5,12,22,35,49,50].findIndex(n=>n>=this.level(s))]},
-  owned(s,i){return !!(s.kitchen.gear[i]||i===6&&Dream.has('oven',s))},
+  owned(s,i){return !!(s.kitchen.gear[i]||i===6&&s.estate.items.some(f=>furnishing[f.id][0]==='oven'))},
   mats(i){const lv=this.levels[i];return [lv+1,lv,lv>=4?1:0]},
   equip(s,i,buy){
     if(!intRange(i,0,14)||this.owned(s,i)||this.level(s)<this.levels[i])return false;
@@ -19137,10 +19289,11 @@ Object.assign(Kitchen,{
   gearPanel(s){
     const B=this.B;
     return this.title(s)+(Ease.on?'':this.bar(B('‹ 回到菜谱','backDish'),B('冰箱','ice'),B('食材铺','shop')))+
-    box('<b>厨具铺 · '+this.tools.filter((_,i)=>this.owned(s,i)).length+'/15</b><p>升级厨师获得图纸。购买或用家园材料制作后，直接装进厨房。家里摆好的烤箱可以共用。</p><small>调料架让火候评分 +4。备菜先用厨房备料，再用随身食材，最后取冰箱。</small>')+
+    box('<b>厨具铺 · '+this.tools.filter((_,i)=>this.owned(s,i)).length+'/15</b><p>升级厨师获得图纸。烤箱可与家园共用，买过的可免费摆放。灶台、冰箱和餐桌以房间里摆放的家具为准。</p><small>调料架让火候评分 +4。备菜先用厨房备料，再用随身食材，最后取冰箱。</small>')+
      this.tools.map((name,i)=>{
+       const needsSite=({0:'sink',1:'sink',6:'oven',11:'fridge',14:'table'})[i];
        const own=this.owned(s,i),can=this.level(s)>=this.levels[i],mat=this.mats(i);
-       return box('<div class="caption"><b>'+name+'</b><small>'+(own?'使用中':can?'图纸已解锁':'厨师 Lv.'+this.levels[i])+'</small></div><small>'+this.uses[i]+'</small>'+
+       return box('<div class="caption"><b>'+name+'</b><small>'+(own?(needsSite&&!Dream.has(needsSite)?'待摆放':'使用中'):can?'图纸已解锁':'厨师 Lv.'+this.levels[i])+'</small></div><small>'+this.uses[i]+'</small>'+
        (own?(i===11?B('存取食材','ice','full'):i===14?(Ease.on?Supper.B('布置饭桌','open','full'):B('布置饭桌','tab 4','full')):''):'<p>'+Town.names(mat)+'</p>'+this.bar(B(this.costs[i]+'金购买','purchase '+i,'',!can||s.gold<this.costs[i]),B('制作','build '+i,'primary',!can||!Town.materials(s,mat)))))
      }).join('')
   },
@@ -20320,7 +20473,7 @@ const Ease={
    $('#viewport').classList.add('calm');this.install()
  },
  help(){
-   return box('<h2>花语森林 · 小屋漫步 V1.22</h2><p>点「想干什么」选一件事。顶部绿色是当前位置，点前面的名字返回，点「…」找更早的层级。左上角的目标可以接着做。选「自由闲逛」就能安心散步。</p><p>回到家，长按左下方向键或按 WASD、方向键走路。靠近家具后点右侧动作，或用 Q 切换、E 互动。双指缩放看细节，点「跟随」回到身边。</p>')+
+   return box('<h2>花语森林 · 花间日常 V1.23</h2><p>点「想干什么」选一件事。顶部绿色是当前位置，点前面的名字返回，点「…」找更早的层级。左上角的目标可以接着做。选「自由闲逛」就能安心散步。</p><p>回到家，长按左下方向键或按 WASD、方向键走路。靠近家具后点右侧动作，或用 Q 切换、E 互动。双指缩放看细节，点「跟随」回到身边。</p>')+
      row(illustration(Kitchen.pic(0)),'做美食','从「自己做饭 → 现在能做」试试番茄炒蛋。缺食材就点「寻找」，拿到以后点绿色提示回厨房。成品可以吃、送人、冷藏或出售。')+
      row(ic('heart'),'一起吃饭','先邀请，再做菜，出锅后端上餐桌。确认开席才会吃掉桌上的菜。中途退出可从「做美食 → 继续聚餐」回来。')+
      row(ic('tree'),'去冒险与寻宝','摇杆或点地面移动。选「去冒险」进入战斗。其他活动和自由闲逛都能安心探索。点小地图旅行，点左侧减号可折叠。')+
@@ -24279,6 +24432,7 @@ const Live={
     if(Leisure.challenge()&&!data.paid){
       Leisure.rest(()=>this.begin(data));return true
     }
+    if(data.scene==='house'&&data.kinds?.length&&HomeSetup.prepare(data))return true;
     const a=this.active={id:++this.serial,age:0,t:0,progress:0,zoom:1,phase:'moving',
       facing:1,walk:[],bubbles:[],bits:[],paid:false,canStop:true,...data};
     a.trail=Ease.trail.map(o=>({...o}));a.from=this.scene;
@@ -24314,7 +24468,7 @@ const Live={
       if(dest==='house'&&Ease.on){
         if(!House.active)enterEstate('house');
         a.scene='house';$('#life').inert=true;
-        if(a.type==='cook'&&state.floorplan.kitchen&&a.p.mode!==2)return House.kitchen(a);
+        if(HomeSetup.immersive(a))return House.kitchen(a);
         return House.start(a)
       }
       if(dest==='house')a.site=this.chooseSite(a);
@@ -24346,8 +24500,6 @@ const Live={
     const rank=f=>types.indexOf(furnishing[f.id][0])*10+(f.room===room?0:f.room===2?1:f.room===0?2:3);
     return candidates.sort((x,y)=>rank(x)-rank(y))[0]
   },
-  // Search reachable cells, not fixed screen coordinates. A starter cottage
-  // without a kitchen uses a removable stove in a clear patch of the room.
   station(a){
     const h=state.estate,w=Villa.width(),rows=Dream.depth(),grid=roomGrid(h.items,h.room,w,rows);
     const entry=Villa.entry(grid),v=life.hero;
@@ -24359,14 +24511,7 @@ const Live={
       const [cw,ch]=itemSize(f);x=f.x*18+9*cw;y=(f.y+ch)*18;W=cw*18;H=ch*18;
     }
     const candidates=all.map(n=>({n,...centerOf(n)}));
-    if(!f&&a.kinds?.length){
-      const room=candidates.filter(q=>q.x>30&&q.x<w*18-30&&q.y>=36&&q.y<rows*18-12);
-      const clear=q=>[-w-1,-w,-w+1,-1,1].reduce((s,d)=>s+(grid[q.n+d]===0?0:200),0);
-      const score=q=>clear(q)+Math.abs(q.x-x)+Math.abs(q.y-y);
-      const empty=room.sort((a,b)=>score(a)-score(b))[0];
-      if(empty){x=empty.x;y=empty.y+6}
-    }
-    a.station={x,y,w:W,h:H,item:f,kind:f?furnishing[f.id][0]:'kit'};
+    a.station={x,y,w:W,h:H,item:f,kind:f?furnishing[f.id][0]:'free'};
     if(!a.kinds?.length&&a.item===undefined){
       a.station.x=v.x+18;a.station.y=v.y+6;a.at={x:v.x,y:v.y};return
     }
@@ -24687,9 +24832,12 @@ const Perform={
       case 'season':case 'pour':x=11+s;y=-22+2*c;lean=v*2;angle=v;break;
       case 'fan':case 'wave':case 'play':
         x=9+4*s;y=code==='play'?-14+2*c:-19+2*c;lean=s;dip=v;farX=10;farY=-13-c*2;angle=s;break;
-      case 'offer':case 'carry':x=8+6*v;y=-12-4*v;lean=v*2;farX=x+3;farY=y;break;
-      case 'wash':case 'pat':case 'plant':case 'gather':case 'touch':
-        lean=1+3*v;dip=2+4*v;x=9+3*s;y=code==='pat'?-17+2*c:-11+2*v;farX=11;farY=-11+c;break;
+      case 'carry':x=10+s;y=-14+c;lean=1;farX=x+4;farY=y-1;break;
+      case 'offer':x=8+8*hit;y=-14-3*v+hit*2;lean=3*hit;dip=hit*2;farX=x+2;farY=y-1;break;
+      case 'wash':x=11+4*s;y=-13+2*c;lean=2+v;dip=2+v;farX=13-3*s;farY=-13-2*c;break;
+      case 'pat':lean=2+2*v;dip=2+2*v;x=11+4*s;y=-17+3*v;farX=7;farY=-11;break;
+      case 'plant':case 'gather':case 'touch':
+        lean=1+3*v;dip=2+4*v;x=9+3*s;y=-11+2*v;farX=11;farY=-11+c;break;
       case 'water':lean=1+v;dip=v;x=10;y=-12-2*v;angle=v;break;
       case 'cast':x=5+9*hit;y=-24+11*hit;lean=6*hit-3;dip=hit*2;angle=-2+1.86*hit;break;
       case 'tug':case 'reel':lean=-2-2*v;x=10-4*v;y=-14-6*v;farY=y+3;angle=-.55-v;break;
@@ -24821,13 +24969,17 @@ Object.assign(Live,{
 <script>
 // live-cookware.js
 'use strict';
-// No kitchen cutaway. A work surface is tied to the actual furnishing, or
-// unfolds on a reachable tile if this is the starter room.
+// All food and tool positions are local to the installed appliance.
 const Cookware={
   arrange(a){
-    const v=a.at,x=a.station.x,y=a.station.y;
-    a.work={x:round(v.x+clamp(Math.abs(x-v.x),22,26)*a.facing),y:round(v.y-5)};
-    a.center={x:(v.x+a.work.x)/2,y:v.y};
+    const v=a.at,z=a.station;
+    const x=z.x,y=z.y-(z.kind==='oven'?13:z.item?.id===80?34:21);
+    a.work={x,y};
+    const reach=Math.min(z.w/2+6,23);
+    a.shiftX=x-reach*a.facing-v.x;
+    a.shiftY=y+15-v.y-6;
+    a.dirFixed=a.facing===1?'right':'left';a.depth=z.y+2;
+    a.center={x:x-a.facing*8,y:y+15};
     if(a.goal?.pair){
       a.helper=a.partner||{id:a.goal.who,x:a.work.x+22*a.facing,y:a.work.y+6,dir:a.facing===1?'left':'right',moving:false};
       a.center.x=(v.x+a.helper.x+a.work.x)/3;a.center.y=(v.y+a.helper.y)*.5;
@@ -24839,32 +24991,11 @@ const Cookware={
     if(!a.work)return;
     if(a.d.method==='烤')House.ovenArt(g,a,add);
     const {x,y}=a.work;
-    add(y+10,()=>{
+    add(a.station.y+3,()=>{
       g.translate(round(x),round(y));
       if(a.facing<0)g.scale(-1,1);
       Cookware.draw(g,a)
     })
-  },
-  counter(g,oven,warm){
-    const {e,r,l}=Perform.brush(g);
-    const edge='#663549',oak='#9b4d37',beech='#de8e47',light='#ffe09a',rose='#c1484d';
-    shade(g,0,12,17,3);
-    for(let s of [-1,1]){
-      r(s*12-2,2,5,11,edge);r(s*12-1,4,3,7,oak);r(s*12-1,6,1,4,beech)
-    }
-    r(-15,0,31,11,edge);r(-14,2,29,7,beech);
-    r(-16,-3,33,8,edge);r(-15,-3,31,6,oak);
-    r(-14,-5,29,6,edge);r(-13,-4,27,5,light);
-    for(let i=-14;i<14;i+=4)r(i,2,3,1,'#ffbf70');
-    if(oven){
-      r(-11,-1,23,11,edge);r(-10,0,21,9,rose);r(-8,1,17,7,ink);r(-7,2,15,5,warm?'#ff903f':'#8b5961');
-      r(-8,1,17,1,light);r(10,4,3,3,gold)
-    }else{
-      for(const x of [-8,8]){
-        r(x-6,4,13,5,edge);r(x-5,5,11,3,oak);r(x-4,5,9,1,beech);r(x-1,6,3,1,gold)
-      }
-      e(0,6,3,3,edge);e(0,6,2,2,rose);r(-1,5,2,1,milk)
-    }
   },
   draw(g,a){
     const {e,l,r,star}=Perform.brush(g),t=a.motion||0,d=a.d,m=d.method,op=a.op||'',b=a.beat;
@@ -24872,17 +25003,6 @@ const Cookware={
     const ink='#5f3041',steel='#4e5065',bright='#b4dfdb',oil='#ffc343',foam='#fff2cf',tea='#863940',berry='#e44952',glaze='#fff0ab';
     const oven=m==='烤',cook=/烘烤|看色|出炉/.test(op),cold=m==='冰',teaBar=['咖','酿','冰','调'].includes(m);
     const food=(i,x,y,w=11,h=w)=>spriteOf(g,a.ingredients?a.ingredients[i%a.ingredients.length]:Kitchen.ingredient(d.ids[i%d.ids.length]),x,y,w,h);
-    if(a.station.item){
-      // Cover only the hob and its original static saucepan while in use.
-      const z=a.station;
-      g.save();g.translate((z.x-a.work.x)*a.facing,z.y-a.work.y);
-      const w=Math.min(35,z.w);
-      r(-w/2,-26,w,14,ink);r(-w/2+1,-25,w-2,12,'#bf5847');
-      r(-w/2+2,-23,w-4,7,'#f8ae67');r(-w/2+3,-22,w-6,2,'#ffdc9c');
-      for(let q=-1;q<2;q++){e(q*9,-11,3,3,ink);e(q*9,-11,2,2,bright)}
-      g.restore()
-    }
-    this.counter(g,oven,cook&&!done);
     if(done){
       if(a.result.grade>=0){e(1,-4,12,4,ink);e(1,-5,11,3,foam);Perform.spark(g,0,-13,t,gold)}
       else{e(0,-6,10,5,ink);e(-1,-8,6,3,'#825752');Perform.steam(g,0,-9,t)}
@@ -25040,7 +25160,7 @@ const CookLive={
     this.expanded=null;
     return Live.begin({
       type:'cook',scene:'house',title:d.name,image,p,d,goal,viaDoor:true,scale:2.22,span:93,height:68,
-      kinds:oven?['oven','stove']:['调','冰','咖','酿'].includes(d.method)?['sink','stove']:['stove'],
+      kinds:HomeSetup.appliance(d.method),
       place:oven?'烤箱':'料理台',guestsOnly:!!goal.pair,
       prepare(a){Cookware.arrange(a)},
       ready(a){
@@ -25271,7 +25391,10 @@ const FoodStall={
         if(!a.visit)return;
         const v=a.visit,z=a.station;
         add(z.y+3,()=>{
-          g.translate(round(z.x),round(z.y)-9);Cookware.counter(g,false,false);
+          g.translate(round(z.x),round(z.y)-9);// The outdoor stall has its own trestle, unrelated to home furnishings.
+          g.fillStyle=ink;g.fillRect(-17,-4,35,17);g.fillStyle='#b1623b';g.fillRect(-16,0,33,12);
+          g.fillStyle='#ffe098';g.fillRect(-16,-3,33,5);
+          for(let i=-13;i<16;i+=6){g.fillStyle='#e99c57';g.fillRect(i,3,4,8)}
           const {r,l}=Perform.brush(g);
           for(const x of [-15,15]){r(x-1,-38,3,37,ink);r(x,-37,1,36,gold)}
           r(-19,-42,39,9,ink);for(let i=0;i<7;i++){const x=-17+i*5;r(x,-41,5,10,i%2?'#f49272':'#ffe491');r(x+1,-31,3,1,ink)}
@@ -25331,39 +25454,34 @@ const Dine={
       const x=q.x,y=q.y;
       g.translate(round(x),round(y));
       const {e,r,l,star}=Perform.brush(g);
-      // Fold out feet only on a portable table.
-      {
-        shade(g,0,12,27,4);
-        for(const dx of [-21,18]){r(dx,5,5,10,ink);r(dx+1,6,3,8,'#9b503d')}
+      // The resident table, including its orientation and wood finish, is
+      // painted by House.piece. Only the runner and place settings go here.
+      const w=a.station.w,h=a.station.h,cloth=a.tableCloth||'#e6706b';
+      const W=Math.min(22,w-6),H=Math.min(22,h-4);
+      r(-W/2,-H/2,W,H,cloth);
+      for(const side of [-1,1])r(side*(W/2-2),-H/2,1,H,milk);
+      for(let i=-8;i<=8;i+=4)r(i,H/2-2,2,2,milk);
+      if(w>40){
+        e(-19,-7,3,2,ink);r(-21,-10,5,4,'#75b995');
+        for(let i=-1;i<2;i++){l(-19,-10,-19+i*3,-15,'#598341');e(-19+i*3,-15+(i===0?-2:0),2,2,i?'#ff888e':gold)}
       }
-      const cloth=a.tableCloth||'#e6706b';
-      r(-26,-10,53,20,ink);r(-25,-9,51,18,'#b96543');r(-24,-10,49,17,'#ffcf88');
-      r(-24,-10,49,1,milk);r(-11,-10,23,19,cloth);r(-10,-10,1,18,milk);r(9,-10,1,18,milk);
-      for(let i=-8;i<=8;i+=4){r(i,7,2,2,milk);r(i,9,2,1,cloth)}
-      e(-19,-7,3,2,ink);r(-21,-10,5,4,'#75b995');
-      for(let i=-1;i<2;i++){l(-19,-10,-19+i*3,-15,'#598341');e(-19+i*3,-15+(i===0?-2:0),2,2,i?'#ff888e':gold)}
       const n=a.plates?.length||0;
       for(let i=0;i<n;i++){
-        const cols=Math.min(3,n),xi=(i%cols-(cols-1)/2)*14,yi=n<=3?2:-4+Math.floor(i/3)*8;
+        const cols=Math.min(w>40?3:2,n),xi=(i%cols-(cols-1)/2)*14,yi=1+(Math.floor(i/cols)-(Math.ceil(n/cols)-1)/2)*10;
         if(a.removed&&i>=n-a.removed)continue;
         e(xi,yi,7,3,ink);e(xi,yi-1,7,2,milk);e(xi,yi-1,5,1,'#efcba0');
         if(a.consumed)continue;
-        const f=a.portion??1,w=(n===1?17:13)*f;
-        if(w>2)spriteOf(g,a.plates[i],xi,yi+1,w,w*.89);
+        const f=a.portion??1,size=(n===1?17:13)*f;
+        if(size>2)spriteOf(g,a.plates[i],xi,yi+1,size,size*.89);
         if(i===0&&f>.5&&a.steam!==false)Perform.steam(g,xi,yi-7,t,.63)
       }
       for(let i=0;i<Math.min(4,a.seats.length+1);i++){
-        const dx=i?i*11-17:-20,dy=i?-10:3;
+        const dx=i?i*9-15:6-w/2,dy=i?4-h/2:3;
         r(dx-2,dy-4,5,5,ink);r(dx-1,dy-3,3,3,milk);r(dx-1,dy-4,3,1,a.poured?'#e99939':'#b3917a')
       }
       if(a.poured&&a.pose==='pour')l(-19,-14,-19,0,gold);
       if(a.flash)for(let i=0;i<5;i++)star(-26+i*13,-27+3*Math.sin(i+t*4),milk,2)
     })
-  },
-  chair(g,x,y){
-    const {r}=Perform.brush(g);
-    for(const i of [-7,5]){r(x+i,y-4,3,7,ink);r(x+i+1,y-2,1,4,'#ac613b')}
-    r(x-8,y-8,17,7,ink);r(x-7,y-7,15,4,'#e97972');r(x-6,y-7,13,1,'#ffd989')
   },
   // Only a portion already in stock may be eaten. Walking away before sitting
   // does not spend it. The animation after that point is freely skippable.
@@ -25459,7 +25577,7 @@ const Dine={
       Live.delay(a,2.85,end)
     };
     return Live.begin({
-      type:'eat',scene:outside?Live.scene:'house',kinds:['table','coffee'],image:food,title:m.name||'品尝美味',
+      type:'eat',scene:outside?Live.scene:'house',kinds:['table'],image:food,title:m.name||'品尝美味',
       paid:m.ix===undefined&&!m.commit,carry:!outside,entering:!!m.guests?.length,sub:m.sub||'',titleDone:m.title,people:m.guests||[],ownTable:true,guestsOnly:!!m.guests?.length,
       scale:2.22,span:105,height:72,place:'餐桌',viaDoor:true,steam:m.kind==='eat',prepare:outside?null:Dine.prepare,
       ready(a){
@@ -26269,7 +26387,7 @@ const CompanyLive={
         const v=a.friend;if(!v)return;
         add(v.y+5,()=>{
           shade(g,v.x,v.y,10,3);
-          spriteOf(g,Town.personSprite(v.id,v.moving?Math.floor(a.age*8)%4:0,a.shared?1:0,false,a.facing===1?-1:1),v.x,v.y+3,41,44);
+          spriteOf(g,Town.personSprite(v.id,v.moving?Math.floor(a.age*8)%4:0,a.shared?1:0,false,a.facing===1?-1:1,v.moving?'walk':a.shared?'wave':'talk',Math.floor(a.age*5)%4),v.x,v.y+3,41,44);
           if(a.shared&&m.image)spriteOf(g,m.image,v.x-9*a.facing,v.y-10,15,15)
         })
       },
@@ -26343,8 +26461,6 @@ const CompanyLive={
 // live-home.js
 'use strict';
 const HomeLive={
-  // Sleeping is charged only once the player has reached a bed, including
-  // a portable bedroll if the furnished bed is currently in storage.
   sleep(item,paid=false,calendar=false){
     const s=state;
     return Live.work({
@@ -26365,9 +26481,6 @@ const HomeLive={
       paint(g,a,add){
         const z=a.station;if(!z||a.phase==='moving')return;
         const {x,y}=z;
-        if(!z.item)add(y,()=>{
-          const {r}=Perform.brush(g);r(x-16,y-45,33,44,ink);r(x-15,y-44,31,42,'#e98583');r(x-12,y-42,25,11,milk)
-        });
         if(a.phase!=='working')return;
         add(y+4,()=>{
           const {r,e,star}=Perform.brush(g);
@@ -26471,7 +26584,7 @@ const HomeLive={
   },
   craft(op,x){
     const item=op==='make'?furniturePiece(x,Dream.theme):null;
-    return Live.work({scene:'house',type:'craft',item:state.estate.items.indexOf(House.workpiece),kinds:['work'],tool:'hammer',title:op==='process'?'加工材料':op==='tool'?'升级工具':'制作家具',
+    return Live.work({scene:'house',type:'craft',kinds:['work'],tool:'hammer',title:op==='process'?'加工材料':op==='tool'?'升级工具':'制作家具',
       place:'工作台',image:item?furnishingArt(item,0):icon('gear'),interactive:true,verb:'敲打',strokes:2,length:.62,scale:2,
       setup(a){a.target={x:a.station.x,y:a.station.y-13}},
       paint(g,a,add){House.workbench(g,a,add)},
@@ -26494,7 +26607,7 @@ Object.assign(CookLive,{
   family(i,source='simple'){
     const s=state,h=s.estate,d=s.dream,y=s.year,year=source==='year',guided=source==='dream';
     const recipe=year?[Year.items[i],[i-112]]:Dream.dish(i);
-    if(!recipe||year&&(!intRange(i,112,143)||!y.stock[i-112])||guided&&!Dream.cookOK(i))return false;
+    if(!recipe||year&&(!intRange(i,112,143)||!y.stock[i-112])||guided&&!Dream.cookOK(i,true))return false;
     const [name,ids]=recipe;
     const method=year?(/茶|汁|露|奶/.test(name)?'调':/冰|冻/.test(name)?'冰':/羹|汤|煲|饭|泥/.test(name)?'煮':/酿/.test(name)?'酿':'烤'):['炒','煮','烤'][Dream.methods[i]];
     const steps=({炒:['切丁','翻炒','颠锅'],煮:['加水','搅拌','盛汤'],烤:['揉面','烘烤','出炉'],调:['清洗','搅打','装杯'],冰:['加冰','降温','装杯'],酿:['拌料','发酵','装杯']})[method];
@@ -26502,7 +26615,7 @@ Object.assign(CookLive,{
     const result=year?'四季料理':guided?'私房厨房':'家常料理';
     const finish=a=>Live.finish(a,a.d.name+'做好啦',a.report);
     return Live.begin({
-      type:'cook',scene:'house',title:name,image,viaDoor:true,kinds:method==='烤'?['oven','stove']:['stove'],place:method==='烤'?'烤箱':'灶台',
+      type:'cook',scene:'house',title:name,image,viaDoor:true,kinds:HomeSetup.appliance(method),place:method==='烤'?'烤箱':['炒','煮'].includes(method)?'灶台':'料理台',
       d:{name,method,ids},p,goal:{name:result},ingredients:ids.map(id=>year?Year.art(id):goodsArt(id)),scale:2.21,span:100,
       prepare:Cookware.arrange,paint:Cookware.scene,
       ready(a){a.phase='cook';CookLive.step(a)},
@@ -26523,7 +26636,7 @@ Object.assign(CookLive,{
         });
         if(!ok)return Live.finish(a,'没有开火','食材或厨具不足');
         a.held=image;a.heldSize=16;a.pose='carry';a.phase='served';a.beat=false;a.frame=undefined;a.result={grade:1};
-        const share=!year&&Dream.invited().length&&d.meal!==s.day&&Dream.has('table');
+        const share=!year&&Dream.invited().length&&d.meal!==s.day;
         a.report=year?'已收入四季料理 · 可恢复生命和魔力':(i>=10?'私房':guided&&p.good>=2?'佳品':'家常')+'料理 · 经验 +4';
         audioBox.sound('reward');Live.pop(a,'+1',image,a.work);
         Live.panel(name+'做好了',a.report,(share?Live.B('招待家中来客','share',true):Live.B('趁热吃','eat',true))+Live.B('放入冰箱','chill')+Live.B('先收好','keep'),'','收好')
@@ -26656,7 +26769,6 @@ const House={
       floor.porch=porch.id;porch.entrance=this.cell(porch,Villa.entry(porch.grid));
     }
     this.list.forEach((f,i)=>{if(f.room>=0)this.rooms[f.room].items.push({f,i})});
-    this.addIcebox();
     const r=this.here;
     life.palGrid=r.grid;
     const p=life.hero;p.room=r.id;
@@ -26731,24 +26843,6 @@ const House={
       manual:!!open,until:0,lift:!this.shuttable(style)||mode===1||open?1:0,floor};
     floor.edges.push(edge);this.edges.push(edge);
     a.doors.push({dir:da,to:b.id,edge,out:p.p,in:q.p});b.doors.push({dir:db,to:a.id,edge,out:q.p,in:p.p});
-  },
-  addIcebox(){
-    this.box=null;
-    if(this.list.some(f=>f.room>=0&&furnishing[f.id][0]==='fridge'))return;
-    const r=this.rooms[0],w=r.w;
-    // This travel box is not inventory. Its one square is reserved only when
-    // that does not isolate another part of the room. Moving furniture wins.
-    const possible=r.free.filter(n=>n<(r.h-1)*w&&n!==r.stair.n&&!r.doors.some(d=>d.out.n===n));
-    const score=n=>Math.abs(n%w-(w-1))*4+Math.abs(Math.floor(n/w)-3)*5+(r.grid[n+w]?8:0);
-    for(const n of possible.sort((a,b)=>score(a)-score(b))){
-      const copy=r.grid.slice();copy.cols=w;copy[n]=1;
-      const rest=roomPath(copy,Villa.entry(copy));
-      if(rest.length!==r.free.length-1||!rest.includes(n+w)&&!rest.includes(n-1)&&!rest.includes(n+1))continue;
-      const f={...furniturePiece(10,3,0,n%w,Math.floor(n/w)),portable:true};
-      const adj=this.spots(r,f);
-      if(!adj.length||r.items.some(({f})=>{const opts=this.spots(r,f);return opts.length===1&&opts[0].n===n}))continue;
-      r.grid=copy;r.free=rest;this.box=f;break
-    }
   }
 };
 Journey.add('floorplan','1.21',House);
@@ -26760,7 +26854,7 @@ Journey.add('floorplan','1.21',House);
 Object.assign(House,{
   // Every interaction point is an actual neighbour of the furniture
   // footprint. Prefer the front after rotation, then the two sides.
-  size(f){return f.portable?[1,1]:itemSize(f)},
+  size(f){return itemSize(f)},
   station(f){
     const [w,h]=this.size(f);
     return {x:f.x*18+w*9,y:(f.y+h)*18,w:w*18,h:h*18,room:f.room,item:f,kind:furnishing[f.id][0]}
@@ -26776,7 +26870,7 @@ Object.assign(House,{
       const offset=side%2?Math.abs(cy+.5-(Y+y)/2):Math.abs(cx+.5-(X+x)/2);
       const hand=['fridge','stove','sink','work','oven','shelf','coffee','piano','collect','record','fish'].includes(furnishing[f.id][0]);
       const middle=hand&&!side&&w>1?Math.abs(offset-.5):offset;
-      list.push({...p,side,dir:face[side],score:(f.portable?[20,0,120,0]:[0,50,138,50])[penalty]+middle*10+distance(p,v)*.03})
+      list.push({...p,side,dir:face[side],score:[0,50,138,50][penalty]+middle*10+distance(p,v)*.03})
     }
     return list.sort((a,b)=>a.score-b.score)
   },
@@ -26839,27 +26933,10 @@ Object.assign(House,{
     if(!within(dest.n??this.nearest(r,dest.x,dest.y)))return null;
     return path
   },
-  // Use a kit where no full-sized appliance is owned, never in place of a
-  // blocked appliance. A table needs some clear space around the centre.
-  kit(a,r){
-    const dining=a.ownTable,bed=a.type==='sleep',v=life.hero;
-    const cell=this.nearest(r,r.W/2,r.H*.54,q=>q.x>=36&&q.x<=r.W-36&&q.y>23&&q.y<r.H-21);
-    const kind=a.kinds?.[0]||'kit',near=[];
-    for(const n of r.free){
-      const p=this.cell(r,n),x=n%r.w,y=Math.floor(n/r.w);
-      let score=distance(p,centerOf(cell<0?Villa.entry(r.grid):cell,r.w))*.8;
-      for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){
-        if(x+dx<0||x+dx>=r.w||r.grid[n+dx+dy*r.w]!==0)score+=dining?80:28
-      }
-      for(const d of [-1,1]){
-        if(x+d<0||x+d>=r.w||r.grid[n+d])continue;
-        const at=this.cell(r,n+d);at.dir=d<0?'right':'left';
-        const stationary=kind==='fridge'||kind==='stove'||kind==='sink'||kind==='oven';
-        near.push({score:score+(stationary&&d>0?1:0)+(r.id===v.room?distance(at,v)*.02:0),at,
-          station:{x:p.x,y:p.y+6,w:dining?54:36,h:bed?45:dining?30:19,room:r.id,kind:'kit',tool:kind}})
-      }
-    }
-    return near.sort((a,b)=>a.score-b.score)[0]
+  tableForDishes(){
+    const items=state.estate.items;
+    const table=f=>f.room>=0&&furnishing[f.id][0]==='table';
+    return items.includes(this.servedAt)&&table(this.servedAt)?this.servedAt:items.find(table)
   },
   choose(a){
     this.ensure(true);
@@ -26868,38 +26945,31 @@ Object.assign(House,{
     const pair=a.paired||a.goal?.pair;
     if(a.type==='talk')return this.meet(a);
     if(!keys.length)return {at:{...life.hero},station:{room:h.room,x:life.hero.x+18,y:life.hero.y+6}};
-    const direct=h.items[a.item]||(a.ownTable&&h.items.includes(this.lastTable)?this.lastTable:undefined);
-    const ok=f=>!!f&&f.room>=0&&keys.includes(furnishing[f.id][0]);
-    const rank=f=>keys.indexOf(furnishing[f.id][0])*100+(a.ownTable&&Dream.role(f.room)===12?-40:0)+
-      (f.room===h.room?0:f.room===2?3:f.room===0?6:9);
-    const choices=h.items.filter(ok).sort((a,b)=>rank(a)-rank(b));
-    if(ok(direct)){
-      if(pair||a.ownTable)choices.splice(choices.indexOf(direct),1);
-      else choices.length=0;
-      choices.unshift(direct)
-    }
-    if(!choices.length&&keys.includes('fridge')&&this.box)choices.push(this.box);
+    const direct=h.items[a.item];
     const party=pair||a.receiving||a.people?.length||a.type==='serve'||a.goal?.to==='table'&&a.ownTable;
-    const canJoin=id=>this.pathRooms(this.levels[1].porch,id,'guest')!==null;
+    const picks=[],access=new Map();
     let locked=false;
-    for(const f of choices){
-      if(party&&!canJoin(f.room)){locked=true;continue}
-      const opts=this.spots(this.rooms[f.room],f);
-      const at=a.sideChoice&&opts[1]?.side===opts[0]?.side?opts[1]:opts[0];
-      if(at){
-        const pick={at,station:this.station(f),site:f};
-        return a.ownTable?this.tableSide(pick):pick
+    for(const f of h.items){
+      if(f.room<0||!keys.includes(furnishing[f.id][0]))continue;
+      if(party){
+        if(!access.has(f.room))access.set(f.room,!!this.pathRooms(this.levels[1].porch,f.room,'guest'));
+        if(!access.get(f.room)){locked=true;continue}
       }
+      const opts=this.spots(this.rooms[f.room],f);
+      if(!opts.length)continue;
+      const at=a.sideChoice&&opts[1]?.side===opts[0].side?opts[1]:opts[0];
+      const entry={at,station:this.station(f),site:f};
+      const target=a.ownTable?this.tableSide(entry):entry;
+      const path=this.path(life.hero,target.at);
+      if(!path)continue;
+      const closed=path.some(p=>p.latch?.mode===2&&!p.latch.manual);
+      // Never replace a deliberately tapped object with another copy.
+      if(f===direct&&!pair&&!a.ownTable)return target;
+      const cost=path.length+path.filter(p=>p.stair||p.under).length*12;
+      picks.push({target,rank:(closed?100000:0)+(f.room===h.room?0:10000)+cost+distance(at,life.hero)*.001})
     }
-    if(pair&&locked){
-      this.obstacle='朋友走不到厨具旁，检查房间锁和沿途的手动门。食材都保留着';return
-    }
-    if(choices.length&&!locked)return;
-    const base=pair&&canJoin(this.here.id)?this.here:party?this.rooms[this.levels[1].porch]:this.here;
-    if(party&&!canJoin(base.id)){this.obstacle='入户房间已上锁，请在「户型」里允许朋友进入';return}
-    const r=this.kit(a,base);
-    if(r&&locked)r.station.guestFallback=true;
-    return r&&a.ownTable?this.tableSide(r):r
+    if(picks.length)return picks.sort((a,b)=>a.rank-b.rank)[0].target;
+    if(locked)this.obstacle='朋友走不到家具旁，请检查房间锁和沿途的手动门。物品已保留'
   },
   pointActor(v,q,hero=false){
     v.x=q.x;v.y=q.y;
@@ -27035,7 +27105,7 @@ Object.assign(House,{
     a.targetRoom=at.room;
     const title=opts.place||a.place||(site?furnishing[site.id][1]:'目的地');
     a.routeTitle=opts.movingTitle||'走到'+title;
-    a.routeInfo=opts.routeHint||Dream.floors[this.rooms[at.room].level]+' · '+Dream.label(at.room)+(station.guestFallback?' · 在入口摆一张小桌':'');
+    a.routeInfo=opts.routeHint||Dream.floors[this.rooms[at.room].level]+' · '+Dream.label(at.room);
     if(path.length||a.partner?.route.length)this.liveBar(a);else this.reached(a);
     if(a===Live.active)Live.draw(0);
     return true
@@ -27678,18 +27748,16 @@ Object.assign(House,{
   },
   piece(g,r,f,i,t,night){
     const z=this.station(f),w=z.w,x=z.x-w/2,y=z.y,k=z.kind,a=Live.active;
-    const img=f.portable?this.portable():furnishingArt(f,t);
+    const img=furnishingArt(f,t,a?.site===f&&!!(a.table||a.work));
     const p=this.world(life.hero),px=p.x-r.x,py=p.y-r.y;
-    if(a?.ownTable&&a.table&&a.site===f)return;
-    if(a?.table&&a.phase!=='moving'&&r.id===this.here.id&&k==='chair'&&Math.abs(z.x-a.table.x)<65&&Math.abs(y-a.table.y)<43)return;
     const rug=k==='rug',light=f.on&&furnishing[f.id][5]===4;
     if(!rug)shade(g,x+w/2,y-3,w/2-1,4);
     const collision=px>x-9&&px<x+w+9&&py+4<y&&py+6>y-img.height-9;
     const fade=collision&&a?.site!==f;
     if(fade){g.save();g.globalAlpha*=.42}
     g.drawImage(img,x,y-img.height);
-    if(!f.portable)Dream.detail(g,f,x,y,w,t,i,false);
-    if(!a?.ownTable&&k==='table')Kitchen.tableArt(g,z.x,y);
+    Dream.detail(g,f,x,y,w,t,i,false);
+    if(!a?.ownTable&&k==='table'&&this.tableForDishes()===f)Kitchen.tableArt(g,z.x,y);
     this.ambient(g,f,z,t,light,night);
     if(fade)g.restore();
     if(light)r.lights.push([z.x,y-img.height+10,k==='hearth']);
@@ -27739,7 +27807,6 @@ Object.assign(House,{
           if(k==='rug')this.piece(g,r,f,i,t,night);
           else add(r,(f.y+itemSize(f)[1])*18,()=>this.piece(g,r,f,i,t,night))
         }
-        if(this.box?.room===r.id)add(r,(this.box.y+1)*18,()=>this.piece(g,r,this.box,-2,t,night));
       })
     }
     const people=this.reveal=[];
@@ -28187,7 +28254,6 @@ Object.assign(House,{
       }
     }
     const hit=estateHit(q);
-    if(hit?.i===-2)return this.openBox();
     if(hit)return this.visit(hit.i);
     for(const r of this.floor.rooms){
       const {x,y}=this.local(r,q);
@@ -28444,10 +28510,9 @@ Object.assign(House,{
       const dist=Math.hypot(dx,dy);
       if(dist>23||!this.spots(r,f).some(p=>distance(p,v)<=19))return;
       const facing=this.face({x:0,y:0},{x:dx,y:dy})===v.dir;
-      items.push({i,f,action,name:f.portable?'便携冰箱':def[1],score:dist-(facing?5:0)})
+      items.push({i,f,action,name:def[1],score:dist-(facing?5:0)})
     };
     for(const {f,i} of r.items)offer(f,i);
-    if(this.box&&r.id===0)offer(this.box,-2);
     for(const d of r.doors)if(d.edge.detour&&distance(v,d.out)<17)
       items.push({i:-10-d.to,door:d,name:Dream.label(d.to),action:'走地下通道',score:distance(v,d.out)+10});
     return items.sort((a,b)=>a.score-b.score||a.i-b.i)
@@ -28475,7 +28540,7 @@ Object.assign(House,{
     }
     if(!prev||prev.i!==q.i||prev.f!==q.f||prev.action!==q.action||tray.hidden){
       $('#homeUse small').textContent=q.name;$('#homeUse b').textContent=q.action;
-      const src=q.door?icon('home'):q.f.portable?this.portable():furnishingArt(q.f);
+      const src=q.door?icon('home'):furnishingArt(q.f);
       const g=$('#homeUse canvas').getContext('2d'),z=Math.min(36/src.width,36/src.height);
       g.clearRect(0,0,36,36);g.imageSmoothingEnabled=false;
       g.drawImage(src,round(18-src.width*z/2),round(18-src.height*z/2),round(src.width*z),round(src.height*z))
@@ -28490,11 +28555,7 @@ Object.assign(House,{
     if(cycle||!q||prev?.i!==q.i||prev.f!==q.f)return;
     this.releaseInput();
     if(q.door)return this.go(q.door.in,null,Dream.label(q.door.to));
-    if(q.i===-2)return this.openBox();
     if(this.list[q.i]===q.f)this.visit(q.i)
-  },
-  openBox(){
-    return this.go(this.spots(this.rooms[0],this.box)[0],()=>Ease.furniture('fridge'),'便携冰箱')
   }
 });
 
@@ -28505,15 +28566,11 @@ Object.assign(House,{
 Object.assign(House,{
   use(i){
     const f=this.list[i],k=furnishing[f.id][0];
-    if(k==='fridge')this.lastFridge=f;
-    if(['stove','sink','oven'].includes(k))this.lastKitchen=f;
     if(k==='sink')return Ease.furniture('stove');
     if(['sofa','bench','rocker','swing','cushion','chair'].includes(k))return this.sit(i);
     if(['petbed','den','bowl','ball','toy'].includes(k))return this.call(i);
     if(k==='shelf')return this.book(i);
     if(k==='closet'||k==='vanity'){this.lastCloset=f;return this.clothes(i)}
-    if(k==='work')this.workpiece=f;
-    if(k==='table'||k==='coffee')this.lastTable=f;
     if(k==='lamp'||k==='tv'||furnishing[f.id][5]===4&&k!=='hearth')return this.switchLight(i,k==='tv');
     return useFurniture(i,true)
   },
@@ -28659,7 +28716,6 @@ Object.assign(House,{
     const z=a.station,v=life.hero;
     if(!z)return;
     add(v.y+3,()=>{
-      Dine.chair(g,v.x,v.y+6);
       const {r,e}=Perform.brush(g);
       if(a.note!=null&&a.pressed){
         r(z.x-12+a.note*3,z.y-16,3,5,'#ffd957');
@@ -28725,16 +28781,6 @@ Object.assign(House,{
 <script>
 // house-cold.js
 'use strict';
-Object.assign(House,{
-  portable(){
-    return cached('houseIce',()=>surface(18,28,({r,box,star})=>{
-      box(0,0,18,28,3,ink);box(1,1,16,24,2,'#70b4c6');r(2,2,14,19,'#b5f0eb');r(2,2,14,2,milk);
-      r(1,10,16,2,'#496a81');r(3,5,2,4,'#568298');r(3,13,2,6,'#568298');
-      star(11,16,3,milk);r(11,6,3,2,'#f48a65')
-    }))
-  }
-});
-'use strict';
 // Three cabinets share one physical appliance but never share inventory slots.
 // Cold storage and bag move together on the single hand-off frame.
 const Cold={
@@ -28782,7 +28828,7 @@ const Cold={
       return row(illustration(q.pic),q.name+' ×'+n,q.quality,b(type==='meal'?'取回餐盒':'取回',type==='meal'?'take '+i:'thaw '+i,'primary'))
     }).join('');
     const out=lines(state.ease.cold,'meal')+lines(state.floorplan.extras,'extra');
-    const title=Dream.has('fridge')?'家用冰箱':'便携冰箱 · 小屋里随时可用';
+    const title=Dream.has('fridge')?'家用冰箱':'尚未摆放冰箱 · 存取时可布置';
     return box('<b>'+title+'</b><p>点取回，主角会走到冰箱前。拿好后可以收进餐盒，或直接去餐桌。</p>')+
       (out||box('还没有冷藏的成品。做好料理后，可以选择放入冰箱。'))+
       b('存取农牧食材','fridge','full')+b('打开餐盒','kb 3','full')
@@ -28798,7 +28844,6 @@ const Cold={
       Live.close()
     }
     const title=take?'从冰箱取出':'放入冰箱',raw=type==='raw';
-    const f=state.estate.items.indexOf(House.lastFridge);
     const finish=a=>{
       if(!a.settled)return Live.finish(a,'已停下',take?'还在冰箱里':raw?'食材还在背包里':'料理已留在餐盒');
       Live.finish(a,q.name+(take?'已取出':'已冷藏'),a.msg,q.pic)
@@ -28814,7 +28859,7 @@ const Cold={
       return true
     };
     return Live.begin({
-      type:'cold',scene:'house',viaDoor:true,kinds:['fridge'],item:f,title,image:q.pic,q,take,place:'冰箱前',
+      type:'cold',scene:'house',viaDoor:true,kinds:['fridge'],title,image:q.pic,q,take,place:'冰箱前',
       scale:2.42,span:99,height:82,carry:!take,held:take?null:q.pic,heldSize:14,
       ready(a){
         Cold.open(a,take,q.pic);
@@ -28857,17 +28902,16 @@ const Cold={
   },
   paint(g,a,add){
     const z=a.station,o=a.opening;if(!z||!o)return;
-    const {u,take,pic}=o,t=a.motion,small=z.item?.portable;
+    const {u,take,pic}=o,t=a.motion;
     const p=clamp(Math.min((u-.07)/.20,(.93-u)/.19),0,1);
-    const w=z.w-5,h=small?13:25,X=z.x,Y=z.y-3,d=a.facing;
+    const w=z.w-5,h=25,X=z.x,Y=z.y-3,d=a.facing;
     add(z.y+.5,()=>{
-      if(!z.item)spriteOf(g,House.portable(),X,Y+3,22,30);
       if(!p)return;
       g.translate(round(X),round(Y));g.scale(d,1);
       const {r,e,l,star}=Perform.brush(g),L=-Math.floor(w/2);
       r(L-1,-h-1,w+2,h+2,ink);r(L,-h,w,h,'#5d90ad');r(L+1,-h+1,w-2,h-2,'#b1e2eb');
       r(L+1,-h+1,w-2,2,'#fffce2');r(L+1,-h/2,w-2,2,milk);
-      if(!small&&w>20){
+      if(w>20){
         for(let i=0;i<3;i++){r(L+3+i*6,-h+5,5,7,['#f2be66','#f57976','#77ba9c'][i]);r(L+4+i*6,-h+4,3,2,milk)}
         e(w/2-5,-4,3,3,'#8ab75a');r(w/2-4,-8,2,2,'#488364')
       }
@@ -28886,7 +28930,7 @@ const Cold={
       if((take&&u<.17)||(!take&&u>.89))return;
       const actor=life.hero,hx=actor.x+a.shiftX+12*d,hy=actor.y+6+a.shiftY-4,
         sx=X-d*(w>21?3:0),sy=Y-1;
-      const cx=hx+(sx-hx)*v,cy=hy+(sy-hy)*v-5*Math.sin(Math.PI*v),size=15-(small?6:3)*v;
+      const cx=hx+(sx-hx)*v,cy=hy+(sy-hy)*v-5*Math.sin(Math.PI*v),size=15-3*v;
       const {l,e,r}=Perform.brush(g);
       if(u>=.19&&u<.72){
         const reach=Math.min(1,(u-.19)/.13,(.72-u)/.1);
@@ -28927,8 +28971,7 @@ Object.assign(House,{
     // allows an interrupted trip to the sink to be retried after a reload.
     a.immersive=true;a.cookPaint=a.paint;
     a.supplyPic=a.ingredients?.[0]||Kitchen.ingredient(a.d.ids[0]);
-    const idx=this.list.indexOf(this.lastFridge);
-    return this.start(a,{kinds:['fridge'],fetching:true,item:idx,place:'冰箱前',movingTitle:'去取食材'},()=>{
+    return this.start(a,{kinds:['fridge'],fetching:true,place:'冰箱前',movingTitle:'去取食材'},()=>{
       a.paint=Cold.paint;a.zoom=2.18;Cold.open(a,true,a.supplyPic);
       Live.panel('打开冰箱 · 取食材','做好后才会扣除材料',Live.B('取好了','skip'),'','离开');
       Live.delay(a,1.82,()=>{
@@ -28943,10 +28986,10 @@ Object.assign(House,{
     const cutting=['切丁','切片','备料','拌馅','揉面','打发','整形','拌料','抹奶油','摆草莓','装饰','定型'].includes(op)||
        op==='打蛋'&&a.p.steps[n-1]!=='热油';
     const prep=washing||cutting;
-    const counter=prep&&Dream.has('sink');
+    const counter=prep;
     const kinds=counter?['sink']:hot;
     const what=washing?'水槽':cutting?'料理台':a.place;
-    const item=this.list.indexOf(this.lastKitchen);
+    const item=a.item;
     const key=counter?washing?'rinse':'cut':'fire';
     return {kinds,paired:!!a.goal?.pair,item:prep?-1:item,key,place:what,sideChoice:key==='cut'?1:0}
   },
@@ -28966,7 +29009,7 @@ Object.assign(House,{
     if(a.phase!=='cook'||!a.beat||!['入炉','出炉'].includes(a.op))return;
     const u=clamp(a.t/a.duration,0,1),insert=a.op==='入炉',p=Math.sin(u*Math.PI);
     const z=a.work,s=a.facing;
-    add(z.y+13,()=>{
+    add(a.station.y+4,()=>{
       const {r,e,l}=Perform.brush(g);
       g.translate(z.x,z.y);g.scale(s,1);
       r(-11,-4,23,14,ink);r(-10,-3,21,12,'#e27a53');r(-8,-2,17,8,'#542d3b');
@@ -28988,7 +29031,7 @@ Object.assign(House,{
 // dresser, tea table or dining table is rotated or pushed against a wall.
 Object.assign(House,{
   tableAt(z){
-    const r=this.rooms[z.room],x=clamp(z.x,37,r.W-37),y=clamp(z.y-(z.item?Math.min(18,z.h/2):10),24,r.H-20);
+    const r=this.rooms[z.room],x=z.x,y=z.y-(z.item?.id===86?14:z.h/2+7);
     return {x,y,room:r.id}
   },
   seatNear(q,s,role){
@@ -29016,8 +29059,20 @@ Object.assign(House,{
   },
   arrange(a){
     const q=a.table=House.tableAt(a.station),face=a.facing=a.at.sign||a.facing;
+    if(a.station.kind==='table')House.servedAt=a.site;
     a.center={x:q.x,y:q.y+1,room:q.room};a.lift=16;
-    a.hostSeat={x:q.x-face*42,y:q.y+10,room:q.room};
+    const sideGap=Math.max(36,a.station.w/2+13);
+    const chairSites=this.rooms[q.room].items.filter(({f})=>furnishing[f.id][0]==='chair').map(({f})=>this.station(f));
+    // Use a chair in place when it is next to this side of the table.
+    const seat=(dx,dy)=>{
+      const st={x:q.x+dx*face,y:q.y+dy,room:q.room};
+      if(dy>0){
+        const c=chairSites.find(z=>Math.abs(z.x-st.x)<10&&Math.abs(z.y-st.y)<18);
+        if(c){st.x=c.x;st.y=c.y-2}
+      }
+      return st
+    };
+    a.hostSeat=seat(-sideGap,10);
     const guests=a.people||[],chairs=[
       [],[[42,10]],[[0,-17],[42,10]],
       [[-17,-17],[17,-17],[42,10]],
@@ -29025,7 +29080,7 @@ Object.assign(House,{
     ][guests.length];
     const entry=House.rooms[House.levels[1].porch].entrance;
     a.seats=guests.map((id,i)=>{
-      const [dx,dy]=chairs[i],end={x:q.x+face*dx,y:q.y+dy,room:q.room},near=House.seatNear(q,end,'guest');
+      const [dx,dy]=chairs[i],end=seat(dx===42?sideGap:dx,dy),near=House.seatNear(q,end,'guest');
       const walk=!!a.entering;
       const route=walk?House.path(entry,near,'guest'):[];
       if(walk&&route){
@@ -29053,8 +29108,6 @@ Object.assign(House,{
     const rise=a.phase==='bye'?clamp(a.t*2.5,0,1):0;
     a.shiftX=x*u;a.shiftY=y*u+3*Math.sin(p*Math.PI)-rise*3;
     const seat=a.hostSeat;
-    const offset=round(5*(1-u+rise));
-    Dine.chair(g,seat.x-offset*a.facing,seat.y);
     Live.actor(g,v.x,v.y+6,.78);
     if(a.chewing&&!a.photo&&['bite','sip'].includes(a.pose)&&a.hand){
       const h=a.hand,d=a.facing,{l,r,e}=Perform.brush(g);
@@ -29141,14 +29194,13 @@ Object.assign(House,{
       add(z,near?a.table.y+(moving?2060:front?2040:2020):v.y+9,()=>{
         const chew=v.sitting&&a.chewing&&!a.photo,s=chew?Math.sin(t*6+i*3):Math.sin(t*2+i)*.34;
         const x=round(v.x),y=round(v.y),back=!front;
-        if(!moving&&v.chair>0)Dine.chair(g,x+(front?sign*round((1-v.chair)*6):0),y-(back?round((1-v.chair)*5):0));
         shade(g,x,y,9,2);
         let face=v.dir==='right'?1:v.dir==='left'?-1:v.face==='right'?1:-1;
         const speaker=a.line?.target;
         if(v.sitting&&speaker&&speaker!==v&&Math.abs(speaker.x-v.x)>4)face=speaker.x>v.x?1:-1;
         const lifted=round(s*1.25)-(v.chair>0?round(3*(1-v.chair)):0);
         const happy=a.photo||a.love||chew&&s>.17||speaker===v;
-        const sprite=Town.personSprite(v.id,moving?Math.floor(t*8)%4:0,happy?1:0,false,face);
+        const sprite=Town.personSprite(v.id,moving?Math.floor(t*8)%4:0,happy?1:0,false,face,moving?'walk':chew?'eat':a.phase==='bye'?'wave':speaker===v?'talk':'idle',Math.floor(t*5+i)%4);
         spriteOf(g,sprite,x,y+2+lifted,40,44);
         if(chew||!moving&&a.phase==='bye'){
           const h=face,x1=x+h*(10-3*s),y1=y-16-5*s+lifted;
@@ -29416,6 +29468,137 @@ Object.assign(House,{
     return true
   }
 });
+
+</script>
+<script>
+// home-setup.js
+'use strict';
+// Keep callbacks in this menu only. Furniture is committed on confirmation,
+// while the original recipe, meal or storage action still owns its payment.
+const HomeSetup={
+  pending:null,
+  appliance(method){return [method==='烤'?'oven':['调','冰','咖','酿'].includes(method)?'sink':'stove']},
+  immersive(a){return a.type==='cook'&&!a.quick&&state.floorplan.kitchen&&a.p.mode!==2},
+  prepare(data){
+    const steps=[data.kinds];
+    if(this.immersive(data)){
+      steps.push(['fridge']);
+      if(data.p.steps.some((_,i)=>House.cookSpot(data,i).kinds[0]==='sink'))steps.push(['sink']);
+    }
+    const keys=steps.find(group=>!group.some(k=>Dream.has(k)));
+    if(!keys)return false;
+    const h=state.estate;
+    const ids=furnishing.flatMap(([k],id)=>keys.includes(k)&&(id<40||Dream.ordinary(id))?[id]:[]);
+    const stock=h.items.filter(f=>f.room===-1&&keys.includes(furnishing[f.id][0])).reverse();
+    const choices=stock.length?stock:ids.slice(0,1).map(id=>furniturePiece(id,0));
+    if(!choices.length){note('请先在房间里布置好'+(data.place||'家具'));return true}
+    const redeem=!stock.length&&keys.includes('oven')&&!!state.kitchen.gear[6];
+    const p=this.pending={s:state,data,redeem,aux:keys!==data.kinds,stock:!!stock.length,choices,pick:0,room:h.room,rot:choices[0].rot};
+    this.suggest(p);
+    showLifePanel('setup');
+    return true
+  },
+  candidate(p,n){
+    const w=Villa.width(p.room);
+    return {...p.choices[p.pick],room:p.room,x:n%w,y:Math.floor(n/w),rot:p.rot}
+  },
+  valid(p,n){
+    const id=p.room,w=Villa.width(id),h=Dream.depth(id);
+    if(!intRange(n,0,w*h-1))return false;
+    const f=this.candidate(p,n),items=state.estate.items.filter(q=>q.room===id);
+    const all=[...items,f];
+    if(!allowedRoom(all,id,w,h))return false;
+    const grid=roomGrid(all,id,w,h),near=(q,g)=>{
+      const [a,b]=itemSize(q),x=q.x,y=q.y;
+      for(let k=x;k<x+a;k++)if(!g[k+(y-1)*w]&&y>0||!g[k+(y+b)*w]&&y+b<h)return true;
+      for(let j=y;j<y+b;j++)if(x>0&&!g[x-1+j*w]||x+a<w&&!g[x+a+j*w])return true;
+      return false
+    };
+    if(!near(f,grid))return false;
+    const prev=roomGrid(items,id,w,h);
+    return items.every(q=>furnishing[q.id][0]==='rug'||near(q,grid)||!near(q,prev))
+  },
+  suggest(p){
+    const w=Villa.width(p.room),h=Dream.depth(p.room),f=this.candidate(p,0),[a,b]=itemSize(f);
+    const center=['table','coffee'].includes(furnishing[f.id][0]);
+    const score=n=>Math.abs(n%w+(a-w)*.5)+Math.abs(Math.floor(n/w)-(center?(h-b)*.5:0))*2;
+    p.cell=Array.from({length:w*h},(_,n)=>n).sort((i,j)=>score(i)-score(j)).find(n=>this.valid(p,n))??-1
+  },
+  map(p){
+    const w=Villa.width(p.room),h=Dream.depth(p.room),a=p.cell<0?null:this.candidate(p,p.cell);
+    const map=document.createElement('canvas');map.width=w*18;map.height=h*18+36;
+    const g=map.getContext('2d');g.imageSmoothingEnabled=false;
+    g.fillStyle='#d99372';g.fillRect(0,0,w*18,36);
+    for(let i=1;i<36;i+=7){g.fillStyle='#bd7356';g.fillRect(0,i,w*18,1);g.fillStyle='#ffd89f';g.fillRect(0,i+1,w*18,1)}
+    g.translate(0,36);
+    for(let i=0;i<w*h;i++){
+      const x=i%w,y=Math.floor(i/w);
+      g.fillStyle=y===h-1&&[4,5].includes(x)?'#c39a73':(x+y)%2?'#f6d09f':'#ffe7bf';
+      g.fillRect(x*18,y*18,18,18);g.fillStyle='#c06e512b';g.fillRect(x*18,y*18+17,18,1)
+    }
+    const draw=f=>{
+      const z=House.station(f),img=furnishingArt(f);
+      g.drawImage(img,z.x-z.w/2,z.y-img.height)
+    };
+    state.estate.items.filter(f=>f.room===p.room).sort((a,b)=>House.station(a).y-House.station(b).y).forEach(draw);
+    if(a){
+      const z=House.station(a);g.fillStyle='#91b748';g.fillRect(a.x*18,a.y*18,z.w,z.h);
+      draw(a);g.strokeStyle='#386833';g.lineWidth=2;g.strokeRect(a.x*18+1,a.y*18+1,z.w-2,z.h-2);
+      g.strokeStyle='#fffebc';g.lineWidth=1;g.strokeRect(a.x*18+2.5,a.y*18+2.5,z.w-5,z.h-5)
+    }
+    const cells=Array.from({length:w*h},(_,i)=>'<button aria-label="第'+(Math.floor(i/w)+1)+'行第'+(i%w+1)+'格" style="background:transparent;border:none;box-shadow:none;min-width:0;min-height:0;padding:0;border-radius:0" data-do="hs fitTile '+i+'"></button>').join('');
+    return '<div style="margin:6px auto;width:min(100%,340px);display:grid;grid-template-columns:repeat('+w+',1fr);grid-template-rows:repeat('+(h+2)+',1fr);aspect-ratio:'+w+'/'+(h+2)+';border:2px solid #9f5939;background:url('+map.toDataURL()+') center/100% 100%;image-rendering:pixelated"><span style="grid-column:1/-1;grid-row:span 2"></span>'+cells+'</div>'
+  },
+  panel(){
+    const p=this.pending,b=homeBtn;
+    if(!p||p.s!==state)return box('请重新选择活动。');
+    const f=p.choices[p.pick],def=furnishing[f.id],price=p.stock||p.redeem?0:def[4];
+    const room=Dream.ids(),choose=(name,cmd,selected)=>b(name,cmd,selected?'selected':'');
+    const options=p.choices.length>1?'<div class="hmRoles">'+p.choices.map((q,i)=>choose(furnishing[q.id][1]+' · '+stylesHome[q.style][0],'fitPick '+i,i===p.pick)).join('')+'</div>':'';
+    const need=p.redeem?'厨具铺已购 · 免费摆放':p.stock?'从仓库取出 · '+stylesHome[f.style][0]:'家具店 · '+price+' 金　持有 '+state.gold+' 金';
+    const fail=p.cell<0?'空间不足，请换房间或先整理家具':!p.stock&&!Dream.space(state)?'仓库已满':price>state.gold?'还差 '+(price-state.gold)+' 金':'';
+    const rooms=room.length>1?'<div class="hmRoles">'+room.map(i=>choose(Dream.floors[Dream.pos(i)]+' · '+Dream.label(i),'fitRoom '+i,p.room===i)).join('')+'</div>':'';
+    return row(illustration(furnishingArt(f),'objectArt'),p.data.title+' · 需要'+def[1],need,b('旋转','fitTurn'))+options+
+      box(rooms+'<small>点地板调整位置，绿框是预览。门口和家具旁需留空。</small>'+this.map(p)+
+        b(fail||(p.stock||p.redeem?'摆放并继续':price+' 金购买并摆放'),'fitDone','full primary',!!fail)+
+        (p.aux?b('这次改用便捷烹饪','fitQuick','full'):'')+
+        '<small>摆好后继续「'+p.data.title+'」。取消本次摆放，食材和成品都会保留。</small>')+b('暂不摆放','fitCancel','full')
+  },
+  act(op,i){
+    const p=this.pending;
+    if(!p||p.s!==state||menu!=='estate'||life.panel!=='setup'||Live.active)return;
+    if(op==='fitCancel'){closeMenu();return note('已取消摆放，物品已保留')}
+    if(op==='fitQuick'&&p.aux){this.pending=null;return Live.begin({...p.data,quick:true})}
+    if(op==='fitTile'){
+      if(!this.valid(p,i))return note('这里放不下，请给门口和家具留出通路');
+      p.cell=i
+    }else if(op==='fitDone'){
+      const h=state.estate,src=p.choices[p.pick],price=p.stock||p.redeem?0:furnishing[src.id][4];
+      if(!saveAllowed||p.redeem&&!state.kitchen.gear[6]||state.gold<price||!Dream.ids().includes(p.room)||!this.valid(p,p.cell)||
+         (p.stock?src.room!==-1||!h.items.includes(src):!Dream.space(state)))return note('暂时不能摆放，请检查金币、空间和存档');
+      const f=this.candidate(p,p.cell),prev={...src};
+      if(p.redeem)state.kitchen.gear[6]=0;
+      state.gold-=price;
+      if(p.stock)Object.assign(src,f);else h.items.push(f);
+      dirty=true;save();
+      if(!saveAllowed){
+        if(p.redeem)state.kitchen.gear[6]=1;
+        state.gold+=price;if(p.stock)Object.assign(src,prev);else h.items.pop();
+        return note('存档暂停，已撤回本次摆放')
+      }
+      this.pending=null;
+      House.ensure(true);
+      return Live.begin(p.data)
+    }else{
+      if(op==='fitRoom'&&Dream.ids().includes(i))p.room=i;
+      else if(op==='fitTurn')p.rot=(p.rot+1)%4;
+      else if(op==='fitPick'&&p.choices[i]){p.pick=i;p.rot=p.choices[i].rot}
+      else return;
+      this.suggest(p)
+    }
+    paintPanel()
+  }
+};
 
 </script>
 <script>
@@ -29705,6 +29888,7 @@ function paintPanel(reset=false) {
   if(menu==='map')drawMinimap($('#atlas'),true);
 }
 function openMenu(name,index=0){
+  if(name!=='estate'||life.panel!=='setup')HomeSetup.pending=null;
   Ease.before(name);
   if(menu==='village'&&name!=='village')Town.resetPanel();
   Town.brake();
@@ -29722,6 +29906,7 @@ function openMenu(name,index=0){
   paintPanel(true);$('#close').focus({preventScroll:true});audioBox.sound('click');
 }
 function closeMenu(){
+  HomeSetup.pending=null;
   Ease.closed();
   Fable.lastLine='';
   if(menu==='village')Town.resetPanel();
