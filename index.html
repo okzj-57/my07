@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
   <meta name="theme-color" content="#7ebf64">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <title>花语森林 · 会生活的家 V1.21</title>
+  <title>花语森林 · 小屋漫步 V1.22</title>
   <link rel="icon" href="data:,">
   <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -1426,6 +1426,81 @@ small,.sub{font-size:13px;line-height:1.45;color:#8a5139}
 @container forest (max-width:359px){#homeLens button{min-width:36px;padding-inline:6px}}
 
 </style>
+  <style>
+/* The controls use the same logical axes as the rotated play area. */
+#homePad,#homeNear{grid-area:2/1;align-self:end;z-index:3;position:relative;touch-action:none;user-select:none}
+#homePad[hidden],#homeNear[hidden],#homeNext[hidden],.living :is(#homePad,#homeNear),#life:is([inert],.below) :is(#homePad,#homeNear){display:none!important}
+#homePad{
+  --key:clamp(39px,11cqw,49px);
+  width:calc(3 * var(--key));height:calc(3 * var(--key));
+  display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);
+  place-items:center;justify-self:start;margin:0 0 16px var(--left);
+  isolation:isolate;-webkit-touch-callout:none
+}
+#homePad::before{
+  content:"";width:76%;height:76%;position:absolute;z-index:-1;pointer-events:none;
+  border:2px solid #582d3bc9;box-shadow:inset 0 0 0 3px #ffefb071,0 3px #43253654;border-radius:50%;
+  background:#6435449e
+}
+#homePad button,#homeNear button{
+  display:grid;place-items:center;appearance:none;touch-action:none;cursor:pointer;
+  border:2px solid #643341;border-radius:10px;background:#ffe8abf5;color:#64312e;
+  box-shadow:inset 0 2px #fffbd7,inset 0 -4px #efa24c,0 2px #4a223c8c;
+  text-shadow:0 1px #fff8d5;font-weight:800;padding:0;line-height:1.2
+}
+#homePad button{width:100%;height:100%;opacity:.93}
+#homePad [data-step=up]{grid-area:1/2}
+#homePad [data-step=left]{grid-area:2/1;--angle:-90deg}
+#homePad [data-step=right]{grid-area:2/3;--angle:90deg}
+#homePad [data-step=down]{grid-area:3/2;--angle:180deg}
+#homePad button::before{
+  content:"";width:20px;height:16px;background:#814139;transform:translateY(-1px) rotate(var(--angle,0deg));
+  clip-path:polygon(0 60%,15% 60%,15% 40%,30% 40%,30% 20%,40% 20%,40% 0,60% 0,60% 20%,70% 20%,70% 40%,85% 40%,85% 60%,100% 60%,100% 80%,65% 80%,65% 100%,35% 100%,35% 80%,0 80%)
+}
+#homePad i{grid-area:2/2;pointer-events:none;width:63%;height:63%;background:var(--icon) center/contain no-repeat;image-rendering:pixelated}
+#homePad button.pressed,#homeNear button:active{background:#d6f59b;box-shadow:inset 0 2px #ffffda,inset 0 -3px #83b148;opacity:1;transform:translateY(2px)}
+#homeNear{display:flex;align-items:flex-end;flex-direction:column;gap:7px;justify-self:end;margin:0 var(--right) 18px 0;pointer-events:none}
+#homeNear button{pointer-events:auto}
+#homeUse{grid-template-columns:36px 1fr;gap:5px;min-height:61px;padding:4px 10px 7px 7px!important;min-width:132px}
+#homeUse canvas{image-rendering:pixelated}
+#homeUse span{display:grid;gap:2px;text-align:left}
+#homeUse small{color:#884635;font-size:12px;max-width:8em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#homeUse b{font-size:16px;white-space:nowrap}
+#homeNear #homeNext{font-size:13px;padding:3px 12px 6px;min-height:39px;background:#def1ac;box-shadow:inset 0 2px #ffffda,inset 0 -4px #99bc68,0 2px #4a223c8c}
+@container forest (max-width:358px) or (max-height:500px){
+  #homePad{--key:37px;margin-bottom:9px}
+  #homeNear{margin-bottom:10px}
+  #homeNear #homeUse{padding:3px 6px 6px!important;min-height:52px;min-width:118px;grid-template-columns:28px 1fr}
+  #homeUse canvas{width:28px}
+  #homeUse b{font-size:14px}
+  #homeUse small{font-size:11px;max-width:7em}
+  #homeNear #homeNext{min-height:36px}
+}
+@container forest (min-aspect-ratio:13/10) and (max-height:600px){
+  #homePad,#homeNear{grid-area:1/1/2/-1;margin-bottom:var(--bottom)}
+  #homePad{--key:clamp(34px,10.8cqh,46px)}
+  #life.roam #lifeHead{justify-content:flex-start;gap:5px}
+  #life.roam #lifeFoot{justify-content:flex-start;padding-top:var(--top)}
+  #life.roam #lifeHead,#life.roam #lifeFoot{pointer-events:none}
+  #life.roam :is(#lifeHead,#lifeFoot) button{pointer-events:auto}
+  #homeTravel{max-width:51%;left:49%}
+}
+@container forest (min-aspect-ratio:13/10) and (max-height:355px){
+  #life.roam #lifeHead .locationCard{flex-basis:53px}
+  #life.roam #lifeHead button{min-height:37px}
+  #life.roam #lifeFoot .easyTools button,#life.roam #lifeFoot .easyNav button{height:clamp(30px,11.2cqh,38px);min-height:0}
+  #life.roam #lifeFoot{gap:4px}
+  #life.roam #lifeFoot .easyNav button{font-size:11px;white-space:nowrap}
+}
+@container forest (min-aspect-ratio:13/10) and (max-height:296px){
+  #homePad{--key:31px}
+  #life.roam #lifeHead .locationCard{flex-basis:43px}
+  #life.roam #lifeHead button{min-height:31px}
+  #homeNear #homeUse{min-height:44px}
+  #homeNear{gap:3px}
+}
+
+</style>
 </head>
 <body>
   <div id="viewport">
@@ -1483,6 +1558,20 @@ small,.sub{font-size:13px;line-height:1.45;color:#8a5139}
       <div id="lifeHead"></div>
       <div id="homeLens" hidden></div>
       <div id="homeTravel" hidden></div>
+      <div id="homePad" role="group" aria-label="长按或滑动方向键走路，也可用键盘方向键或 WASD" hidden>
+        <button type="button" data-step="up" aria-label="向上走" aria-keyshortcuts="ArrowUp W"></button>
+        <button type="button" data-step="left" aria-label="向左走" aria-keyshortcuts="ArrowLeft A"></button>
+        <i aria-hidden="true" data-icon="flower"></i>
+        <button type="button" data-step="right" aria-label="向右走" aria-keyshortcuts="ArrowRight D"></button>
+        <button type="button" data-step="down" aria-label="向下走" aria-keyshortcuts="ArrowDown S"></button>
+      </div>
+      <div id="homeNear" role="group" aria-label="身边可以做的事" hidden>
+        <button type="button" id="homeNext" aria-keyshortcuts="Q" title="切换附近的物品（Q）" hidden>切换</button>
+        <button type="button" id="homeUse" aria-keyshortcuts="E" title="与身边的物品互动（E）">
+          <canvas width="36" height="36" aria-hidden="true"></canvas>
+          <span><small></small><b></b></span>
+        </button>
+      </div>
       <div id="lifeFoot"></div>
     </section>
     <section id="village" hidden aria-label="花开小镇">
@@ -3623,7 +3712,10 @@ function duetCard(id){
 // storage.js
 'use strict';
 // Older versions are read-only, even when importing their exported files.
-const legacyKey='huayu-forest-v1',previousKey='huayu-forest-v1.1',estateKey='huayu-forest-v1.2',palKey='huayu-forest-v1.3',bloomKey='huayu-forest-v1.4',townKey='huayu-forest-v1.5',yearKey='huayu-forest-v1.6',newKeys=['huayu-forest-v1.7','huayu-forest-v1.8','huayu-forest-v1.9','huayu-forest-v1.9.1','huayu-forest-v1.10','huayu-forest-v1.11','huayu-forest-v1.12','huayu-forest-v1.13','huayu-forest-v1.14','huayu-forest-v1.15','huayu-forest-v1.16','huayu-forest-v1.17','huayu-forest-v1.19','huayu-forest-v1.20','huayu-forest-v1.21'],saveKey=newKeys.at(-1),archiveKey=saveKey+'.snapshots',undoKey=saveKey+'.before-import';
+// newKeys follows the schema revisions. V1.22 adds only transient controls,
+// so it reads the complete V1.21 schema and writes to a separate save slot.
+const legacyKey='huayu-forest-v1',previousKey='huayu-forest-v1.1',estateKey='huayu-forest-v1.2',palKey='huayu-forest-v1.3',bloomKey='huayu-forest-v1.4',townKey='huayu-forest-v1.5',yearKey='huayu-forest-v1.6',newKeys=['huayu-forest-v1.7','huayu-forest-v1.8','huayu-forest-v1.9','huayu-forest-v1.9.1','huayu-forest-v1.10','huayu-forest-v1.11','huayu-forest-v1.12','huayu-forest-v1.13','huayu-forest-v1.14','huayu-forest-v1.15','huayu-forest-v1.16','huayu-forest-v1.17','huayu-forest-v1.19','huayu-forest-v1.20','huayu-forest-v1.21'],
+  saveKey='huayu-forest-v1.22',archiveKey=saveKey+'.snapshots',undoKey=saveKey+'.before-import';
 const limits=[.8,5.01,13.01];
 const intRange=(v,a,b)=>Number.isSafeInteger(v)&&v>=a&&v<=b;
 const countValue=v=>intRange(v,0,999999999);
@@ -3685,7 +3777,7 @@ function checkpoint(data){
   checkpointTime=Date.now();
 }
 function priorEdition(suffix=''){
-  for(const key of [yearKey,...newKeys.slice(0,-1)].reverse()){
+  for(const key of [yearKey,...newKeys].reverse()){
     const raw=localStorage.getItem(key+suffix);if(raw!==null)return raw;
   }
   return null;
@@ -20228,7 +20320,7 @@ const Ease={
    $('#viewport').classList.add('calm');this.install()
  },
  help(){
-   return box('<h2>花语森林 · 会生活的家 V1.21</h2><p>点「想干什么」选一件事。顶部绿色是当前位置，点前面的名字返回，点「…」找更早的层级。左上角的目标可以接着做。选「自由闲逛」就能安心散步。</p>')+
+   return box('<h2>花语森林 · 小屋漫步 V1.22</h2><p>点「想干什么」选一件事。顶部绿色是当前位置，点前面的名字返回，点「…」找更早的层级。左上角的目标可以接着做。选「自由闲逛」就能安心散步。</p><p>回到家，长按左下方向键或按 WASD、方向键走路。靠近家具后点右侧动作，或用 Q 切换、E 互动。双指缩放看细节，点「跟随」回到身边。</p>')+
      row(illustration(Kitchen.pic(0)),'做美食','从「自己做饭 → 现在能做」试试番茄炒蛋。缺食材就点「寻找」，拿到以后点绿色提示回厨房。成品可以吃、送人、冷藏或出售。')+
      row(ic('heart'),'一起吃饭','先邀请，再做菜，出锅后端上餐桌。确认开席才会吃掉桌上的菜。中途退出可从「做美食 → 继续聚餐」回来。')+
      row(ic('tree'),'去冒险与寻宝','摇杆或点地面移动。选「去冒险」进入战斗。其他活动和自由闲逛都能安心探索。点小地图旅行，点左侧减号可折叠。')+
@@ -20550,7 +20642,7 @@ Object.assign(Ease,{
    this.elapsed+=dt;if(this.elapsed<.11)return;
    const span=this.elapsed;this.elapsed=0;
    if(life.active){
-     if(!life.draft){this.label($('#lifeAim'),this.next()||['更多',false,'more']);this.nearestItem()}
+     if(!life.draft){this.label($('#lifeAim'),this.next()||['更多',false,'more'])}
    }else if(Town.active){
      if(Town.edit<0)this.label($('#townAim'),this.townLabel())
    }else{
@@ -20584,26 +20676,13 @@ Object.assign(Ease,{
     '<nav class="lifeNav easyNav">'+nav('想干什么','hub')+
     (h?'<button class="plate estateButton" id="nearItem" data-ease="fixture">房间</button>':nav(farm?'去牧场':'去农场','area '+(farm?'ranch':'farm')))+
     '<button class="plate estateButton" data-ease="resume" id="lifeAim"></button></nav>';
-   this.label($('#lifeAim'),this.next()||['更多',false,'more']);this.nearestItem()
+   this.label($('#lifeAim'),this.next()||['更多',false,'more'])
  },
  furniture(k){
    if(k==='stove'||k==='oven'){this.choose(2);if(k==='oven')this.push('group',5);return true}
    if(k==='fridge'){this.choose(2);this.push('cold');return true}
    if(k==='table'){this.choose(2);this.command('kb 4');return true}
    return false
- },
- nearestItem(){
-   const el=$('#nearItem');if(!el)return;
-   const desc={stove:'下厨',oven:'烘焙',table:'摆桌',bed:'睡觉',double:'睡觉',shelf:'阅读',work:'制作',fridge:'冰箱',closet:'换装',vanity:'换装',tub:'泡澡',cat:'玩耍',piano:'弹琴',sofa:'休息',fish:'养鱼',record:'音乐',hearth:'取暖'};
-   const items=state.estate.items;let index=-1,best=30,label='房间';
-   for(let i=0;i<items.length;i++){
-     const f=items[i],def=furnishing[f.id];if(f.room!==state.estate.room||!desc[def[0]])continue;
-          const [w,h]=itemSize(f),{x,y}=life.hero;
-     const d=Math.hypot(Math.max(f.x*18-x,x-(f.x+w)*18,0),Math.max(f.y*18-y,y-(f.y+h)*18,0));
-     if(d<best){index=i;best=d;label=desc[def[0]]}
-   }
-   if(el.textContent!==label)el.textContent=label;
-   return index
  }
 });
 
@@ -20792,7 +20871,7 @@ Object.assign(Ease,{
     case 'unlist':case 'list':return FoodStall.change(op,i);
     case 'goal':case 'purpose':return CookLive.choose(i,j);
     case 'tracked':return $('#quest').click();
-    case 'fixture':{const index=this.nearestItem();return index>=0?useFurniture(index):showLifePanel('rooms')}
+    case 'fixture':return showLifePanel('rooms');
     case 'homeCook':this.area('house');return showLifePanel('kitchen');
     case 'continue':if(menu)closeMenu();return;
     case 'tools':case 'give':case 'group':return this.push(op,i);
@@ -26528,6 +26607,7 @@ const House={
        ...h.items.map(f=>(((f.room*200+f.id)*18+f.x)*12+f.y)*4+f.rot)].join(',')
   },
   reset(){
+    this.releaseInput();this.near=null;this.choice=null;
     this.scene=null;this.cam=null;this.free=null;this.mode=0;this.walk=null;this.press=null;this.selected=null;
     if(life.hero)delete life.hero.tunnel;
     this.pointers?.clear();this.seenTime=life.t;this.fade=null;this.waiting=null;this.companyKey='';this.family=null;
@@ -26895,7 +26975,7 @@ Object.assign(House,{
     if(menu)closeMenu();
     if(this.mode===2)this.mode=0;
     this.waiting=null;this.fade=null;this.walk={path,dest,after,label};life.pose=null;
-    this.travelBar();this.lens();
+    this.lens();
     if(!path.length)this.arrived();
     return true
   },
@@ -26935,22 +27015,11 @@ Object.assign(House,{
   idle(dt){
     this.ensure();
     this.doorsTick(dt);
-    const w=this.walk,v=life.hero;
-    if(w){
-      if(this.move(v,w.path,dt,89*Live.rate))this.arrived();
-    }else{
-      const {x,y}=controls(),r=this.here;
-      if(x||y){
-        const n=this.nearest(r,v.x,v.y);
-        const next=n+(x||y*r.w);
-        if(r.grid[next]===0&&Math.abs(n%r.w-next%r.w)<=1)this.go(this.cell(r,next));
-        else{
-          const d=r.doors.find(k=>k.dir===(x>0?1:x<0?3:y<0?0:2)&&distance(k.out,v)<24);
-          if(d)this.go(d.in)
-        }
-      }
-    }
-    if(this.active&&!Live.active)this.tickCompany(dt)
+    const w=this.walk;
+    if(w&&!w.steer){
+      if(this.move(life.hero,w.path,dt,89*Live.rate))this.arrived()
+    }else this.drive(dt);
+    if(this.active&&!Live.active){this.tickCompany(dt);this.context()}
   },
   start(a,opts=a,done){
     const dest=this.choose(opts);
@@ -27020,7 +27089,7 @@ Object.assign(House,{
       bottom=$('#liveFoot').offsetTop;
       a.layout={top,bottom};
       bottom-=5;top+=4
-    }else if(this.walk?.label)bottom-=46;
+    }
     const W=Math.max(100,right-left),H=Math.max(65,bottom-top);
     const f=this.floor,many=f.rooms.length>1;
     const base=Math.min(W/(many?284:217),H/(many?246:238),3.8);
@@ -27036,7 +27105,9 @@ Object.assign(House,{
     if(!a&&this.mode===2&&this.free){
       const q=this.free;
       q.scale=clamp(q.scale,b.full*.8,b.base*3);
-      q.x=clamp(q.x,f.left,f.right);q.y=clamp(q.y,f.top,f.bottom);
+      // Leave room for an off-centre pinch, even on the smallest floor.
+      const mx=b.W*.45/q.scale,my=b.H*.45/q.scale;
+      q.x=clamp(q.x,f.left-mx,f.right+mx);q.y=clamp(q.y,f.top-my,f.bottom+my);
       return {...q}
     }
     if(a&&a.procession){
@@ -27050,21 +27121,21 @@ Object.assign(House,{
         scale=Math.min(scale,b.W/132,Math.max(68,b.H-36)/100);
         if(b.H>150)y-=10
       }
-    }else if(moving||this.walk){
-      const path=a?.walk||this.walk?.path;
-      if(path?.length){
-        const peek=path[Math.min(path.length-1,2)];
-        if(peek.room!==undefined&&this.rooms[peek.room].level===r.level){
-          const next=this.world(peek);
-          x+=clamp((next.x-c.x)*.34,-15,15);y+=clamp((next.y-c.y)*.34,-11,11)
-        }
-      }
-      if(f.rooms.length>1)scale*=.94;
     }else{
+      // One framing rule on every tile, including the last step of a route.
+      // Ease the horizontal and vertical room-centre bias away at thresholds.
       const midX=r.x+r.W/2,midY=r.y+r.H/2-25;
       x=clamp(midX,c.x-b.W/scale*.25,c.x+b.W/scale*.25);
       y=clamp(midY,c.y-b.H/scale*.27,c.y+b.H/scale*.23);
-      if(f.rooms.length>1){x=x*.46+c.x*.54;y=y*.65+(c.y-22)*.35}
+      if(f.rooms.length>1){
+        const edge=clamp(Math.min(v.x-9,r.W-9-v.x,v.y-9,r.H-9-v.y)/55,0,1);
+        x=c.x+(x-c.x)*edge*.46;y=c.y-22+(y-c.y+22)*edge*.65
+      }
+      if(!b.side&&!a){
+        // On short portrait screens keep the feet above the thumb controls.
+        const gap=Math.min(166,b.H*.36);
+        y=Math.max(y,c.y-(b.H*.5-gap)/scale)
+      }
     }
     return {x,y,scale}
   },
@@ -27075,17 +27146,30 @@ Object.assign(House,{
     const a=Live.active,b=this.layout(w,h,a);
     const dt=elapsed??Math.min(.1,Math.max(0,life.t-(this.seenTime??0)));
     this.seenTime=life.t;
-    const goal=this.focus(a,b),reset=!this.cam||this.cam.level!==this.floor.level||this.cam.w!==w||this.cam.h!==h||this.cameraDirty;
-    const snap=reset||!a&&this.mode===2||elapsed>=.5;
-    const cam=this.cam=snap?{...goal}:this.cam;
+    const goal=this.focus(a,b),last=this.cam;
+    const reset=!last||last.level!==this.floor.level||this.cameraDirty||
+      last.viewW!==displayArea.width||last.viewH!==displayArea.height||elapsed>=.5;
     this.cameraDirty=false;
-    if(!snap){
-      const k=1-Math.exp(-dt*(a?.phase==='moving'||this.walk?12:7.4));
-      for(const key of ['x','y','scale'])cam[key]+=k*(goal[key]-cam[key]);
+    // Interpolate the projected origin and scale together. All screen points
+    // now follow straight segments: a stationary pinch anchor stays stationary.
+    // Use viewport coordinates so a live action can change the canvas inset
+    // without first snapping the world to a new centre.
+    const left=c.offsetLeft,top=c.offsetTop;
+    const rate=!a&&this.mode===2?(this.press&&this.pointers.size?36:17):a?.phase==='moving'||!a&&!this.mode?13:9;
+    const k=reset?1:1-Math.exp(-dt*rate);
+    let scale=goal.scale,tx=left+b.x-goal.x*scale,ty=top+b.y-goal.y*scale;
+    if(!reset){
+      const residual=Math.max(Math.abs(tx-last.tx),Math.abs(ty-last.ty),Math.abs(scale-last.scale)*Math.max(w,h));
+      if(residual>.0001){
+        tx=last.tx+(tx-last.tx)*k;ty=last.ty+(ty-last.ty)*k;
+        scale=last.scale+(scale-last.scale)*k
+      }
     }
-    Object.assign(cam,{w,h,b,level:this.floor.level,ox:round(b.x-cam.x*cam.scale),oy:round(b.y-cam.y*cam.scale)});
-    // Bound the backing store on tablets. Logical points stay in CSS pixels.
-    const d=Math.min(1,1344/Math.max(w,h));
+    const ox=tx-left,oy=ty-top;
+    const cam=this.cam={w,h,b,level:this.floor.level,viewW:displayArea.width,viewH:displayArea.height,
+      x:(b.x-ox)/scale,y:(b.y-oy)/scale,tx,ty,ox,oy,scale};
+    // Keep pixel art crisp with bounded high-DPI sampling on phone screens.
+    const d=Math.min(options.lite?1:2,window.devicePixelRatio||1,1536/Math.max(w,h));
     const W=round(w*d),H=round(h*d);
     if(c.width!==W||c.height!==H){c.width=W;c.height=H}
     life.ox=this.here.x+cam.ox/cam.scale;life.oy=this.here.y+cam.oy/cam.scale;
@@ -27668,7 +27752,7 @@ Object.assign(House,{
       if(d.detour)this.hatches(g,d,t);else this.gateway(g,d,t)
     }
     const z=this.here;
-    if(!photo&&this.walk){
+    if(!photo&&this.walk&&!this.walk.steer){
       const q=this.walk.dest,p=this.world(q);
       if(this.rooms[q.room].level===z.level)spriteOf(g,twinkle,p.x,p.y+5+Math.sin(t*5),10,10)
     }
@@ -27683,13 +27767,14 @@ Object.assign(House,{
         add(z,a.depth??hero.y+6,()=>a.hostSeat&&a.sittingAt!==undefined?this.drawSeatHero(g,a):Live.actor(g,hero.x,hero.y+6,.78))
       }
     }else if(!hero.tunnel){
-      const pose=life.pose,walk=!!hero.moving&&!!this.walk;
+      const pose=life.pose,walk=!!hero.moving;
       add(z,pose?.depth??hero.y+6,()=>{
         const x=pose?pose.x:hero.x,y=pose?pose.y:hero.y+6;
         if(!pose)shade(g,x,y-1,11,3);
         const action=pose?.name||(walk?'walk':hero.reach>t?'live-touch':'idle');
         const pic=heroFrame(state.look,pose?'down':hero.dir,action,Math.floor(t*(walk?10:4))%8,t%4<.11,false,-1,state.bloom.attire,state.year.gear,state.year.relic);
-        spriteOf(g,pic,x,y,40,38);if(!pose)Town.cape(g,x,y,.8)
+        // Keep the walker on the same continuous transform as the floor.
+        g.drawImage(pic,x-20,y-38,40,38);if(!pose)Town.cape(g,x,y,.8)
       })
     }
     items.sort((a,b)=>a.y-b.y);for(const job of items)job.draw();
@@ -28033,6 +28118,11 @@ Object.assign(House,{
   lens(){
     const root=$('#homeLens'),bar=$('#homeTravel');
     root.hidden=!this.active;
+    $('#life').classList.toggle('roam',this.active);
+    if(!this.active)this.releaseInput();
+    else if(this.mode){this.arrows.clear();this.finger=null;this.steer(0,0)}
+    this.blank=null;this.near=null;
+    $('#homeNear').hidden=true;$('#homePad').hidden=!this.active||!!this.mode;
     if(!this.active)$('#life').classList.remove('below');
     if(!this.active){bar.hidden=true;return}
     const b=(op,name,title=name)=>'<button type="button" data-view="'+op+'" title="'+title+'" aria-label="'+title+'">'+name+'</button>';
@@ -28046,6 +28136,9 @@ Object.assign(House,{
   travelBar(){
     const bar=$('#homeTravel'),w=this.walk;
     const offer=this.waiting;
+    const busy=!!(offer||w?.label||life.hero?.tunnel);
+    $('#homePad').hidden=!this.active||!!this.mode||busy;
+    if(!this.active||this.mode||w)$('#homeNear').hidden=true;
     const below=!!(this.active&&!Live.active&&w&&life.hero.tunnel);
     $('#life').classList.toggle('below',below);
     if(!this.active||Live.active||!w||!w.label&&!offer&&!below){bar.hidden=true;return}
@@ -28055,7 +28148,7 @@ Object.assign(House,{
   },
   askDoor(e){
     if(this.waiting===e)return;
-    this.waiting=e;
+    this.waiting=e;this.releaseInput();
     if(Live.active)Live.panel('前面是手动门','开门后继续走，经过后门会保持打开',Live.B('开门','handle',true),'','取消');
     else this.travelBar()
   },
@@ -28080,6 +28173,7 @@ Object.assign(House,{
     if(!this.active||Live.active||menu||this.press||!this.cam)return;
     this.ensure(true);
     if(this.underFocus())return;
+    this.releaseInput();
     if(this.mode===1){
       const c=this.screen(q),hit=this.labels?.find(b=>c.x>=b.x&&c.x<b.x+b.w&&c.y>=b.y&&c.y<b.y+b.h);
       if(hit)return this.room(hit.id)
@@ -28093,7 +28187,7 @@ Object.assign(House,{
       }
     }
     const hit=estateHit(q);
-    if(hit?.i===-2)return this.go(this.spots(this.rooms[0],this.box)[0],()=>Ease.furniture('fridge'),'便携冰箱');
+    if(hit?.i===-2)return this.openBox();
     if(hit)return this.visit(hit.i);
     for(const r of this.floor.rooms){
       const {x,y}=this.local(r,q);
@@ -28121,7 +28215,12 @@ Object.assign(House,{
       case 'all':this.mode=1;break;
       case 'follow':this.mode=0;this.free=null;break;
       case 'free':this.pan();note('拖动看房 · 双指缩放 · 点跟随回到身边');break;
-      case 'plus':case 'minus':this.pan();this.free.scale*=op==='plus'?1.25:.8;break
+      case 'plus':case 'minus':{
+        this.pan();
+        const c=this.cam,b=c.b,p=this.world(life.hero),u=(p.x-c.x)*c.scale,v=(p.y-17-c.y)*c.scale;
+        const visible=Math.abs(u)<b.W*.47&&Math.abs(v)<b.H*.47;
+        return this.zoomAt(op==='plus'?1.25:.8,visible?u:0,visible?v:0)
+      }
     }
     this.lens();drawEstate()
   },
@@ -28130,22 +28229,32 @@ Object.assign(House,{
     const {x,y,scale}=this.cam;
     this.free={x,y,scale};this.mode=2;this.lens()
   },
+  zoomAt(factor,u,v){
+    const q=this.free,b=this.cam.b,scale=clamp(q.scale*factor,b.full*.8,b.base*3);
+    const change=1/q.scale-1/scale;
+    q.x+=u*change;q.y+=v*change;q.scale=scale
+  },
   fingers(){
     const [a,b]=this.pointers.values();
     return {u:b?(a.u+b.u)/2:a.u,v:b?(a.v+b.v)/2:a.v,length:b?Math.max(6,Math.hypot(b.u-a.u,b.v-a.v)):1}
   },
-  grab(){
-    const c=this.cam,p=this.fingers();
-    this.grip={...p,scale:c.scale,x:(p.u-c.ox)/c.scale,y:(p.v-c.oy)/c.scale};
-    this.press=true;life.tap=null;life.pendingTap=null;this.pan()
+  grab(rebase=false){
+    const p=this.fingers(),b=this.cam.b;
+    if(!this.press){this.arrows.clear();this.finger=null;this.steer(0,0)}
+    this.pan();
+    const c=rebase?this.free:this.cam;
+    this.grip={...p,scale:c.scale,x:c.x+(p.u-b.x)/c.scale,y:c.y+(p.v-b.y)/c.scale};
+    this.press=true;life.tap=null;life.pendingTap=null
   },
   install(){
+    this.installPad();
     for(const panel of [$('#homeLens'),$('#homeTravel')])panel.addEventListener('click',e=>{
       const op=e.target.closest('button')?.dataset.view;if(op){e.stopPropagation();audioBox.unlock();this.view(op)}
     });
     const c=estateCanvas;
     c.addEventListener('pointerdown',e=>{
       if(!this.active||menu||Live.active||!this.cam||this.underFocus()||e.button!==0)return;
+      if(this.pointers.size>=2){life.tap=life.pendingTap=null;return}
       const q=this.pointer(e);
       this.pointers.set(e.pointerId,q);
       try{c.setPointerCapture(e.pointerId)}catch{}
@@ -28162,23 +28271,232 @@ Object.assign(House,{
       const p=this.fingers(),a=this.grip,b=this.cam.b;
       const scale=clamp(a.scale*p.length/a.length,b.full*.8,b.base*3);
       this.free={scale,x:a.x-(p.u-b.x)/scale,y:a.y-(p.v-b.y)/scale};
-      drawEstate()
+      // The animation loop draws once for both touch events.
     });
     const lift=e=>{
       if(!this.pointers.delete(e.pointerId))return;
-      if(this.press){life.tap=life.pendingTap=null;if(this.pointers.size&&this.active)this.grab()}
+      if(this.press){life.tap=life.pendingTap=null;if(this.pointers.size&&this.active)this.grab(true)}
     };
     for(const name of ['pointerup','pointercancel','lostpointercapture'])c.addEventListener(name,lift);
     c.addEventListener('wheel',e=>{
       if(!this.active||menu||Live.active||this.underFocus())return;
       e.preventDefault();const q=this.pointer(e),b=this.cam.b;this.pan();
-      const scale=clamp(this.cam.scale*Math.exp(-e.deltaY*.0016),b.full*.8,b.base*3);
-      this.free={scale,x:q.x-(q.u-b.x)/scale,y:q.y-(q.v-b.y)/scale};drawEstate()
+      this.zoomAt(Math.exp(-e.deltaY*.0016),q.u-b.x,q.v-b.y)
     },{passive:false});
     window.addEventListener('blur',()=>{this.pointers.clear();life.tap=life.pendingTap=null})
   }
 });
 // Event binding runs after the shared UI has initialized.
+
+</script>
+<script>
+// house-controls.js
+'use strict';
+// Direction input belongs to the room, never to the outdoor combat joystick.
+Object.assign(House,{
+  arrows:new Set(),
+  bindings:{KeyW:'up',ArrowUp:'up',KeyA:'left',ArrowLeft:'left',KeyS:'down',ArrowDown:'down',KeyD:'right',ArrowRight:'right'},
+  directions:['up','right','down','left'],
+  canDrive(){return this.active&&!menu&&!Live.active&&!life.hero.tunnel&&!this.waiting&&!this.walk?.path[0]?.stair},
+  releaseInput(){
+    this.pointers.clear();this.grip=null;this.press=false;
+    this.arrows.clear();this.finger=null;
+    this.steer(0,0);
+    life.pendingTap=life.tap=null
+  },
+  key(code,down){
+    if(!down){
+      if(this.arrows.delete(code))this.readKeys();
+      return
+    }
+    if(!this.canDrive())return;
+    if(code==='KeyE'||code==='KeyQ'){this.interact(code==='KeyQ');return true}
+    if(!this.bindings[code])return;
+    this.arrows.add(code);this.readKeys();return true
+  },
+  readKeys(){
+    const has=d=>+this.arrows.has(d);
+    const value=(a,b)=>Math.max(has(a),has(b));
+    this.steer(value('ArrowRight','KeyD')-value('ArrowLeft','KeyA'),value('ArrowDown','KeyS')-value('ArrowUp','KeyW'))
+  },
+  steer(x,y){
+    if(this.axis?.x===x&&this.axis.y===y)return;
+    const start=!this.axis?.x&&!this.axis?.y;
+    this.axis={x,y};
+    for(const b of $$('#homePad button')){
+      const d=b.dataset.step;
+      b.classList.toggle('pressed',d==='up'?y<0:d==='down'?y>0:d==='left'?x<0:x>0)
+    }
+    if(!x&&!y){
+      if(this.active&&!Live.active&&(!this.walk||this.walk.steer))life.hero.moving=false;
+      return
+    }
+    if(!this.canDrive())return;
+    if(this.mode){this.mode=0;this.free=null;this.lens()}
+    life.pose=null;life.tap=life.pendingTap=null;
+    const first=this.walk?.path[0];
+    if(this.walk&&!this.walk.steer&&!first?.bridge&&!first?.under)this.cancel();
+    // A short tap between two animation frames still nudges the character.
+    if(start&&!this.walk)this.drive(1/45)
+  },
+  drive(dt){
+    const v=life.hero,{x,y}=this.axis,r=this.here;
+    v.moving=false;
+    if(this.walk?.steer){
+      const w=this.walk,d=w.steer;
+      if(d.edge.mode===0)d.edge.until=life.t+.55;
+      if(!x&&!y||this.waiting)return;
+      const forward=[-y,x,y,-x][d.dir];
+      // Walk back over the part of the threshold already traversed, including
+      // the bend between unequal rooms. Never jump to the other side of a wall.
+      if(forward<0){
+        if(!w.path[0]?.bridge){this.cancel();return}
+        const back=this.rooms[d.to].doors.find(k=>k.edge===d.edge);
+        const passed=w.track.slice(0,w.track.length-w.path.length);
+        w.track.reverse();w.path=passed.reverse();
+        w.steer=back;w.dest=d.out
+      }
+      if(this.move(v,w.path,dt,89))this.arrived();
+      return
+    }
+    if(!x&&!y||!this.canDrive())return;
+    const dir=x&&!y?x>0?1:3:y>0?2:0;
+    v.dir=this.directions[dir];
+    const dx=x*89*dt/Math.hypot(x,y),dy=y*89*dt/Math.hypot(x,y);
+    // Sweep the feet along each axis in short steps, allowing wall sliding.
+    const clear=(a,b)=>{
+      if(a<9||a>r.W-9||b<9||b>r.H-9)return false;
+      for(const i of [-5,5])for(const j of [-4,4])
+        if(r.grid[Math.floor((a+i)/18)+Math.floor((b+j)/18)*r.w]!==0)return false;
+      return true
+    };
+    const steps=Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))/1.5);
+    for(let i=0;i<steps;i++){
+      if(x){
+        const a=clamp(v.x+dx/steps,9,r.W-9);
+        if(a!==v.x&&clear(a,v.y)){v.x=a;v.moving=true}
+      }
+      if(y){
+        const b=clamp(v.y+dy/steps,9,r.H-9);
+        if(b!==v.y&&clear(v.x,b)){v.y=b;v.moving=true}
+      }
+    }
+    if(x&&y)return;
+    const d=r.doors.find(k=>!k.edge.detour&&k.dir===dir&&distance(k.out,v)<=9&&
+      (x?v.x===k.out.x:v.y===k.out.y));
+    if(!d)return;
+    // Start only on the actual opening. A closed door is operated explicitly.
+    const e=d.edge;
+    if(e.mode===2&&!e.manual){
+      this.walk={dest:d.out,path:[{...d.out,latch:e}],after:()=>this.go(d.in)};
+      this.releaseInput();this.askDoor(e);return
+    }
+    const path=this.path(v,d.in);
+    if(path?.some(q=>q.bridge===e)){
+      const track=[d.out,...path.filter(p=>p.bridge)];
+      this.walk={steer:d,track,path,dest:d.in}
+    }
+  },
+  installPad(){
+    const pad=$('#homePad');
+    const point=e=>{
+      const p=elementPoint(pad,e),x=p.u-.5,y=p.v-.5;
+      if(Math.hypot(x,y)<.092)return this.steer(0,0);
+      this.steer(Math.abs(x)>.48*Math.abs(y)?Math.sign(x):0,Math.abs(y)>.48*Math.abs(x)?Math.sign(y):0)
+    };
+    pad.addEventListener('pointerdown',e=>{
+      if(!this.canDrive()||this.finger!=null||e.button!==0)return;
+      e.preventDefault();e.stopPropagation();this.finger=e.pointerId;
+      pad.setPointerCapture(e.pointerId);point(e)
+    });
+    pad.addEventListener('pointermove',e=>{if(this.finger===e.pointerId)point(e)});
+    for(const name of ['pointerup','pointercancel','lostpointercapture'])pad.addEventListener(name,e=>{
+      if(this.finger===e.pointerId){this.finger=null;this.readKeys()}
+    });
+    pad.addEventListener('click',e=>{
+      // Keyboard or assistive activation of a specific on-screen arrow.
+      if(e.detail||!this.canDrive())return;
+      const d=e.target.dataset.step;if(!d)return;
+      this.steer(+(d==='right')-(d==='left'),+(d==='down')-(d==='up'));this.readKeys()
+    });
+    $('#homeNear').addEventListener('click',e=>{
+      const b=e.target.closest('button');if(!b)return;
+      e.stopPropagation();this.interact(b.id==='homeNext')
+    })
+  },
+  activities:{
+    bed:'上床睡觉',double:'上床睡觉',sofa:'坐下休息',bench:'坐下休息',rocker:'坐下休息',swing:'坐下休息',
+    cushion:'坐下休息',chair:'坐下休息',piano:'弹钢琴',fish:'照料小鱼',tub:'泡个澡',shelf:'读故事',
+    work:'动手制作',record:'切换音乐',collect:'陈列收藏',closet:'挑选穿搭',vanity:'挑选穿搭',
+    fridge:'存取料理',stove:'下厨做饭',sink:'下厨做饭',oven:'烘焙点心',table:'摆桌用餐',pot:'照料花盆',
+    petbed:'唤宠物休息',den:'唤宠物休息',bowl:'唤宠物吃饭',ball:'和宠物玩',toy:'和宠物玩',cat:'玩猫爬架',
+    hearth:'生火取暖',scope:'观星',forge:'加工矿石',wine:'酿果汁',tea:'喝茶',easel:'画画',
+    well:'许个愿',bear:'抱一抱',clock:'看看时间'
+  },
+  nearby(){
+    const r=this.here,v=life.hero,items=[];
+    const offer=(f,i)=>{
+      const def=furnishing[f.id],k=def[0];
+      const action=this.activities[k]||(k==='tv'?(f.on?'关闭电视':'打开电视'):k==='lamp'||def[5]===4?(f.on?'关灯':'开灯'):null);
+      if(!action)return;
+      const [w,h]=this.size(f),left=f.x*18,top=f.y*18;
+      const dx=clamp(v.x,left,left+w*18)-v.x,dy=clamp(v.y,top,top+h*18)-v.y;
+      const dist=Math.hypot(dx,dy);
+      if(dist>23||!this.spots(r,f).some(p=>distance(p,v)<=19))return;
+      const facing=this.face({x:0,y:0},{x:dx,y:dy})===v.dir;
+      items.push({i,f,action,name:f.portable?'便携冰箱':def[1],score:dist-(facing?5:0)})
+    };
+    for(const {f,i} of r.items)offer(f,i);
+    if(this.box&&r.id===0)offer(this.box,-2);
+    for(const d of r.doors)if(d.edge.detour&&distance(v,d.out)<17)
+      items.push({i:-10-d.to,door:d,name:Dream.label(d.to),action:'走地下通道',score:distance(v,d.out)+10});
+    return items.sort((a,b)=>a.score-b.score||a.i-b.i)
+  },
+  context(cycle=false){
+    const tray=$('#homeNear'),v=life.hero;
+    if(!this.canDrive()||this.mode||this.walk||this.press&&this.pointers.size){
+      tray.hidden=true;this.near=this.choice=this.blank=null;return
+    }
+    const prev=this.near;
+    if(this.blank?.r===this.here&&v.x===this.blank.x&&v.y===this.blank.y)return;
+    this.blank=null;
+    if(!cycle&&prev&&prev.r===this.here&&prev.x===v.x&&prev.y===v.y&&prev.dir===v.dir&&prev.on===prev.f?.on)return;
+    const options=this.nearby();
+    if(!options.length){this.blank={r:this.here,x:v.x,y:v.y};tray.hidden=true;this.choice=null;this.near=null;return}
+    let i=options.findIndex(q=>q.i===prev?.i&&q.f===prev.f);
+    if(cycle&&i>=0){i=(i+1)%options.length;this.choice=options[i].i}
+    else if(i<0||this.choice!==prev.i&&options[i].score>options[0].score+3){i=0;this.choice=null}
+    const q=options[i];
+    this.near={...q,r:this.here,x:v.x,y:v.y,dir:v.dir,on:q.f?.on,count:options.length,position:i};
+    const next=$('#homeNext');
+    if(!prev||i!==prev.position||options.length!==prev.count){
+      next.hidden=options.length<2;
+      next.textContent='切换  '+(i+1)+' / '+options.length
+    }
+    if(!prev||prev.i!==q.i||prev.f!==q.f||prev.action!==q.action||tray.hidden){
+      $('#homeUse small').textContent=q.name;$('#homeUse b').textContent=q.action;
+      const src=q.door?icon('home'):q.f.portable?this.portable():furnishingArt(q.f);
+      const g=$('#homeUse canvas').getContext('2d'),z=Math.min(36/src.width,36/src.height);
+      g.clearRect(0,0,36,36);g.imageSmoothingEnabled=false;
+      g.drawImage(src,round(18-src.width*z/2),round(18-src.height*z/2),round(src.width*z),round(src.height*z))
+    }
+    tray.hidden=false
+  },
+  interact(cycle){
+    if(!this.canDrive()||this.mode||this.walk)return;
+    const prev=this.near;
+    this.context(cycle);
+    const q=this.near;
+    if(cycle||!q||prev?.i!==q.i||prev.f!==q.f)return;
+    this.releaseInput();
+    if(q.door)return this.go(q.door.in,null,Dream.label(q.door.to));
+    if(q.i===-2)return this.openBox();
+    if(this.list[q.i]===q.f)this.visit(q.i)
+  },
+  openBox(){
+    return this.go(this.spots(this.rooms[0],this.box)[0],()=>Ease.furniture('fridge'),'便携冰箱')
+  }
+});
 
 </script>
 <script>
@@ -29473,7 +29791,7 @@ function doAction(command){
   }
 }
 function resetInputs(){
-  Town.release();
+  Town.release();House.releaseInput();
   keys.clear();held.clear();resetPad();
   game.fight.queued=0;game.fight.pursuit=null;
   for(const el of $$('[data-spell]'))el.classList.remove('pressed');
@@ -29591,6 +29909,7 @@ addEventListener('keydown',e=>{
   if(menu)return;
   if(['Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault();
   if(e.repeat)return;
+  if(House.active&&House.key(e.code,true)){e.preventDefault();return}
   keys.add(e.code);
   if(Town.active){if(e.code==='KeyM')Town.command('map');if(e.code==='Space')Town.command('use');return;}
   if(life.active)return;
@@ -29601,6 +29920,7 @@ addEventListener('keydown',e=>{
   if(e.code==='KeyM')openMenu('map');
 });
 addEventListener('keyup',e=>{
+  House.key(e.code,false);
   keys.delete(e.code);
   const id={Space:0,KeyQ:1,KeyE:2,KeyR:3,KeyF:4}[e.code];
   if(id!==undefined)$('[data-spell="'+id+'"]').classList.remove('pressed');
