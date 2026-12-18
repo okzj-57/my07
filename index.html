@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
   <meta name="theme-color" content="#7ebf64">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <title>花语森林 · 烟火人间 V1.27</title>
+  <title>花语森林 · 有来有往 V1.28</title>
   <link rel="icon" href="data:,">
   <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -1518,6 +1518,23 @@ small,.sub{font-size:13px;line-height:1.45;color:#8a5139}
 @container forest (max-width:450px){#hollow{left:auto;right:var(--right);transform:none;max-width:calc(100% - 102px);padding:6px 10px}}
 
 </style>
+  <style>
+#roadSign{position:absolute;z-index:20;bottom:clamp(138px,23%,203px);left:50%;transform:translateX(-50%);min-height:38px;max-width:min(86%,345px);padding:6px 15px;border:2px solid #512e39;border-radius:9px;background:#ffedb5;color:#58312d;font-size:14px;line-height:1.3;font-weight:bold;box-shadow:inset 0 -3px #f2b665,0 3px #54353880;white-space:normal;touch-action:manipulation}
+#roadSign:active{transform:translate(-50%,2px)}
+#roadSign.rdBeat{background:#c5f2ac;box-shadow:inset 0 -3px #87bd71,0 3px #5035397a}
+#roadSign.rdFilm{background:#472f3be8;box-shadow:none;color:#fff2ba;pointer-events:none}
+#overlay:not([hidden])~#roadSign,#roadSign[hidden]{display:none}
+@container (max-height:365px){#viewport[data-direction=landscape] #roadSign{bottom:calc(var(--bottom,0px) + 51px);font-size:12px;min-height:31px}}
+.roadHead{display:flex;align-items:center;gap:14px;padding:10px 12px;border:2px solid #cb8455;border-radius:10px;background:linear-gradient(150deg,#fff7d9,#ffe8ae);margin:6px 0 10px;color:#65392e}
+.roadHead .preview{width:62px;height:62px;object-fit:contain;image-rendering:pixelated;flex-shrink:0}
+.roadHead b,.roadHead small{display:block;line-height:1.5}
+.roadHead b{font-size:17px}.roadHead small{font-size:13px;color:#864731}
+.rdPhoto{width:100%;max-height:45vh;object-fit:contain;display:block;image-rendering:pixelated;margin:4px auto 10px;background:#f8dca0}
+.rdSteps{display:flex;gap:3px}.rdSteps i{flex:1;border-radius:3px;background:#e6c18a;height:6px}.rdSteps i.on{background:#5f9d6c}
+.rdTag{display:inline-block;margin:2px;padding:3px 6px;background:#ffe0ab;font-size:12px;border-radius:6px}.rdTag.got{background:#cdeca8;color:#315832}
+#viewport[data-direction=landscape] #roadSign{bottom:calc(var(--bottom,0px) + 56px);max-width:42%;font-size:13px;min-height:33px;padding:4px 10px}
+
+</style>
 </head>
 <body>
   <div id="viewport">
@@ -1614,6 +1631,7 @@ small,.sub{font-size:13px;line-height:1.45;color:#8a5139}
       <div id="scroll"></div>
     </section></div>
     <input id="loadFile" type="file" accept=".json,application/json,text/plain" hidden>
+    <button class="plate" id="roadSign" data-ease="road notice" hidden></button>
     <div id="toast" role="status" hidden></div>
     <aside id="moment" class="plate" role="status" hidden><canvas id="momentArt" width="256" height="130" aria-hidden="true"></canvas><b></b><span></span><button class="plate" id="skipMoment" aria-label="跳过动画">跳过</button></aside>
     <section id="living" aria-label="主场景活动" hidden>
@@ -1686,7 +1704,7 @@ const nowSec = ()=>Date.now()/1000;
 const sproutTime = p=>p ? Math.max(0,Math.ceil(p.end-nowSec())) : 0;
 
 function newSave() {
-  return {version:Journey.version,homeAlbum:Hearth.empty(),...Journey.fresh(),year:Year.fresh(),town:newTown(),bloom:newBloom(),estate:newEstate(),pack:newPack([0]),x:0,y:0,zone:0,gold:36,xp:0,level:1,hp:5,wand:1,berries:3,crystals:0,
+  return {version:Journey.version,homeAlbum:Hearth.empty(),outings:Road.fresh(),...Journey.fresh(),year:Year.fresh(),town:newTown(),bloom:newBloom(),estate:newEstate(),pack:newPack([0]),x:0,y:0,zone:0,gold:36,xp:0,level:1,hp:5,wand:1,berries:3,crystals:0,
     quest:0,count:{kills:0,harvest:0,bee:0,ghost:0,shade:0,boss:0},catalog:Array(7).fill(0),
     plots:[null,null,null], look:[0,0,0], owned:[[0],[0],[0]], decor:[0,0,0], pet:0, friends:[0],
     minutes:540, music:true, sfx:true, day:1, loops:0, goal:0, cooldown:[0,0,0]};
@@ -1818,7 +1836,7 @@ class Forest {
     const gold=b[4]+petGift(s,'coin')+bonus+foodBonus(s,'gold'),rare=k>=4 || (s.count.kills%3===2);
     this.hazards=this.hazards.filter(h=>h.owner!==m);
     if(k===6){this.victory=2;this.shake=.22;this.emit('sound','level');}
-    m.down=k===6?36:14; m.wind=0; m.anger=0;
+    Road.victory(this,m);m.down=k===6?36:14; m.wind=0; m.anger=0;
     if(this.lock===m) this.lock=null;
     const before=currentQuest(s);
     if(m.seasonId===undefined)Wilds.battle(s,0);
@@ -2119,7 +2137,7 @@ class Forest {
     }
     for(let i=0;i<3;i++)s.cooldown[i]=Math.max(0,s.cooldown[i]-dt);
     this.fight.tick(dt);
-    if(input.x||input.y){this.storyWalk=null;this.stopWalking()}
+    if(input.x||input.y){if(this===game)Road.walk=null;this.storyWalk=null;this.stopWalking()}
     let {x,y}=this.fight.steer(input);
     if(this.follow && (this.follow.down||distance(this.follow,s)<76)){
       if(!this.follow.down){
@@ -3749,13 +3767,13 @@ function duetCard(id){
 // newKeys follows the schema revisions. V1.25 adds the exploration journal.
 // V1.22 to V1.24 each have their own key. Read newest first.
 const legacyKey='huayu-forest-v1',previousKey='huayu-forest-v1.1',estateKey='huayu-forest-v1.2',palKey='huayu-forest-v1.3',bloomKey='huayu-forest-v1.4',townKey='huayu-forest-v1.5',yearKey='huayu-forest-v1.6',newKeys=['huayu-forest-v1.7','huayu-forest-v1.8','huayu-forest-v1.9','huayu-forest-v1.9.1','huayu-forest-v1.10','huayu-forest-v1.11','huayu-forest-v1.12','huayu-forest-v1.13','huayu-forest-v1.14','huayu-forest-v1.15','huayu-forest-v1.16','huayu-forest-v1.17','huayu-forest-v1.19','huayu-forest-v1.20','huayu-forest-v1.21','huayu-forest-v1.25'],
-  saveKey='huayu-forest-v1.27',archiveKey=saveKey+'.snapshots',undoKey=saveKey+'.before-import';
+  saveKey='huayu-forest-v1.28',archiveKey=saveKey+'.snapshots',undoKey=saveKey+'.before-import';
 const limits=[.8,5.01,13.01];
 const intRange=(v,a,b)=>Number.isSafeInteger(v)&&v>=a&&v<=b;
 const countValue=v=>intRange(v,0,999999999);
 function validateSave(s){
   const d=newSave();
-  if(!s||typeof s!=='object'||s.version!==Journey.version||!Journey.valid(s)||!Hearth.valid(s)||!validTown(s)||!Year.valid(s)||Object.keys(s).length!==Object.keys(d).length||!validEstate(s.estate,s.villa,s.dream)||!Town.validAwards(s)||!validBloom(s))return false;
+  if(!s||typeof s!=='object'||s.version!==Journey.version||!Journey.valid(s)||!Hearth.valid(s)||!Road.valid(s)||!validTown(s)||!Year.valid(s)||Object.keys(s).length!==Object.keys(d).length||!validEstate(s.estate,s.villa,s.dream)||!Town.validAwards(s)||!validBloom(s))return false;
   if(!Object.keys(d).every(k=>Object.hasOwn(s,k)&&(Array.isArray(d[k]) ?
     Array.isArray(s[k])&&(k==='friends'||s[k].length===d[k].length) :
     typeof d[k]==='number'?Number.isFinite(s[k]):typeof s[k]===typeof d[k])))return false;
@@ -3790,6 +3808,7 @@ function parseSave(raw){
   Journey.upgrade(data);
   // Optional V1.27 extension. An existing but malformed album is rejected.
   if(data?.version===Journey.version&&!Object.hasOwn(data,'homeAlbum'))data.homeAlbum=Hearth.empty();
+  if(data?.version===Journey.version&&!Object.hasOwn(data,'outings'))data.outings=Road.fresh();
   if(classic&&data.calendar)data.calendar.legacyThrough=data.day;
   if(frontierUpgrade&&data?.realms?.clues)for(let i=0;i<5;i++)if(data.frontier.seen[i]&4)data.realms.clues[i]=1;
   if(!validateSave(data))throw Error('无法识别这个存档');
@@ -3813,7 +3832,7 @@ function checkpoint(data){
   checkpointTime=Date.now();
 }
 function priorEdition(suffix=''){
-  for(const key of [yearKey,...newKeys.slice(0,-1),'huayu-forest-v1.22','huayu-forest-v1.23','huayu-forest-v1.24',newKeys[newKeys.length-1],'huayu-forest-v1.26'].reverse()){
+  for(const key of [yearKey,...newKeys.slice(0,-1),'huayu-forest-v1.22','huayu-forest-v1.23','huayu-forest-v1.24',newKeys[newKeys.length-1],'huayu-forest-v1.26','huayu-forest-v1.27'].reverse()){
     const raw=localStorage.getItem(key+suffix);if(raw!==null)return raw;
   }
   return null;
@@ -6201,7 +6220,7 @@ class View {
     const list=[];
     if(!this.postcard){
     Frontier.draw(this,list,t);Trail.world(this,list,t);Hunt.world(g,list,t);Wilds.world(this,list,t);
-    Fable.world(this,list,t);Nature.draw(this,list,t,skyLight);
+    Fable.world(this,list,t);Road.draw(this,list,t);Nature.draw(this,list,t,skyLight);
     }
     if(!s.zone)Year.drawYard(g,-164,67,.91);
     for(const prop of world.props) {
@@ -6304,7 +6323,7 @@ class View {
     Atmosphere.feet(g,s.x,s.y,14,4,skyLight.jump);
     if(lit)ForestLife.add(this,lit,list);
     list.push([s.y,()=>{
-      if(Live.active)Live.actor(g,s.x,s.y,1);else drawActor(g,game);
+      if(Live.active)Live.actor(g,s.x,s.y,1);else if(!Road.actor(g,s))drawActor(g,game);
       if(!Live.active&&lit?.under){
         g.save();g.globalAlpha=.18;spriteOf(g,Daylight.mask(lit.hero),s.x,s.y+16);g.restore()
       }
@@ -6681,7 +6700,7 @@ function drawMinimap(canvas,large=false){
   }
   for(const foe of game.foes)if(!foe.down&&!foe.masked&&(large||distance(s,foe)<180))dot(foe,near?4:large?2.4:1.4,'#ff5e69');
   for(const p of game.caches)if(!s.bloom.chests[p.id]&&(large||distance(s,p)<83))spriteOf(g,chest(false),px(p.x),py(p.y)+5,near?19:large?14:9,near?19:large?14:9);
-  Wilds.markers(game,dot,large);
+  Wilds.markers(game,dot,large);if(large)Road.map(g,dot,px,py);
   const hint=Fable.target(game);if(hint&&(large||distance(s,hint)<120))dot(hint.kind==='b'?hint:hint.near,large?6:3,'#ffbd54','#943941');
   for(const p of Hunt.points(game))dot(p,large?5:3,'#a1ffae','#247252');
   for(const p of Trail.points(game))dot(p,large?5:3,'#ffe544','#82472d');
@@ -9211,7 +9230,7 @@ Town.addItem=(s,id,n)=>{
   else {s.town.stock[id-38]+=n;if(n>0)s.town.seen[id-38]=true;}
 };
 Town.friend=(s,id,n)=>{
-  const p=s.town.contacts[id];p.met=true;p.love=Math.min(100,p.love+n);
+  const p=s.town.contacts[id];p.met=true;p.love=Math.min(100,p.love+n);if(n>0)Road.contact(s,id);
 };
 Town.openSite=(s,id)=>!!Town.shops[id]&&s.town.level>=Town.shops[id].lv;
 Town.arrived=(s,id)=>!!Town.people[id]&&s.town.level>=Town.people[id].lv;
@@ -9335,6 +9354,8 @@ Town.record=(s,type,what)=>{
 Town.personRule=(s,id,op,arg)=>{
   if(!Town.arrived(s,id))return false;
   const t=s.town,p=t.contacts[id],f=Town.people[id],h=Town.hearts(p),day=s.day;
+  if((op==='invite'||op==='walk')&&Road.bound(s,id))return false;
+  if((op==='invite'&&h>=5||op==='walk'&&h>=7)&&s.outings.team.includes(id))Road.drop(s,id);
   const gain=(n,label)=>{
     const before=p.love;Town.friend(s,id,n);
     return label+(p.love>before?' · 好感 +'+(p.love-before):'');
@@ -9349,7 +9370,11 @@ Town.personRule=(s,id,op,arg)=>{
     case 'gift':
       if(h<2||!intRange(arg,0,157)||!Town.itemCount(s,arg)||p.gift===day)return false;
       Town.addItem(s,arg,-1);p.gift=day;Fable.remember(s,id,1,arg);
-      return gain(f.fav===arg?19:f.dislike===arg?1:arg>=28&&arg<38?14:10,f.fav===arg?'正是最喜欢的！':f.dislike===arg?'谢谢你的心意':'收到礼物了');
+      if(f.dislike===arg&&arg!==f.fav){
+        Road.lower(s,id,1);s.outings.mood[id]=0;
+        return '谢谢你想着我，这个下次就不用带啦。'
+      }
+      return gain(f.fav===arg?19:arg>=28&&arg<38?14:10,f.fav===arg?'正是最喜欢的！':'收到礼物了');
     case 'help':
       if(!h||p.help===day||!Town.blue(s,id))return false;
       p.help=day;Fable.remember(s,id,5,0);return gain(8,'心情好些了');
@@ -10171,6 +10196,10 @@ Town.draw=()=>{
   for(const [i,p] of Town.spots.entries())if(inFrame(p.x,p.y)&&s.harvest[i]<=Town.now()){
     shade(g,p.x,p.y,7,2);spriteOf(g,icon(['tree','crystal','starflower'][p.kind]),p.x,p.y-1+Math.sin(i+t*3)*2,16,16);
     g.fillStyle=milk;g.fillRect(p.x+6,p.y-16,3,1);g.fillRect(p.x+7,p.y-17,1,3);
+  }
+  if(state.outings.goals[0]===4095&&inFrame(829,673)){
+    add(673,()=>spriteOf(g,Road.greenhouse(),829,673));
+    tag(829,599,'四季温室','go 14','shop');lights.push([829,634,37])
   }
   Trail.townLights(add,lights);
   for(const [i,[k,u,v]] of s.decor.entries()){
@@ -11044,7 +11073,7 @@ const Year={
      y.years.unshift(Year.annual(s));if(y.years.length>10)y.years.pop();y.base=Year.stats(s);
      Year.log(s,6);
    }
-   s.day++;Kitchen.dawn(s);s.wilds.rescue=0;Cycle.pass(s,-1,s.minutes);Dream.morning(s);
+   Road.dawn(s);s.day++;Kitchen.dawn(s);s.wilds.rescue=0;Cycle.pass(s,-1,s.minutes);Dream.morning(s);
    Year.log(s,0,Year.season(s));
    if(s===state){
      const i=Year.festival(s),b=Year.born(s),next=Year.born({day:s.day+1});
@@ -14827,7 +14856,7 @@ Object.assign(Frontier,{
     if(m.down)return;
     const s=g.s,f=s.frontier,z=s.zone,r=m.r;
     Blossom.free(g,m);Fable.battle(s,m,m===g.encounter);
-    m.down=33;m.hp=0;m.anger=0;
+    Road.victory(g,m);m.down=33;m.hp=0;m.anger=0;
     if(m===g.lock)g.lock=null;
     g.hazards=g.hazards.filter(h=>h.owner!==m);
     g.effect(m.x,m.y,[milk,'#ffb7c3',gold],23);
@@ -17097,6 +17126,7 @@ Object.assign(Dream,{
    const s=state,t=s.town,d=s.dream,ids=this.invited(),p=t.contacts[x],person=Town.people[x];
    let txt='';
    if(Live.on&&ids.length&&['serve','party','birthday'].includes(op))return Dine.gather(op,x,ids);
+   if(op==='invite'&&Road.bound(s,x))return note('朋友还有约，等这次行程结束再邀请吧。');
    if(op==='invite'&&House.active&&House.private(House.levels[1].porch))return note('入户房间已上锁，先到户型图解锁吧');
    if(op==='auto')d.auto=1-d.auto;
    else if(op==='bye'){ids.forEach(i=>this.leave(i));this.lastDish=null;txt='送朋友们回家了。'}
@@ -19821,6 +19851,8 @@ Object.assign(Fable,{
     if(s.fable?.escort===i)return spot(-3,'野外同行');
     if(s.town.walk===i)return spot(-1,'同行中');
     if(s.town.guest===i||s.dream?.guests.includes(i))return spot(-2,'在你家');
+    const trip=Road.away(s,i);
+    if(trip)return spot(-4,trip.label,trip.act);
     if(h<6+i%3*.22||h>=sleep)return spot(f.home,'在家','睡觉');
     if(h<7)return spot(f.home,'晨间整理',i===0?'浇花':'扫地');
     if(h<8+(i%3)*.25)return spot(route[0],'买早餐','购物');
@@ -19853,6 +19885,8 @@ Object.assign(Fable,{
     ][type];
     const list=[],push=(id,line,weight=1)=>list.push({id,line,weight});
     
+    const personal=Road.recall(s,i);
+    if(personal)push(37,personal,16);
     if(day&&s.day-day<=3)push(14,(day===s.day?'':day+1===s.day?'昨天的事我还记得。':'前几天见到你真好。')+memory,12);
     if(!p.met)push(15,'你好，我是'+f.name+'，在'+Town.shops[f.work].name+'工作。'+f.greet,14);
     if(last&&s.day-last>=5)push(16,'有'+(s.day-last)+'天没见了！我常往'+Town.shops[this.rounds[i][0]].name+'那边看，盼着遇见你。',13);
@@ -19895,7 +19929,7 @@ Object.assign(Fable,{
   },
   visit(s){
     const a=s.fable;if(a.door===s.day)return -1;
-    const ids=Town.people.filter(f=>s.town.contacts[f.id].love>=50&&s.town.walk!==f.id&&a.escort!==f.id&&!Dream.invited(s).includes(f.id));
+    const ids=Town.people.filter(f=>s.town.contacts[f.id].love>=50&&s.town.walk!==f.id&&a.escort!==f.id&&!Road.busy(s,f.id)&&!Dream.invited(s).includes(f.id));
     return ids.length?ids[(s.day+s.wilds.seed)%ids.length].id:-1
   },
   receive(s,i){
@@ -19914,7 +19948,7 @@ Object.assign(Fable,{
   joinPair(s,i){
     const p=this.pairId(i),[a,b]=this.pairs[p];
     if(Town.here(s,i).peer<0||s.fable.pair[p]===s.day)return false;
-    s.fable.pair[p]=s.day;
+    s.fable.pair[p]=s.day;Road.link(s,a,b,2);
     for(const v of [a,b]){Town.friend(s,v,2);this.remember(s,v,7,p);this.signal(s,'t',v)}
     return true
   }
@@ -20226,6 +20260,7 @@ Object.assign(Fable,{
     const a=state.fable;
     if(a.relic>=0)spriteOf(g,this.stamp(a.relic),span-23,-7,30,30);
     if(a.planted)spriteOf(g,a.planted===state.day?goodsArt(9):this.stamp(15),27,-7,22,22);
+    Road.room(g,span,t);
     const door=this.visit(state);
     if(door>=0){spriteOf(g,Town.personSprite(door,0,Math.floor(t*2)%2),span/2,-7,28,30);spriteOf(g,icon('heart'),span/2+12,-31+Math.sin(t*3),12,12)}
   },
@@ -20363,8 +20398,8 @@ Object.assign(Fable,{
       box('<b>'+this.titles[i]+'</b><p>「'+(this.lastId===i&&this.lastLine||this.select(s,i))+'」</p>'+
       this.bar(B('聊聊','chat '+i,'primary'),B('日程','schedule '+i),B('带我去','go '+loc.target,'',loc.target<0))+
       (loc.peer>=0?B('加入对话','pair '+i,'full'):'')+
-      (h>=7?B(a.escort===i?'结束同行':'一起去野外','escort '+i,'full'):'')+
-      (h===10?B('老朋友的约定 · 一起休息','rest '+i,'full',a.ear[i]===s.day):''));
+      (h>=7?B(a.escort===i||s.outings.team.includes(i)?'结束同行':'一起去野外','escort '+i,'full'):'')+
+      Road.profileLink(i));
     const chapters=
       [60+3*i,61+3*i,62+3*i].map(id=>{
         const d=this.all[id],done=a.done[id],ok=this.possible(s,d),held=a.paused.find(j=>j.id===id);
@@ -20498,13 +20533,7 @@ Object.assign(Fable,{
       case 'kitchen':return openMenu('cookhouse',4);
       case 'dish':openMenu('cookhouse');return Kitchen.command('pick '+i);
       case 'join':if(this.joinPair(s,i))this.change('三个人聊了一会儿，两位朋友好感各 ＋2。');return;
-      case 'rest':if(s.town.contacts[i].love===100&&a.ear[i]!==s.day){
-        s.hp=maxLife(s);s.bloom.mana=maxMana(s);a.ear[i]=s.day;this.change('一起歇到风停，生命与魔法已补满。')
-      }return;
-      case 'escort':if(s.town.contacts[i].love>=70){a.escort=a.escort===i?-1:i;
-        if(a.escort===i){Dream.leave(i,s);if(s.town.walk===i)s.town.walk=-1}
-        this.change(a.escort<0?'已道别。':'出发后在野外同行，首领挑战期间会在安全处等候。')
-      }return;
+      case 'escort':return Road.legacy(s,i);
       case 'award':return this.change(this.prize(s,i)||'材料、厨具或时间还不合适，查看所需条件后再试。');
       case 'accept':case 'resume':{
         const code=op==='accept'?id:i;
@@ -20670,6 +20699,7 @@ const Ease={
  },
  body(){
    const {id,n}=this.current(),s=state,a=s.ease,b=this.button;
+   if(id==='road')return Road.page(n);
    if(id==='nature')return Nature.page(n);
    if(id==='watch')return Wildlife.watch(n);
    if(id==='hub')return this.hub();
@@ -20731,7 +20761,8 @@ const Ease={
    if(!this.on)return;
    if(life.draft||Town.active&&Town.edit>=0)return note('请先结束布置');
    switch(op){
-    case 'nature':return Nature.command(x,j);
+    case 'road':return Road.command(raw.slice(5));
+   case 'nature':return Nature.command(x,j);
     case 'watch':return Wildlife.command(x,j);
     case 'back':return this.back();
     case 'hub':return Tree.start('hub');
@@ -21626,6 +21657,7 @@ const Supper={
  },
  act(raw){
    const [op,val]=raw.split(' '),i=Number(val),s=state,a=s.leisure,k=s.kitchen,b=this.B,q=a.session,m=a.memories[0];
+   if(['ask','invite'].includes(op)&&!a.invited.includes(i)&&Road.bound(s,i))return note('朋友还在旅途中，先看看今天的约定。');
    if(op==='open')return this.open();
    if(op==='ask'&&!q&&Town.arrived(s,i)&&s.kitchen.lastParty!==s.day){
      if(Leisure.challenge())return Leisure.rest(()=>this.act(raw));
@@ -21937,7 +21969,7 @@ const Tree={
    ['培养与进化','native pets 2','heart','成长路线'],['伙伴图鉴','native pets 1','book','遇见新伙伴'],
    ['伙伴工坊','native pets 3','crystal','制作用品'],['合击能力','duet','starflower','战斗配合']]],
   m6:['拜访朋友','hub',[
-   ['见见朋友','journal 2','heart','聊天与故事'],['接委托','branch jobs','flag','选一份委托'],
+   ['伙伴与约定','road home','heart','结伴与报信'],['见见朋友','journal 2','heart','聊天与故事'],['接委托','branch jobs','flag','选一份委托'],
    ['逛花开小镇','branch village','home','地图与建设'],['来往书信','town mail','book','读信和回信'],
    ['招待朋友','branch guests','flower','来家里玩'],['今天的奇遇','journal 3','starflower','遇见新故事']]],
   guests:['招待朋友','m6',[
@@ -21950,7 +21982,7 @@ const Tree={
   build:['小镇建设','village',[
    ['修复建筑','town build','home'],['街道设施','town streets','fountain'],['布置街道','town placeList','tree'],['外墙与屋顶','town style','lamp']]],
   m7:['悠闲生活','hub',[
-   ['溪边钓鱼','play 0','tree','试试手气'],['小镇游玩','branch games','starflower','挑个小游戏'],
+   ['一起露营','road camp','tree','选地方、约朋友'],['溪边钓鱼','play 0','tree','试试手气'],['小镇游玩','branch games','starflower','挑个小游戏'],
    ['挑选穿搭','branch looks','dress','搭配新造型'],['四季时光','branch year','flower','节日与天气'],
    ['拍张合影','play 6','heart','留下回忆'],['自由闲逛','free','paw','安心散步']]],
   games:['小镇游玩','m7',[
@@ -22010,6 +22042,7 @@ const Tree={
  name(f){
   const {id,n}=f;
   switch(id){
+   case 'road':return Road.title(n);
    case 'mode':return Ease.names[n];
    case 'branch':return this.nodes[n][0];
    case 'leaf':return f.title;
@@ -29429,7 +29462,7 @@ Object.assign(House,{
   remarks:{
     pot:'新芽冒出来了。',oven:'好想烤一盘饼干！',stove:'汤快好了吗？',table:'等会儿一起吃吧！',tea:'茶香刚刚好。',record:'这支曲子真好听。',scope:'今晚会有流星吗？',
     shelf:'想把这页读完。',closet:'这颜色真衬你。',piano:'我试着弹一小段。',cat:'爬得真高呀！',bowl:'给小家伙留一口。',fish:'这条鱼认识我！',collect:'哪里找到的呀？',
-    sofa:'这里坐着真舒服。',chair:'让我歇歇脚。',bench:'风吹得刚好。',hearth:'木柴噼啪响。',work:'木纹真漂亮。',pet:'它过来蹭我了！',greet:'我来啦。',rest:'家里真暖和。'
+    sofa:'这里坐着真舒服。',chair:'让我歇歇脚。',bench:'风吹得刚好。',hearth:'木柴噼啪响。',work:'木纹真漂亮。',pet:'',greet:'我来啦。',rest:'家里真暖和。'
   },
   meet(a){
     const porch=this.rooms[this.levels[1].porch];
@@ -29546,7 +29579,7 @@ Object.assign(House,{
     v.dir=v.spot?.dir||(v.x>life.hero.x?'left':'right');
     HearthFamily.settle(v);
     if(v.role==='guest'){
-      if(k!=='sleep')v.words=HearthFamily.phrase(v);
+      if(k!=='sleep')v.words=Road.lineAtHome(v,HearthFamily.phrase(v));
       if(k==='piano')for(const [j,n] of [0,2,4,5].entries())Dream.chime((n+v.id)%8,j*.28)
     }else if(v.happy&&state.dream.petDay!==state.day){
       state.dream.petDay=state.day;bondUp(palAt(state,state.pet),5,Dream.comfort()>=40?3:2);dirty=true;
@@ -29624,7 +29657,7 @@ Object.assign(House,{
           if(arrived&&(k==='greet'||v.explicit||k==='watch')&&Math.sin(t*4)>.04)spriteOf(g,icon('heart'),x+6,y-21,8,8)
         }else{
           const nap=k==='sleep'&&arrived;
-          const sit=arrived&&['bench','chair','sofa'].includes(k);
+          const sit=arrived&&['pet','cat','bench','chair','sofa'].includes(k);
           const pic=Town.personSprite(v.id,v.moving?Math.floor(t*7)%4:0,nap||t%4<.14?1:0,false,v.dir==='left'?-1:1);
           if(!sit&&!nap)RoomLight.shadow(g,r,this.light,pic,x,y,37,41);
           shade(g,x,y,9,2);spriteOf(g,pic,x,y,37,sit?36:41);
@@ -32944,8 +32977,9 @@ const HearthFamily={
     const k=v.kind,s=state,id=v.id,old=s.leisure.memories.find(m=>m.guests.includes(id));
     const weather=Year.weather(s),season=Year.season(s);
     if(k==='window')return this.windowLine(weather,season);
+    if(k==='greet'&&Road.owners.includes(id)&&(s.outings.display&1<<Road.owners.indexOf(id)))return ['那盆蓝花长出新叶了。','你把日出挂在这里啦。','这本古书我们拼了好久。'][Road.owners.indexOf(id)];
     if(k==='greet')return old?'又来叨扰啦！':rainAt(s)?'我把雨伞放好了。':'我来啦！';
-    if(k==='pet')return this.nature(s.pet)===5?'我轻轻地摸摸它。':'它主动来蹭我啦！';
+    if(['pet','cat','rest','chair','bench'].includes(k))return '';
     if(k==='table'||k==='stove'||k==='oven'){
       if(old&&v.turn%2)return '还记得那道'+Supper.food(old.food[0]).name+'。';
       const d=Kitchen.book[Kitchen.preferences[id][v.turn%2]];
@@ -32955,7 +32989,7 @@ const HearthFamily={
     if(k==='sofa'&&Town.hearts(s.town.contacts[id])>=3)return '老位置，真舒服！';
     if(k==='collect'&&s.dream.display>=0)return Year.items[s.dream.display]+'，真好看！';
     if(k==='shelf'&&old)return '上次的故事读完了。';
-    return House.remarks[k]||'真热闹呀。'
+    return ''
   },
   windowLine(w,q){
     return w===2||w===3?'雨点在窗上赛跑。':w===6||w===7?'雪落在窗台上啦！':w===5?'快来看，彩虹！':
@@ -33142,6 +33176,1305 @@ const HearthSound={
     }
   }
 };
+
+</script>
+<script>
+// outings.js
+'use strict';
+// Saved state contains only bounded identifiers and counters. Paths, actors, camera and particles are transient.
+const Road={
+ ids:Array.from({length:20},(_,i)=>i),
+ fresh(){
+  const z=()=>Array(20).fill(0);
+  return {days:0,seen:0,next:0,alarm:0,day:0,hush:0,stamp:0,aid:0,seed:0,hide:0,
+   team:[],wait:[],letters:[],trip:null,latest:[],album:[],trust:z(),warm:z(),apart:z(),met:z(),trips:z(),chat:z(),mood:z(),fed:z(),gift:z(),fixed:z(),
+   relations:Array(190).fill(0),done:Array(72).fill(0),goals:[0,0,0],display:0,keeps:0,returns:[],news:[],history:[]}
+ },
+ ticket(key,who,from,day,seed){
+  return {key,who,from,day,seed,until:day+3,agreed:0,step:0,count:0,site:0,route:0,variant:seed%6,
+   side:0,food:0,sky:0,join:[],extra:0,flag:0,photo:0,night:0}
+ },
+ valid(s){
+  const r=s.outings,eq=Journey.fields,range=intRange,person=i=>range(i,0,19),small=x=>range(x,0,100),
+   list=(a,n,test)=>Array.isArray(a)&&a.length<=n&&a.every(test),
+   array=(a,n,test)=>list(a,n,test)&&a.length===n,
+   ids=(a,n)=>list(a,n,person)&&new Set(a).size===a.length,
+   ticket=t=>t&&eq(t,this.ticket())&&range(t.key,0,71)&&person(t.who)&&person(t.from)&&
+    t.who!==t.from&&range(t.day,1,s.day)&&range(t.until,t.day,1000000010)&&range(t.seed,0,999999999)&&
+    range(t.agreed,0,t.until)&&range(t.step,0,this.maxStep(t)-1)&&range(t.count,0,99)&&range(t.site,0,3)&&range(t.route,0,6)&&
+    range(t.variant,0,5)&&range(t.side,0,4095)&&range(t.food,0,120)&&range(t.sky,0,9)&&ids(t.join,3)&&
+    countValue(t.extra)&&range(t.flag,0,65535)&&range(t.photo,0,1)&&range(t.night,0,1),
+   rec=v=>Array.isArray(v)&&v.length===10&&countValue(v[9])&&range(v[0],1,s.day)&&range(v[1],0,71)&&person(v[2])&&person(v[3])&&
+    range(v[4],0,9)&&ids(v[5],5)&&range(v[6],0,3)&&range(v[7],0,1)&&range(v[8],0,5);
+  if(!r||!eq(r,this.fresh())||!['days','seen','next','alarm','day','hush','stamp','aid','seed','hide','display','keeps'].every(k=>countValue(r[k]))||
+    !range(r.display,0,7)||!range(r.keeps,0,7)||r.display&~r.keeps||
+    !['trust','warm','mood'].every(k=>array(r[k],20,small))||
+    !['apart','met','trips','chat','fed','gift'].every(k=>array(r[k],20,countValue))||
+    !array(r.fixed,20,k=>range(k,0,1))||!array(r.relations,190,small)||!array(r.done,72,countValue)||!array(r.goals,3,k=>range(k,0,4095))||
+    !ids(r.team,3)||!list(r.wait,3,w=>Array.isArray(w)&&w.length===5&&r.team.includes(w[0])&&range(w[1],0,6)&&range(w[2],0,11)&&range(w[3],-912,912)&&range(w[4],-624,624))||
+    !list(r.letters,3,t=>ticket(t)&&!t.step&&!t.join.length)||r.trip!==null&&!ticket(r.trip)||
+    !list(r.latest,24,rec)||!list(r.album,24,rec)||!list(r.history,20,v=>Array.isArray(v)&&v.length===4&&person(v[0])&&person(v[1])&&range(v[2],1,s.day)&&range(v[3],0,3))||
+    !list(r.returns,6,v=>array(v,3,countValue)&&person(v[0])&&v[1]<=1000000000&&v[2]<3)||
+    !list(r.news,8,v=>array(v,4,countValue)&&person(v[0])&&person(v[1])&&v[2]<12&&v[3]<=s.day))return false;
+  return r.letters.filter(t=>t.key%6===1).length<=1&&r.letters.filter(t=>t.key%6!==1).length<=2&&
+    r.team.every(i=>Town.arrived(s,i)&&s.town.contacts[i].love>=70)
+ },
+ name(i){return Town.people[i]?.name||'朋友'},
+ zone(e){return Math.floor(e.key/6)},
+ kind(e){return e.key%6},
+ area(z){return zones[z][0]},
+ spec(e){return this.events[e.key]},
+ maxStep(e){return this.kind(e)===5?10:this.kind(e)===1?4:3},
+ unlocked(s,z){return intRange(z,0,11)&&(z!==4||s.quest>=5)},
+ role(i){return this.people[i][0]},
+ score(i,j){const a=Math.min(i,j),b=Math.max(i,j);return a*(39-a)/2+b-a-1},
+ link(s,i,j,n){
+  if(!s.outings||i===j)return;
+  const index=this.score(i,j),a=s.outings.relations;a[index]=clamp(a[index]+n,0,100)
+ },
+ affinity(s,i,j){return i===j?0:s.outings.relations[this.score(i,j)]+(Fable.other(i)===j?5:0)},
+ contact(s,i){
+  const r=s.outings;if(!r)return;
+  const first=r.met[i]!==s.day;
+  r.apart[i]=0;r.met[i]=s.day;
+  if(first){r.warm[i]=Math.min(100,r.warm[i]+6);r.trust[i]=Math.min(100,r.trust[i]+1)}
+  r.mood[i]=Math.min(100,r.mood[i]+2)
+ },
+ // Earned scenes, active commissions, a visit and a currently equipped souvenir must remain valid.
+ floor(s,i){
+  const t=s.town,p=t.contacts[i];
+  return Math.max(p.craft?80:p.letter?40:0,p.scenes[2]?90:p.scenes[1]?60:p.scenes[0]?30:0,
+   t.souvenir===i?100:t.wear===i?80:0,t.walk===i||s.fable.escort===i||s.outings.team.includes(i)?70:0,
+   t.guest===i||s.dream.guests.includes(i)?50:0,t.job>=0&&Town.jobInfo(t.job).owner===i&&Town.jobInfo(t.job).type===5?60:0,
+   s.outings.fixed[i]?60:0,p.love>=70?50:0)
+ },
+ lower(s,i,n){
+  const p=s.town.contacts[i];p.love=Math.min(p.love,Math.max(this.floor(s,i),p.love-n))
+ },
+ remember(s,t,result){
+  const r=s.outings,ids=[...new Set([t.who,t.from,...t.join])];
+  const rec=[s.day,t.key,t.who,t.from,result,ids,t.site,t.photo,t.variant,t.extra];
+  r.latest.unshift(rec);r.latest.length=Math.min(24,r.latest.length);
+  if(t.photo||result===1||result===2){r.album.unshift(rec);r.album.length=Math.min(24,r.album.length)}
+ },
+ mood(s,i){
+  const r=s.outings;
+  if(r.trip?.who===i&&this.kind(r.trip)===1&&r.trip.step<3)return '紧张';
+  if(r.apart[i]>=8)return '有些想念';
+  if(r.mood[i]>=14)return '喜悦';
+  if(r.warm[i]>=18&&r.met[i]===s.day)return '亲近';
+  if(Town.blue(s,i))return '低落';
+  if(s.minutes>=1280||s.minutes<350)return '困倦';
+  return this.people[i][4][Year.season(s)]===Year.weather(s)?'雀跃':'自在'
+ },
+ lineAtHome(v,line){
+  if(!line)return '';
+  v.said??=new Set();
+  if(v.said.has(line)||life.t<(this.quietUntil||0)&&v.kind!=='greet')return '';
+  v.said.add(line);this.quietUntil=life.t+12;return line
+ },
+ recall(s,i){
+  const r=s.outings;if(!r)return '';
+  const t=r.latest.find(v=>v[5].includes(i));
+  if(t){
+   const [day,key,who,from,status]=t,title=this.events[key][0],place=zones[Math.floor(key/6)][0];
+   if(status===3)return i===who?'后来是'+this.name(from)+'带人来找我的。我平安到家啦。':'我们从'+place+'回来啦，大家都平安。';
+   if(status===5)return '上次在'+place+'没等到你。下次改时间，给我留个信吧。';
+   if(status===4)return '';
+   if(key%6===1)return i===who?'在'+place+'听到你们的脚步声，我总算放心了。':'那天我们一起找到'+this.name(who)+'，还记得吗？';
+   if(key%6===5)return '还记得第'+day+'天那次露营吗？'+(t[7]?'那张合影我一直留着。':'天亮时，帐篷上全是小露珠。');
+   return '「'+title+'」那一天，我们在'+place+'走了好远。'
+  }
+  return r.apart[i]>=8?'上次见面已经是好久以前了。想听听你最近的事。':''
+ }
+};
+
+</script>
+<script>
+// outing-data.js
+'use strict';
+// The stable row is also the 12-region ledger key. Jobs may share a verb but have different landmarks, clues and resolutions.
+Object.assign(Road,{
+ people:[
+  ['采集','花篮','采花',[0,1,10],[0,5,0,6],'喜欢花，也会停下来照顾一只蜗牛。','先别摘，叶背上还有一颗露珠。'],
+  ['烹饪','点心盒','揉面',[1,6,2],[0,0,5,6],'喜欢热闹，随身带着一份多做的点心。','分你一半。今天的小饼多放了点蜂蜜。'],
+  ['烹饪','咖啡壶','煮茶',[2,6,8],[2,1,2,6],'喜欢安静的湖边，雨天更愿意煮茶。','坐一会吗？我会把热饮放在你手边。'],
+  ['魔法','星杖','观星',[3,11,10],[5,0,5,0],'遇到机关总要弄懂它的来历。','别着急，光每绕一圈都会停一下。'],
+  ['采集','染布','缝纫',[1,10,5],[5,0,5,0],'收集风里的颜色，会把晚霞缝进裙摆。','等风再吹一次，我想记住这个颜色。'],
+  ['动物','逗猫棒','梳毛',[0,4,1],[0,1,1,6],'愿意为了迷路的小动物多走一里。','先把手放低些，它就不怕了。'],
+  ['治疗','药箱','配药',[0,4,8],[2,1,0,6],'关心大家的伤势，擅长寻找药草。','你先喝口水，我来找止血的叶子。'],
+  ['研究','古籍','阅读',[7,11,3],[1,1,2,6],'喜欢拓印古文字，更愿意两人同行。','这段碑文我在书里见过。让我想想。'],
+  ['探索','信袋','送信',[0,1,2,3,4,5,6,7,8,9,10,11],[0,5,0,6],'熟悉各地邮路，总惦记着朋友。','这条路我走过，前面有个可以歇脚的地方。'],
+  ['采集','矿镐','打磨',[3,5,9],[0,0,5,0],'喜欢从矿石里发现水波的颜色。','试试换个角度看，这块石头里有彩虹。'],
+  ['战斗','短弓','巡逻',[0,4,6,9],[0,2,1,6],'习惯走在最前面，遇险时掩护队友。','脚印还新，跟紧我。'],
+  ['魔法','水晶灯','练习',[3,10,11],[5,1,0,6],'不爱在人前表演，却喜欢替伙伴照路。','这次应该能点得更亮一点。'],
+  ['建造','木锤','锯木',[0,6,1,9],[0,1,0,6],'会修旧木桥，扎帐篷时最可靠。','先钉迎风的那一角，剩下的我来。'],
+  ['探索','相机','拍照',[0,1,2,3,4,5,6,7,8,9,10,11],[5,0,5,6],'愿意在同一片湖边守到天亮。','等等，就这一束光，别动。'],
+  ['动物','牧笛','喂羊',[1,10,8],[0,0,5,6],'和小羊说话时总是小小声的。','听，远处是不是有铃铛声？'],
+  ['采集','种子袋','播种',[0,1,6],[2,1,0,6],'喜欢收集种子，能认出不同的幼苗。','留几粒在地里，明年这里就会长满了。'],
+  ['烹饪','果篮','摆摊',[1,5,7],[5,0,0,6],'爱用水果讲笑话，擅长做野餐。','这个苹果走得比我们远，它是坐船来的。'],
+  ['魔法','萤灯','听风',[4,10,11,0],[5,5,1,6],'追着风里的微光走，能发现秘密。','闭上眼睛，听见树根下面的水了吗？'],
+  ['采集','花种盒','修枝',[0,1],[0,1,0,6],'喜欢旧花种，愿意把往事说给你听。','这株花和我小时候养的一模一样。'],
+  ['研究','地图','记事',[0,1,2],[0,1,0,6],'熟悉镇外的路，擅长组织和协调。','平安回来，比什么收获都重要。']
+ ],
+ // Six families per region. The task, subject, place and three on-site actions are authored independently.
+ events:[
+ ['一瓣蓝花','雨后蓝花','辨叶 取种 浇灌'],['瀑布后的花篮','碎花瓣 乌木花篮','辨认花瓣 跟随脚印 救出朋友 护送回溪边'],['溪桥缺了一块','掉落的桥板','量木板 钉桥板 试走'],
+ ['树洞的小客人','迷路的松鼠','找松果 蹲下等待 放归树洞'],['萤火虫的回信','萤灯','接住微光 点亮萤灯 放回草丛'],['萤火帐篷','溪边烤红薯','萤火虫草地 樱花树洞 溪湾 瀑布外'],
+ ['向日葵的方向','金色花种','辨花盘 取种 播种'],['蜂群里的围巾','蜜蜡 布条','查看蜜蜡 追到花圃 救出朋友 跑回风车'],['停转的风车','木齿轮','找轮齿 调齿轮 试转'],
+ ['归队的小羊','羊铃','听铃声 收集嫩草 引回草场'],['风筝飞远了','彩色风筝','拾断线 解风筝 逆风放飞'],['蜜香原野','蜂蜜烤面包','风车草甸 牧场边 花圃外 麦浪坡'],
+ ['月光浮漂','银鳞小鱼','找鱼群 抛竿 收线'],['孤岛求救信','漂流瓶 缆绳','打捞玻璃瓶 辨认船绳 救出朋友 护到码头'],['水车的歌','水车叶片','找叶片 拼叶轮 引水'],
+ ['月下倒影','倒映的满月','选角度 等月出 拍湖面'],['被水冲散的书','漂浮书页','寻书角 捞书页 展开晾干'],['湖心星火','篝火烤鱼','湖边草地 柳树林 小山坡 码头旁'],
+ ['紫晶里的晴天','星晶碎片','听回声 凿晶石 对光观察'],['废弃矿井的回声','熄灭的灯 车轮印','查看矿灯 跟随车辙 打开牢笼 返回升降台'],['矿车脱轨','车轴','寻找铁轴 校对轨道 推车'],
+ ['地下湖的蓝光','水晶萤虫','熄灯 静静等待 记下光点'],['矿洞里的和弦','共鸣晶簇','敲低音 对音阶 敲高音'],['水晶灯下','石板焗薯','矿井外 蓝晶坡 地下河旁 晶簇间'],
+ ['药草的香气','灵鹿草','辨叶 摘嫩芽 研药'],['迷雾中的铃声','树皮刻痕 断开的藤绳','辨认标志 听铃声 拨开藤笼 护到泉边'],['交错的树根','树根机关','找缺口 引泉水 解藤结'],
+ ['受伤的小鹿','小鹿','跟随蹄印 敷药 放它回家'],['树冠花信','发光种荚','接种荚 追风 撒花种'],['古木围炉','蘑菇小锅','灵鹿泉旁 树心空地 树冠下 露水坡'],
+ ['浪花里的珍珠','珍珠蚌','辨足迹 拾贝 开蚌'],['海潮隔开的朋友','网绳 瓶中信','解渔网 阅读求救信 救出朋友 护到堤岸'],['破帆的木船','帆布','量破口 缝补帆布 拉帆'],
+ ['沉船的明信片','旧明信片','找船号 认邮戳 交给邮差'],['退潮赶海','寄居蟹','看水痕 轻敲贝壳 换一个家'],['潮声入梦','海盐烤虾','珊瑚湾 沙滩背风处 码头边 浅滩外'],
+ ['枫叶染衣','枫红染料','挑红叶 捣叶 染手帕'],['山路的落石','石屑 折断的登山杖','循着碎石 看杖痕 救出朋友 送到温泉'],['帐篷漏雨','缺口帆布','找树脂 缝补帐篷 拉绳'],
+ ['温泉边的茶','枫糖','接山泉 烧水 斟茶'],['山顶最后一束光','晚霞','选前景 等晚霞 拍照'],['红枫山夜','栗子热汤','温泉外 红枫林 山脊 松石坡'],
+ ['绿洲里的果实','沙枣','循水源 摘果 分果'],['沙暴后的足迹','残图 沙中发带','辨方位 找发带 打开石门 护送至绿洲'],['古墓沙漏','石刻','抄刻痕 调沙漏 开暗格'],
+ ['半页旧诗','古代诗句','拓印 对诗行 装订'],['沙海辨星','星图','摆指针 寻北星 画星图'],['绿洲星帐','沙枣热茶','绿洲 古城背面 沙丘 石柱间'],
+ ['冰花标本','长在雪下的花','拨积雪 取花瓣 制标本'],['风雪里的求助','手套 雪地脚印','找手套 追足迹 救出朋友 护到避风处'],['冰面裂隙','木橇','量冰缝 架橇板 试滑'],
+ ['雪人的红鼻子','雪人','滚雪球 叠雪球 装鼻子'],['追逐极光','极光','找山脊 等极光 拍下星幕'],['雪松围炉','雪地小火锅','雪松下 冰湖岸 山洞外 观景台下'],
+ ['不熄的矿火','熔火矿石','找黑曜石 凿矿 冷却'],['熔岩包围的矿工','焦黑背带 散落的矿灯','检查背带 辨别灯光 救出朋友 撤往冷岩'],['重开古炉','熔炉风箱','找鼓风口 校准火门 鼓风'],
+ ['玄武岩拓印','玄武岩纹','抹矿粉 压纹 揭纸'],['灼热的裂缝','流火','看火星 选安全岩面 冲过热流'],['黑曜石暖夜','火山石烤蛋','冷岩台 玄武岩边 矿洞外 挡风石后'],
+ ['浮岛的种子','风铃花种','追花絮 接种子 栽花'],['云桥消失了','断风筝线 漂浮羽毛','看断线 追羽毛 救出朋友 护过云桥'],['彩虹阶梯','彩色踏石','辨颜色 排彩石 登阶'],
+ ['云端的牧笛','棉花羊','吹短音 应和 挥手引路'],['强风中的信件','飞走的信纸','追信纸 辨笔迹 封信'],['云海日出','云朵松饼','云中小屋外 浮岛花田 彩虹坡 云桥旁'],
+ ['星月砂的去向','发光沙粒','扫星尘 筛砂 封入玻璃瓶'],['星盘里的幻影','碎星镜 透光纸条','拼镜片 读星语 破除幻境 沿星光返回'],['星盘复位','星辰机关','寻星座 转星盘 对准月光'],
+ ['古书最后一页','遗失的书页','找封面 还原星文 合上古书'],['一场流星雨','星光','等流星 许愿 记录星轨'],['月下星河','星光花茶','神殿外 回廊旁 星河台下 月光庭院']
+ ].map(([name,item,ops],id)=>[name,item,ops.split(' '),id]),
+ gear:['花铲','药箱','相机','斧头','短弓','魔杖'],
+ colors:['#ee7792','#ffb947','#6998da','#9c8dea','#77c986','#48c9ce','#ee7941','#d4a548','#8fcce8','#ef704a','#b5a4ed','#8a7dd3'],
+ aims:['十二种花开的地方','十二张日出','星图残卷'],
+ owners:[0,13,7],relics:['蓝花盆栽','日出画框','星月古书'],
+ options:['跟我走','在这里等','自由活动','寻找材料','保护大家','休息一会'],
+ kinds:['采集','救援','修复','相约','奇遇','露营']
+});
+
+</script>
+<script>
+// outing-life.js
+'use strict';
+Object.assign(Road,{
+ occupied(s,i){
+  return s.town.walk===i||s.town.guest===i||s.dream.guests.includes(i)||
+   s.leisure.hosting&&s.leisure.invited.includes(i)||s.leisure.session&&s.leisure.memories[0]?.guests.includes(i)||
+   s.fable.active.some(j=>j.who===i&&Fable.now(j)?.op==='e')
+ },
+ bound(s,i){
+  const r=s.outings;
+  return r.trip&&(r.trip.who===i||r.trip.from===i||r.trip.join.includes(i))||
+   r.letters.some(t=>this.kind(t)===1&&(t.who===i||t.from===i))
+ },
+ busy(s,i){return s.outings&&(s.outings.team.includes(i)||this.bound(s,i)||this.occupied(s,i)||this.plan(s,i)>=0)},
+ // Route choice is a pure function of the local calendar. Off-screen residents need no timers.
+ plan(s,i){
+  if(!s.outings||!Town.arrived(s,i))return -1;
+  const m=s.minutes,late=m>=990&&m<1140,mid=m>=690&&m<805,morn=m>=465&&m<630,night=m>=1150&&m<1260;
+  if(!late&&!mid&&!morn&&!night)return -1;
+  const seed=(s.wilds.seed+i*31+s.day*17+(late?11:mid?5:night?3:0))%997,
+   w=Year.weather(s),storm=w===4||w===7,expert=[3,8,10,13,17].includes(i),f=this.people[i];
+  if(night&&!expert||morn&&!expert&&seed%3||mid&&seed%3===2||storm&&!expert||rainAt(s)&&[1,4,14,18,19].includes(i))return -1;
+  let options=f[3].filter(z=>this.unlocked(s,z)&&(z<2||s.realms.visit[z]||Frontier.levels[z]<=s.level+4));
+  if(!options.length)return -1;
+  const match=f[4][Year.season(s)]===w;
+  return !match&&seed%5===1?-1:options[(seed+Year.season(s))%options.length]
+ },
+ // Meetings between residents grow out of actual shared trips. Neither participant can be booked twice.
+ journey(s,i){
+  if(!Town.arrived(s,i)||this.occupied(s,i)||s.fable.escort===i)return -1;
+  const r=s.outings,t=r.trip;
+  if(t&&this.kind(t)===1&&t.who===i&&t.step<3)return -2;
+  if(r.letters.some(t=>this.kind(t)===1&&t.who===i))return -2;
+  if(r.letters.some(t=>this.kind(t)===1&&t.from===i)&&r.hush!==s.day)return s.zone;
+  if(r.team.includes(i)||t&&t.join.includes(i)){
+   const a=this.order(s,i);return a===1?r.wait.find(w=>w[0]===i)[2]:s.zone
+  }
+  if(t&&t.who===i)return this.zone(t);
+  const pair=r.history.find(v=>v[2]===s.day&&v[3]===1&&(v[0]===i||v[1]===i));
+  if(pair&&s.minutes>=960&&s.minutes<1100)return this.plan(s,pair[0]);
+  return this.plan(s,i)
+ },
+ away(s,i){
+  if(!s.outings)return null;
+  const z=this.journey(s,i);
+  if(z===-2)return {label:'寻找中 · 最后在'+this.area(this.zone([s.outings.trip,...s.outings.letters].find(e=>e&&e.who===i&&this.kind(e)===1))),act:'暂时失联'};
+  if(z<0)return null;
+  const act=s.outings.team.includes(i)?this.options[this.order(s,i)]:this.people[i][2];
+  return {label:this.area(z)+' · '+act,act}
+ },
+ roster(s=state){
+  const r=s.outings,t=r.trip;
+  return [...new Set([...r.team,s.fable.escort,...(t?t.join:[])])].filter(i=>i>=0&&!this.occupied(s,i)).slice(0,3)
+ },
+ order(s,i){return s.outings.wait.find(v=>v[0]===i)?.[1]||0},
+ instruct(s,i,n){
+  const r=s.outings;r.wait=r.wait.filter(v=>v[0]!==i);
+  if(n&&r.team.includes(i))r.wait.push([i,n,s.zone,Math.round(s.x),Math.round(s.y)])
+ },
+ drop(s,i){
+  const r=s.outings;this.instruct(s,i,0);r.team=r.team.filter(v=>v!==i);
+  if(s.fable.escort===i)s.fable.escort=-1;
+  if(r.trip)r.trip.join=r.trip.join.filter(v=>v!==i);
+  this.reset()
+ },
+ invite(s,i){
+  const r=s.outings,p=s.town.contacts[i];
+  if(!Town.arrived(s,i)||p.love<70)return '七心后可以随时邀请，一起赴约也能临时结伴。';
+  if(this.occupied(s,i)||this.journey(s,i)===-2)return '还有约在身，等忙完再约吧。';
+  if(this.roster(s).length>=3&&!this.roster(s).includes(i))return '三位伙伴都到齐了，先和一位道别吧。';
+  if(!r.team.includes(i))r.team.push(i);
+  if(s.fable.escort===i)s.fable.escort=-1;
+  this.contact(s,i);this.reset();return ''
+ },
+ legacy(s,i){
+  if(s.fable.escort===i||s.outings.team.includes(i)){this.drop(s,i);return Fable.change('道别后，朋友会继续自己的安排。')}
+  if(this.bound(s,i)||this.roster(s).length>=3)return note('伙伴已有安排，请先查看约定。');
+  if(s.town.contacts[i].love<70)return;
+  Dream.leave(i,s);if(s.town.walk===i)s.town.walk=-1;
+  if(s.fable.escort<0)s.fable.escort=i;else this.invite(s,i);
+  Fable.change('野外同行中。点「伙伴与约定」安排分工。')
+ },
+ socialDay(s){
+  const r=s.outings;
+  r.days=Town.add(r.days,1);
+  for(const i of this.ids){
+   const p=s.town.contacts[i];if(!p.met)continue;
+   r.mood[i]=Math.floor(r.mood[i]*.65);
+   if(r.met[i]===s.day||this.roster(s).includes(i)){r.apart[i]=0;continue}
+   r.apart[i]=Town.add(r.apart[i],1);r.warm[i]=Math.max(0,r.warm[i]-2);
+   if(r.apart[i]>8&&r.apart[i]%4===0)this.lower(s,i,1)
+  }
+ },
+ dawn(s){
+  const r=s.outings;if(!r)return;
+  if(r.seen===s.day)this.socialDay(s);
+  const next=s.day+1;
+  for(const t of [...r.letters]){
+   if(t.until>next)continue;
+   this.release(s,t,t.agreed?5:this.kind(t)===1?3:4)
+  }
+  if(r.trip&&r.trip.until<=next&&!(this.kind(r.trip)===5&&r.trip.step===7&&r.trip.night))this.release(s,r.trip,this.kind(r.trip)===1?3:4);
+  // Make a new arrangement between two residents who have actually spent time together.
+  let best=null,high=0;
+  for(const i of this.ids)for(let j=i+1;j<20;j++){
+   const n=r.relations[this.score(i,j)];
+   if(!n||this.bound(s,i)||this.bound(s,j)||!Town.arrived(s,i)||!Town.arrived(s,j)||this.occupied(s,i)||this.occupied(s,j))continue;
+   const q=n+((i*7+j*5+s.day)%9);if(q>high){best=[i,j];high=q}
+  }
+  if(best){
+   const [i,j]=best;let kind=(s.day+i+j)%7===0?2:1;
+   if(r.history.some(v=>v[0]===i&&v[1]===j&&v[3]===2&&v[2]===s.day))kind=3;
+   this.link(s,i,j,kind===2?-1:1);r.history.unshift([i,j,next,kind]);r.history.length=Math.min(20,r.history.length)
+  }
+ },
+ release(s,t,reason){
+  const r=s.outings;
+  if(reason===5){this.lower(s,t.who,2);r.trust[t.who]=Math.max(0,r.trust[t.who]-2)}
+  if(reason===3){this.link(s,t.who,t.from,3);r.news.unshift([t.who,t.from,this.zone(t),s.day]);r.news.length=Math.min(8,r.news.length)}
+  this.remember(s,t,reason);
+  const current=r.trip===t;if(current)r.trip=null;
+  r.letters=r.letters.filter(e=>e!==t);
+  if(s===state&&current){this.clearGuard(game);this.reset()}
+ },
+ // Reserve a witness who knows the traveller. No quest markers point to the missing person.
+ courier(s,i,candidates){
+  return candidates.filter(j=>j!==i).sort((j,k)=>
+   (this.affinity(s,i,k)+(k===8?4:0)+s.town.contacts[k].love*.05)-
+   (this.affinity(s,i,j)+(j===8?4:0)+s.town.contacts[j].love*.05))[0]
+ },
+ generate(s){
+  const r=s.outings;
+  if(r.day===s.day||r.trip||r.letters.length>=3||s.minutes<420||s.minutes>=1270)return;
+  const ids=this.ids.filter(i=>Town.arrived(s,i)&&!this.occupied(s,i)&&!this.roster(s).includes(i)&&!r.letters.some(t=>[t.who,t.from].includes(i)));
+  if(ids.length<2)return;
+  const seed=(s.wilds.seed+s.day*419+r.days*37)%999999,friends=ids.filter(i=>s.town.contacts[i].love>=20);
+  if(!friends.length)return;
+  const danger=r.days>=r.alarm&&r.days>=2&&!r.letters.some(t=>this.kind(t)===1);
+  if(!danger&&(r.days<r.next||r.letters.filter(t=>this.kind(t)!==1).length>=2))return;
+  const pool=danger?ids:friends;
+  let who=pool[seed%pool.length],from=this.courier(s,who,ids);
+  const b=Year.born(s),birthday=!danger&&friends.includes(b);
+  if(birthday){who=b;from=this.courier(s,who,ids)}
+  const zlist=this.people[who][3].filter(z=>this.unlocked(s,z)&&(z===s.zone||s.realms.visit[z]||z===0||z===1&&s.level>=4));
+  const z=zlist.length?zlist[seed%zlist.length]:0,k=danger?1:birthday?3:r.next===0?5:[5,0,2,3,4][seed%5];
+  const t=this.ticket(z*6+k,who,from,s.day,seed);
+  if(birthday)t.flag|=64;
+  if(danger)r.alarm=r.days+6+seed%7;else r.next=r.days+1+seed%3;
+  r.day=s.day;r.hush=0;r.letters.unshift(t);dirty=true
+ },
+ tick(dt){
+  const s=state,r=s.outings;if(!r)return;
+  if(this.owner!==s){this.reset();this.owner=s;this.age=0;this.day=s.day}
+  if(this.day!==s.day){this.age=0;this.day=s.day;this.reset()}
+  if(!menu&&!hiddenHud&&!Leisure.pending){
+   this.age+=dt;if(this.age>32&&this.played===s.day&&r.seen!==s.day){r.seen=s.day;dirty=true}
+  }
+  if(this.clip&&!menu&&!Live.active&&!life.active&&!Town.active&&!Hideaway.active)this.playClip(dt);
+  if((this.timer=(this.timer||0)-dt)>0)return;
+  this.timer=.22;
+  if(!menu&&!Live.active&&!hiddenHud&&!game.encounter&&!Hideaway.active&&this.age>9)this.generate(s);
+  this.syncSign()
+ }
+});
+for(const event of ['pointerdown','keydown'])document.addEventListener(event,()=>{Road.played=state.day},{capture:true,passive:true});
+
+</script>
+<script>
+// outing-event.js
+'use strict';
+Object.assign(Road,{
+ campSteps:['搭起帐篷','拾干柴','点篝火','准备晚餐','围炉夜话','守夜','合影','帐篷里睡觉','分享早餐','拆帐篷、理营地'],
+ rescueEnd:['被山石挡住去路','被怪物抓住了','受伤后正等人帮忙','正在保护一只受惊的小动物','大雨中弄丢了地图','被困在封印里'],
+ ways:['查看情况','击败守卫','转动机关','放下诱饵','绕行侧路','一起解围','请巡护队接应'],
+ defaults:[0,15,13,9,17,16,12,7,6,10,3,11],
+ label(t){return t.flag&64?this.name(t.who)+'的惊喜生日会':this.spec(t)[0]},
+ stepName(t){
+  if(t.flag&64)return ['找齐彩带','摆好蛋糕','一起庆生'][t.step]||'庆生结束';
+  if(this.kind(t)===5)return this.campSteps[t.step]||'回营';
+  if(this.kind(t)===1&&t.step===2)return t.route===1&&!(t.flag&1)?'净化守卫':t.route===4?'绕到侧面':t.route?this.ways[t.route]:'查看情况';
+  return this.spec(t)[2][t.step]||'归来'
+ },
+ flavor(t){
+  if(t.flag&64)return '“'+this.name(t.who)+'的生日到了。帮我拉好彩带，给大家一个惊喜吧！”';
+  const place=this.area(this.zone(t)),p=this.name(t.who),w=this.name(t.from);
+  if(this.kind(t)===1)return w+'跑来报信，“'+p+'去了'+place+'，过了约定的时间也没回来。我在路上找到了点线索，一起去看看吧！”';
+  if(this.kind(t)===5)return p+'捎来邀请，“去'+place+'扎帐篷吧！'+this.name(t.from)+'也想一起去。锅里煮着'+this.spec(t)[1]+'，就等你了。”';
+  return p+'想约你去'+place+'。'+['“我们去找'+this.spec(t)[1]+'，给你看点有意思的。”','','“'+this.label(t)+'。能搭把手吗？”','“'+this.label(t)+'，你会想来看看吗？”','“'+this.label(t)+'，机会难得，快来！”'][this.kind(t)]
+ },
+ available(s,i){return Town.arrived(s,i)&&!this.occupied(s,i)&&this.journey(s,i)!==-2},
+ propose(s,key,lead=-1,site=0){
+  const r=s.outings,z=Math.floor(key/6);
+  if(!intRange(key,0,71)||!this.unlocked(s,z)||r.trip)return null;
+  const free=this.ids.filter(i=>this.available(s,i)&&!r.letters.some(t=>this.kind(t)===1&&t.from===i));
+  if(free.length<2)return null;
+  const team=this.roster(s),fav=this.defaults[z],res=key%6===1;
+  let p=free.filter(i=>!res||!team.includes(i)).sort((i,j)=>
+   Number(j===lead)-Number(i===lead)||Number(team.includes(j))-Number(team.includes(i))||
+   Number(j===fav)-Number(i===fav)||Number(this.people[j][3].includes(z))-Number(this.people[i][3].includes(z))||
+   s.town.contacts[j].love-s.town.contacts[i].love)[0];
+  if(p==null)return null;
+  const from=this.courier(s,p,free),t=this.ticket(key,p,from,s.day,(s.wilds.seed+s.day*67+key*13+r.seed*173)%999999);
+  t.site=site;
+  if(res&&[0,3,9].includes(z)&&!r.done[key])t.variant=1;
+  return t
+ },
+ start(s,t){
+  const r=s.outings;
+  if(!t||r.trip||!this.unlocked(s,this.zone(t))||this.occupied(s,t.who)||this.occupied(s,t.from)||
+    this.kind(t)===1&&this.roster(s).includes(t.who))return false;
+  if(t.agreed>s.day)return false;
+  r.letters=r.letters.filter(v=>v!==t);
+  r.trip=t;t.sky=Year.weather(s);t.until=s.day+4;t.agreed=0;
+  t.join=[...new Set([...this.roster(s),...(this.kind(t)===1?[t.from]:[t.who,t.from])])].slice(0,3);
+  if(this.kind(t)===1&&!t.join.includes(t.from))t.flag|=128;
+  if(this.kind(t)===5&&!t.join.includes(t.from))t.from=t.join.find(i=>i!==t.who)??t.from;
+  r.seed=Town.add(r.seed,1);this.reset();
+  return true
+ },
+ agree(s,t){
+  if(!s.outings.letters.includes(t)||this.kind(t)===1||t.agreed)return;
+  t.agreed=s.day+1;t.until=s.day+3;t.flag|=32
+ },
+ brief(t){
+  const k=this.kind(t),op=this.stepName(t),who=this.name(t.who);
+  if(t.flag&64)return ['给'+who+'留一个惊喜，先到集合点。','把蛋糕摆到彩带下。','等大家站好，一起喊生日快乐！'][t.step];
+  if(k===1){
+   const clues=this.spec(t)[1].split(' ');
+   return ['最后一次在'+this.area(this.zone(t))+'见到'+who+'，先找'+clues[0]+'。','在'+clues[0]+'后面找到一行足迹。沿路找'+clues[1]+'。',who+this.rescueEnd[t.variant]+'。'+(t.route===1?'战斗途中也能换用别的办法。':'可以走安全路线。'),'带'+who+'回到安全的歇脚处。'][t.step]
+  }
+  if(k===5)return ['在'+this.spec(t)[2][t.site]+'扎营。一起竖起帐杆、拉紧绳子。','到附近林地拾几根干柴。','回到营地，用火石点亮柴堆。','把'+(t.food?Kitchen.book[t.food-1].name:this.spec(t)[1])+'端给大家。','围着篝火坐下来，选一位伙伴或一个话题。',this.watchText(t),'站到帐篷前面，留一张合影。','收起随身物品，睡到明早八点。','早上好！一起分早餐。','带走垃圾，熄灭余火，把草地还给大家。'][t.step];
+  return t.step===0?'留心附近的'+this.spec(t)[1]+'。':t.step===1?'在现场与'+who+'一起'+op+'。':'最后一步，和'+who+'一起'+op+'。'
+ },
+ watchText(t){return rainAt(state)?'帐篷漏雨了，帮忙拉好防雨布。':['有小动物来找夜宵，分一点给它。','风吹熄了火堆，添上最后一根柴。','背包滑到了坡下，顺着足迹找一找。','有流星！和大家许个愿。','听见树丛有动静，挂一盏小灯。','风铃响了，去找吹落的绳结。'][t.variant]},
+ // Rotate the three parts of a dial. The target depends on both the landmark and expedition.
+ dial(t){return [0,1,2].map(i=>(t.seed*(i+2)+t.key+i*i+1)%4)},
+ turn(t,i){
+  if(!intRange(i,0,2))return;
+  const step=4**i;t.count=t.count+step-((t.count&3*step)===3*step?4*step:0)
+ },
+ aligned(t){return this.dial(t).every((n,i)=>(t.count>>(2*i)&3)===n)},
+ puzzle(t){return !(t.flag&64)&&(this.kind(t)===2&&t.step===1||this.kind(t)===1&&t.step===2&&t.route===2)},
+ contest(t){
+  if(t.flag&64)return false;
+  if(this.kind(t)===5)return [2,3].includes(t.step);
+  if(this.kind(t)===1)return t.step===2&&t.route===3;
+  return t.step===1&&this.kind(t)!==2
+ },
+ ready(s,t){
+  if(this.puzzle(t)&&!this.aligned(t))return false;
+  if(this.kind(t)!==1||t.step!==2)return true;
+  switch(t.route){
+   case 1:return !!(t.flag&1);
+   case 2:case 4:case 6:return true;
+   case 3:return s.berries>0;
+   case 5:return this.roster(s).some(i=>['治疗','战斗','魔法','建造','研究','动物'].includes(this.role(i)));
+   default:return false
+  }
+ },
+ victory(g,m){
+  const t=g.s.outings?.trip;
+  if(!m.roadWatch||!t||t.seed!==m.roadWatch-1||t.route!==1||t.step!==2||this.zone(t)!==g.s.zone)return;
+  t.flag|=1;dirty=true;g.note('守卫退开了，快去打开笼门。')
+ },
+ guard(t){
+  if(!this.active(game,t)||this.kind(t)!==1||t.step!==2||t.route!==1||t.flag&1||Leisure.peace(state))return;
+  const p=this.focus(game,t);
+  if(distance(state,p)>92||game.foes.some(m=>m.roadWatch===t.seed+1&&!m.down))return;
+  const m=Frontier.spawn(game,2,p.x+17,p.y+6);
+  if(m){m.roadWatch=t.seed+1;m.minion=true;m.anger=5;game.active=true;game.lock=m}
+ },
+ clearGuard(g){
+  if(!g?.foes)return;
+  for(const m of g.foes)if(m.roadWatch){m.down=999;if(g.lock===m)g.lock=null;g.hazards=g.hazards.filter(h=>h.owner!==m)}
+  if(g.foes.some(m=>m.roadWatch))g.foes=g.foes.filter(m=>!m.roadWatch)
+ },
+ capture(t){
+  const id=1+Math.floor(Math.random()*999999998),tag='road.'+id+'.'+t.key;
+  try{
+   const b=document.createElement('canvas'),c=$('#scene');b.width=Math.min(640,c.width);b.height=Math.round(c.height*b.width/c.width);
+   b.getContext('2d').drawImage(c,0,0,b.width,b.height);
+   const k=saveKey+'.photos',raw=JSON.parse(localStorage.getItem(k)||'[]');
+   localStorage.setItem(k,JSON.stringify([[tag,b.toDataURL('image/jpeg',.76)],...raw.filter(a=>a[0]!==tag)].slice(0,8)));
+   t.extra=id;t.photo=1
+  }catch{t.photo=0}
+ },
+ picture(rec){
+  if(!rec[9])return '';
+  try{
+   const row=JSON.parse(localStorage.getItem(saveKey+'.photos')||'[]').find(v=>v[0]==='road.'+rec[9]+'.'+rec[1]);
+   return row&&/^data:image\/jpeg;base64,[a-zA-Z0-9+/=]+$/.test(row[1])?row[1]:''
+  }catch{return ''}
+ },
+ progress(s,t){
+  const r=s.outings;
+  if(r.trip!==t||!this.ready(s,t)||t.step>=this.maxStep(t))return false;
+  const k=this.kind(t);
+  if(k===1&&t.step===2){
+   if(t.route===3)s.berries--;
+   if(s===state)this.clearGuard(game)
+  }
+  if(k===5){
+   if(t.step===3&&t.food&&!(t.flag&8)){
+    const i=s.kitchen.stock.findIndex((v,j)=>v&&Math.floor(j/5)===t.food-1);
+    if(i<0){t.food=0;return false}
+    s.kitchen.stock[i]--;t.flag|=8
+   }
+   if(t.step===3&&s.minutes>=360&&s.minutes<1180)Cycle.move(s,1180);
+    if(t.step===4){
+     if(t.side===2)this.link(s,t.who,t.from,2)
+    }
+   if(t.step===7&&!t.night){t.night=1;Cycle.move(s,480,s.minutes>=360);s.hp=maxLife(s);s.bloom.mana=maxMana(s);t.until=s.day+2}
+  }
+  if(r.trip!==t)return false;
+  t.step++;t.count=0;
+  if(t.step===this.maxStep(t))this.complete(s,t);
+  return true
+ },
+ complete(s,t){
+  const r=s.outings;if(r.trip!==t||t.step!==this.maxStep(t))return;
+  const z=this.zone(t),k=this.kind(t),first=!r.done[t.key],friends=[...new Set([...t.join,t.who,...(k===1?[t.from]:[])])];
+  for(const i of friends){
+   const gain=r.chat[i]!==s.day;
+   if(gain){
+    Town.friend(s,i,k===1?5:k===5?4:2);r.chat[i]=s.day;r.trips[i]=Town.add(r.trips[i],1);
+    r.trust[i]=Math.min(100,r.trust[i]+(k===1?6:3))
+   }
+   if(r.trips[i]>=3&&r.trust[i]>=10&&s.town.contacts[i].love>=70)r.fixed[i]=1;
+   if(gain)for(const j of friends)if(i<j)this.link(s,i,j,4)
+  }
+  r.done[t.key]=Town.add(r.done[t.key],1);
+  if(first)Town.addMaterials(s,k===2?1:0,k===0?1:0,k===5?1:0);
+  for(const [j,i] of this.owners.entries())if(friends.includes(i)&&[0,4,2][j]===k){
+   r.goals[j]|=1<<z;
+   if(r.goals[j]===4095&&!(r.keeps&1<<j)&&!r.returns.some(v=>v[2]===j))r.returns.push([i,s.day+1,j])
+  }
+  if(t.key===1&&!r.returns.some(v=>v[2]===0)&&!(r.keeps&1)&&t.who===0)r.returns.push([0,s.day+1,0]);
+  this.remember(s,t,k===1?2:1);
+  r.trip=null;r.hush=s.day;
+  if(s===state){this.reset();dirty=true}
+ },
+ // All rewards and food mutations are applied only by progress after the actor has arrived.
+ clipStart(t){
+  if(this.clip||!this.active(game,t)||!this.ready(state,t)||distance(state,this.focus(game,t))>32)return;
+  const k=this.kind(t),camp=k===5;
+  game.stopWalking();this.clip={t,op:t.step,elapsed:0,duration:camp?[3.6,1.4,1.9,2.8,2.8,1.8,1.6,2.4,1.9,2.8][t.step]:k===1&&t.step===2?2.2:1.45};
+  game.animate(camp&&t.step===7?'sit':'cheer',1.1);
+  this.clip.message=this.stepName(t);
+  if(camp&&t.step===4){
+   const id=t.side===2?t.from:t.who;
+   const line=t.side===1?this.recall(state,id)||'这是第一次一起住在这里，我会记住今晚。':this.people[id][6];
+   this.clip.message=this.name(id)+' · '+line
+  }
+  HearthSound.play(camp&&t.step===3?'sizzle':'dish',state)
+ },
+ playClip(dt){
+  const a=this.clip;if(!a)return;const t=a.t;
+  if(!this.active(game,t)||a.op!==t.step||distance(state,this.focus(game,t))>36){this.clip=null;return}
+  a.elapsed+=dt;
+  if(!a.snap&&a.elapsed>a.duration*.65&&(this.kind(t)===5?t.step===6:t.step===this.maxStep(t)-1)){
+   a.snap=true;this.capture(t)
+  }
+  if(a.elapsed<a.duration)return;
+  this.clip=null;
+  const msg=this.stepName(t);
+  if(!this.progress(state,t))return note('这份料理已用完，营地还能做一份热饭。');
+  this.cacheKey='';dirty=true;save();
+  if(!state.outings.trip){
+   note('同行结束 · '+this.label(t)+'已记入共同回忆');
+   this.show('result')
+  }else{
+   if(this.kind(t)===1&&t.step===2)note(this.name(t.who)+this.rescueEnd[t.variant]);
+   else note(msg+'完成 · '+this.stepName(t))
+  }
+ }
+});
+
+</script>
+<script>
+// outing-field.js
+'use strict';
+Object.assign(Road,{
+ actors:new Map(),arcs:[],cacheKey:'',
+ reset(){
+  this.actors.clear();this.arcs=[];this.cacheKey='';this.pathBox=this.clip=this.walk=this.test=null;
+  this.groupClock=this.signClock=this.timer=0
+ },
+ active(g,t){return !!t&&t===g.s.outings.trip&&g.s.zone===this.zone(t)&&Wilds.live(g)},
+ land(g){
+  if(this.landSites!==g.world.sites){
+   const taken=Wilds.layout(g);this.landSites=g.world.sites;
+   const avoid=taken.concat(g.wxTerrain.gates,g.world.sites);
+   const cells=g.wxTerrain.cells.filter(p=>avoid.every(v=>distance(p,v)>42));
+   this.pool=cells.length>12?cells:g.wxTerrain.cells;
+   this.openSpace=this.fieldSpace=this.camps=null
+  }
+  return this.pool
+ },
+ // Stable coordinates across a reload and a seasonal boundary, drawn from connected summer land.
+ spots(g,t){
+  const s=g.s,w=g.world,y=this.pathBox;
+  if(y?.sites===w.sites&&y.t===t&&y.site===t.site)return y.pts;
+  const pool=this.land(g),k=this.kind(t),camp=k===5,lookup=[0,1,2,0,1,2],
+   anchor=camp&&t.site===3?w.sites[5]:g.wxTerrain.gates[camp?t.site:lookup[k]];
+  const beacon=anchor||w.sites[5],used=[];
+  let candidates=pool;
+  const awayFromTree=p=>!w.props.some(v=>v.img?.height>30&&Math.abs(v.x-p.x)<v.img.width*.43+(camp?45:10)&&v.y>=p.y-(camp?42:15)&&v.y-v.img.height<p.y+22);
+  const clear=p=>[...g.wxTerrain.gates,...w.sites].every(q=>distance(p,q)>90)&&g.wxTerrain.gates.every(q=>Math.hypot(q.a-p.x,q.b-p.y)>88);
+  if(!camp){
+   this.fieldSpace??=pool.filter(p=>awayFromTree(p)&&clear(p));
+   if(this.fieldSpace.length>=14)candidates=this.fieldSpace
+  }
+  if(camp){
+   this.openSpace??=pool.filter(p=>[[-51,-27],[51,-27],[-36,-20],[36,-20],[-39,11],[39,11],[-29,29],[29,29],[0,30],[0,-26],[0,0]].every(([x,y])=>!w.solid(p.x+x,p.y+y)));
+   if(!this.camps){
+    const bases=this.openSpace.length>=4?this.openSpace:pool;
+    const spaces=bases.filter(clear),wide=spaces.filter(awayFromTree);
+    const list=[];
+    for(const near of [...g.wxTerrain.gates.slice(0,3),w.sites[5]]){
+     let found=null;
+     for(const group of [wide,spaces,bases,pool]){
+      let best=Infinity;
+      for(const q of group){
+       if(list.some(p=>distance(p,q)<88))continue;
+       const score=Math.abs(distance(q,near)-84)+Math.abs(q.y-near.y)*.12;
+       if(score<best){found=q;best=score}
+      }
+      if(found)break
+     }
+     list.push(found||pool.find(q=>!list.includes(q)))
+    }
+    this.camps=list
+   }
+   candidates=[this.camps[t.site]]
+  }
+  const find=(at,dist,pool,salt)=>{
+   let best,top=Infinity;
+   for(const p of pool){
+    const penalty=used.some(v=>distance(v,p)<44)?700:0;
+    const val=Math.abs(distance(at,p)-dist)+penalty+Math.cos(t.seed+salt+p.x*.61+p.y*.33)*22;
+    if(val<top){best=p;top=val}
+   }
+   used.push(best);return {x:best.x,y:best.y}
+  };
+  const c=find(beacon,camp?71:54,candidates,0);
+  const b=find(c,92,camp?pool:candidates,5),a=find(b,128,camp?pool:candidates,21),d=find(c,65,camp?pool:candidates,13);
+  const pts=camp?[c,b,c,c,c,t.variant===2?d:c,c,c,c,c]:k===1?[a,b,c,d]:[a,b,c];
+  this.pathBox={sites:w.sites,t,site:t.site,pts,bypass:d};return pts
+ },
+ focus(g,t){
+  const pts=this.spots(g,t);if(this.kind(t)===5&&pts[t.step]===pts[0])return this.safe(g,pts[0].x-32,pts[0].y+12,pts[0]);
+  return this.kind(t)===1&&t.step===2&&t.route===4?this.pathBox.bypass:pts[t.step]
+ },
+ at(g,t){return this.active(g,t)&&distance(g.s,this.focus(g,t))<=30},
+ beacon(v,id){
+  const node=this.actors.get(id);if(!node)return;
+  if(distance(v.s,node)<40)return this.show('person',id);
+  this.goTo(v,node,'person',id)
+ },
+ goTo(g,p,kind,id=0){
+  const s=g.s;
+  if(!p||!Wilds.live(g))return;
+  const near=distance(p,s)<=28;
+  if(!near){
+   const tip=kind==='action'&&this.kind(s.outings.trip)===5?p:this.safe(g,p.x-18,p.y+8,p);
+   g.walkTo(tip);g.active=true
+  }
+  this.walk={kind,id,p,zone:s.zone,trip:s.outings.trip,at:s.outings.trip?.step};
+  if(near)this.arrive(g);else note('跟着脚印走 · 摇杆可停步')
+ },
+ safe(g,x,y,start){
+  for(let i=0;i<13;i++){
+   const a=x+Math.round(Math.sin(i*2.6)*i*1.6),b=y+Math.round(Math.cos(i*2.6)*i*1.6);
+   if(!g.world.solid(a,b)&&!g.world.solid(a+1,b)&&!g.world.solid(a-1,b))return {x:a,y:b}
+  }
+  return {x:start.x,y:start.y}
+ },
+ arrive(g){
+  const a=this.walk;if(!a||g.dest)return;
+  this.walk=null;
+  if(g.s.zone!==a.zone||distance(g.s,a.p)>42)return;
+  if(a.kind==='person')return this.show('person',a.id);
+  const t=g.s.outings.trip;
+  if(!t||a.trip!==t||a.at!==t.step||!this.at(g,t))return;
+  this.interact(t)
+ },
+ interact(t){
+  if(this.clip||!this.at(game,t))return;
+  if(this.kind(t)===1&&t.step===2&&(!t.route||!this.ready(state,t)&&!this.puzzle(t)))return this.show('rescue');
+  if(this.puzzle(t)&&!this.aligned(t))return this.show('dial');
+  if(this.contest(t)&&!this.test){
+   const cat=this.kind(t),mode=cat===5?(t.step===2?'fire':'meal'):t.key===12?'fish':cat===4||[15,21].includes(t.key)?'focus':cat===3?'hear':'leaf';
+   this.test={t,mode,step:t.step,clock:0,score:0,need:cat===5||mode==='fish'?2:1};this.timer=0;return
+  }
+  if(this.test)return this.beat();
+  this.clipStart(t)
+ },
+ pulse(){
+  const a=this.test;
+  const rate={fish:2.4,focus:1.9,fire:3.15,meal:2.5,hear:2.8,leaf:2.15}[a.mode];
+  return (1-Math.cos(a.clock*rate+a.score*2.1+(a.t.seed%11)*.29))*.5
+ },
+ challenge(){
+  return {focus:'取景框重合时拍下',fish:'浮漂沉入水中时收线',fire:'火星碰到绿叶时点火',meal:'火候到绿区时翻动',hear:'两圈相遇时点按',leaf:'光点进入绿叶时点按'}[this.test.mode]
+ },
+ hitWindow(){
+  const a=this.test;return a.mode==='fish'?this.pulse()>.69:Math.abs(this.pulse()-.5)<(a.mode==='focus'?.17:.23)
+ },
+ beat(){
+  const a=this.test;if(!a||!this.at(game,a.t))return;
+  const ok=this.hitWindow();
+  if(!ok&&a.clock<4){note(this.challenge());return}
+  a.score++;
+  if(a.score>=a.need){this.test=null;this.clipStart(a.t)}
+  else {game.effect(state.x,state.y-10,[gold,milk],7);this.timer=0}
+ },
+ teamUp(g,t){
+  const s=g.s,z=s.zone,r=s.outings;
+  const party=this.roster(s).filter(i=>i!==g.storyPal?.id&&this.journey(s,i)===z);
+  const lost=t&&this.kind(t)===1&&t.step<3?t.who:-1;
+  const members=new Set(party);
+  if(t&&t.step===3&&this.kind(t)===1&&members.size<3)members.add(t.who);
+  const walkers=this.ids.filter(i=>i!==lost&&!members.has(i)&&g.storyPal?.id!==i&&this.journey(s,i)===z);
+  const reply=r.letters.find(e=>this.kind(e)===1)?.from;
+  const wanted=[...members,...walkers];
+  for(const id of this.actors.keys())if(!wanted.includes(id))this.actors.delete(id);
+  for(const id of wanted){
+   const team=members.has(id),messenger=id===reply&&r.hush!==s.day,
+     order=team?this.order(s,id):0,slot=party.indexOf(id),
+     mate=r.history.find(v=>v[3]===1&&v[2]===s.day&&(v[0]===id||v[1]===id)),
+     index=mate?mate[0]:id;
+   let f=this.actors.get(id);
+   if(!f){
+    let p=s;
+    if(team&&order===1){const w=r.wait.find(v=>v[0]===id);p=this.safe(g,w[3],w[4],s)}
+    else if(messenger)p=this.safe(g,s.x+88,s.y-26,s);
+    else if(!team){
+     const cells=this.land(g); // Deterministic resting point.
+     p=cells[(s.day*37+index*311+s.wilds.seed)%cells.length];
+     if(mate&&mate[1]===id)p=this.safe(g,p.x+30,p.y+6,p)
+    }
+    f={id,x:p.x,y:p.y,base:p,route:[],dir:'right',moving:false,act:'',cool:1,hit:0,turn:0,think:0};
+    this.actors.set(id,f)
+   }
+   f.team=team;f.order=order;f.slot=Math.max(0,slot);f.messenger=messenger
+  }
+ },
+ steer(g,f,t,dt){
+  const s=g.s,id=f.id,n=f.slot,k=f.order;
+  let dest=null,chase=false,stop=3;
+  const dist=distance(f,s),period=Math.floor((g.time+id)/7);
+  if(f.team||f.messenger){
+   if(k===1){
+    const w=s.outings.wait.find(x=>x[0]===id);if(w)dest={x:w[3],y:w[4]}
+   }else if(k===5){f.route=[]}
+   else if(t&&this.kind(t)===5&&distance(s,this.spots(g,t)[0])<66){
+    const c=this.spots(g,t)[0];
+    dest=this.safe(g,c.x+[37,1,62][n],c.y+[12,-24,-14][n],c)
+   }else if(k===3&&dist<135){
+    dest=Wilds.points(g).filter(p=>p.kind==='node'&&distance(p,s)<110&&Wilds.visible(s,p)).sort((a,b)=>distance(s,a)-distance(s,b))[0];
+    if(dest&&distance(f,dest)<13&&s.outings.fed[id]!==s.day){
+     s.outings.fed[id]=s.day;dirty=true;g.float(f,'找到了','#fffea0',32);
+     if(s.outings.aid!==s.day){Town.addMaterials(s,1,0,0);s.outings.aid=s.day;note(this.name(id)+'捎来一块木料，附近还有材料。')}
+    }
+   }
+   if(!dest&&k!==5){
+    const ang=period*2.4+id,free=k===2&&!s.trail.route,dx=f.messenger?20:free?Math.cos(ang)*45:([-25,25,0][n]),
+      dy=f.messenger?-7:free?Math.sin(ang)*38:[12,14,-26][n];
+    dest=this.safe(g,s.x+dx,s.y+dy,s);chase=true;stop=8
+   }
+  }else if(period%2){
+   dest=this.safe(g,f.base.x+Math.cos(id+period)*30,f.base.y+Math.sin(period*.7)*24,f.base)
+  }else dest=f.base;
+  if(f.hit>0)f.hit-=dt;
+  const danger=!Leisure.peace(s)&&g.hazards?.find(h=>Number.isFinite(h.r)&&distance(h,f)<h.r+9);
+  if(danger){const d=Math.max(1,distance(danger,f));dest=this.safe(g,f.x+(f.x-danger.x)*28/d,f.y+(f.y-danger.y)*28/d,s);f.think=0}
+  f.think-=dt;
+  if(dest&&f.think<=0&&this.routes<2){
+   f.think=.42+.03*(id%7);
+   const need=distance(f,dest)>stop;
+   if(need&&(!f.route.length||distance(dest,f.route.at(-1))>12)){
+    this.routes++;f.route=g.world.route(f,dest)
+   }else if(!need)f.route=[]
+  }
+  Town.advance(f,f.route,dt*(chase?dist>66?145:101:f.team?78:28));
+  if(!f.moving)f.dir=f.x<s.x?'right':'left';
+  f.cool-=dt;
+  if(!f.team||f.cool>0||k===5||k===1||dist>105||Leisure.peace(s))return;
+  const role=this.role(id),foe=g.foes.filter(m=>!m.down&&!m.masked&&m.kind!==6&&distance(s,m)<84&&(m.anger||g.lock===m||m.roadWatch)).sort((a,b)=>distance(f,a)-distance(f,b))[0];
+  if(!foe)return;
+  if(role==='治疗'&&s.hp<maxLife(s)*.7){s.hp++;g.float(s,'＋1','#b8ffb3',39);f.cool=22;dirty=true}
+  else if(k===4&&['战斗','魔法','建造'].includes(role)&&!g.fight.ward){g.fight.ward=1;f.cool=22;g.float(s,'掩护','#99efff',42)}
+  else if(['战斗','魔法'].includes(role)&&distance(f,foe)<112){
+   const hit=Math.min(Math.ceil(foe.max*.09),Math.ceil(strength(s)*.46));
+   this.arcs.push({x:f.x,y:f.y-16,b:foe,c:role==='战斗'?gold:'#c9c1ff',at:g.time});
+   g.hit(foe,hit,true);f.cool=3.6
+  }else return;
+  f.hit=.6
+ },
+ step(g,dt){
+  const s=g.s,r=s.outings;if(!r)return;
+  if(this.sites!==g.world.sites){this.sites=g.world.sites;this.reset()}
+  if(!Wilds.live(g)){this.walk=null;this.test=null;this.actors.clear();return}
+  const t=this.active(g,r.trip)?r.trip:null;
+  if(t)this.guard(t);
+  if(this.test){
+   if(t!==this.test.t||this.test.step!==t.step||!this.at(g,t))this.test=null;
+   else this.test.clock+=dt
+  }
+  if((this.groupClock-=dt)<=0){
+   this.groupClock=.66;this.teamUp(g,t)
+  }
+  this.routes=0;
+  for(const f of this.actors.values())this.steer(g,f,t,dt);
+  this.arcs=this.arcs.filter(v=>g.time-v.at<.35);
+  this.arrive(g)
+ },
+ tap(p){
+  if(!Wilds.live(game)||this.sites!==game.world.sites)return false;
+  const t=state.outings.trip;
+  if(this.active(game,t)&&distance(p,this.focus(game,t))<18&&!game.foes.some(m=>m.roadWatch&&!m.down&&distance(p,m)<19)){
+   this.goTo(game,this.focus(game,t),'action');return true
+  }
+  for(const [id,v] of this.actors)if(Math.abs(v.x-p.x)<12&&p.y-v.y<2&&p.y-v.y>-29){
+   if(v.messenger)return this.show('inbox'),true;
+   this.beacon(game,id);return true
+  }
+  return false
+ }
+});
+
+</script>
+<script>
+// outing-art.js
+'use strict';
+Object.assign(Road,{
+ // Local landmark souvenirs, drawn into the existing room and town layers.
+ keepsake(j){
+  return cached('road-gift-'+j,()=>surface(26,26,({box,r,l,flower,e,star})=>{
+   if(!j){
+    box(6,15,15,10,2,ink);r(7,16,13,6,'#b26043');r(6,15,15,2,'#ec9854');
+    for(const x of [6,13,20]){l(13,14,x,7,'#44804b',2);e(x,12,3,1,'#61ac59');flower(x,7-x%3,'#73bbfc',milk,2)}
+   }else if(j===1){
+    box(1,4,24,19,2,ink);r(2,5,22,17,gold);r(4,7,18,13,'#faa68e');e(14,14,4,4,'#fffaa9');
+    r(4,15,18,5,'#4eacbb');l(5,10,11,16,'#3c6d6e',3);r(13,16,5,1,milk)
+   }else{
+    box(4,2,18,23,2,ink);r(5,3,16,18,'#7773b0');r(6,21,15,2,milk);r(7,3,1,18,gold);star(14,12,5,gold);r(15,21,3,5,'#e45565')
+   }
+  }))
+ },
+ room(g,w,t){
+  const r=state.outings;
+  for(let j=0;j<3;j++)if(r.display&1<<j){
+   const x=Math.floor(w*.3)+j*26;
+   spriteOf(g,this.keepsake(j),x,-8,23,23);
+   g.fillStyle='#814331';g.fillRect(x-13,-8,26,3);g.fillStyle='#e39955';g.fillRect(x-12,-8,24,1)
+  }
+  const a=r.letters.find(v=>this.kind(v)===1);
+  if(a&&r.hush!==state.day){
+   spriteOf(g,Town.personSprite(a.from,0,2,rainAt(state),1,'wave',Math.floor(t*5)%4),w*.76,-5,30,34);
+   spriteOf(g,notice,w*.76,-36+Math.sin(t*5)*2,11,13)
+  }
+ },
+ greenhouse(){
+  return cached('rd-greenhouse',()=>surface(90,74,({r,l,box,poly,flower})=>{
+   box(6,24,78,46,3,ink);r(8,25,74,41,'#70b5a4');
+   poly([[0,26],[44,0],[89,25],[89,29],[0,29]],ink);
+   poly([[4,26],[44,3],[85,26]],'#b8ecdb');
+   for(let i=0;i<6;i++){const x=i*12+9;r(x,26,2,39,'#fff2c8');l(x,25,43,4,'#fed789',2);r(x+3,29,3,9,'#c0edce')}
+   for(let i=0;i<12;i++){
+    const x=14+(i%6)*12,y=i<6?43:59;r(x-4,y,8,6,'#a05a3b');flower(x,y-3,this.colors[i],gold,2)
+   }
+   r(3,24,83,4,ink);r(5,25,79,2,'#ffcf79');box(35,34,20,36,3,ink);r(37,36,16,31,'#986242');r(39,37,12,14,'#9cd4d6');r(47,53,3,3,gold)
+  }))
+ },
+ actor(g,s){
+  const a=this.clip;if(!a||!this.active(game,a.t)||game.moving)return false;
+  const t=a.t,k=this.kind(t),op=this.stepName(t),n=Math.floor(a.elapsed*7)%8,u=a.elapsed/a.duration;
+  if(k===5&&t.step===7&&u>.3)return true;
+  const act=k===5?['hammer','gather','fan','stir','rest','touch','wave','rest','bite','hammer'][t.step]:
+   /凿|矿/.test(op)?'pick':/捞|竿/.test(op)?'cast':/修|量|钉|齿|撬|拆|击|敲|板/.test(op)?'hammer':
+   /泡|浇|倒|斟|水/.test(op)?'pour':/种|栽/.test(op)?'plant':/摘|找|拾|采/.test(op)?'gather':
+   /拍|辨|认|看|读/.test(op)?'touch':/摸|小羊|小鹿/.test(op)?'pat':/合影|庆生/.test(op)?'wave':'offer';
+  spriteOf(g,heroFrame(s.look,'right','live-'+act,n,act==='bite'&&n>3,false,-1,s.bloom.attire,s.year.gear,s.year.relic),s.x,s.y+2,56,54);
+  const p=Perform.pose(act,n);
+  if(act==='touch'||act==='offer'||act==='bite')spriteOf(g,act==='bite'?Kitchen.pic(0):this.clue(t),s.x+p.x+4,s.y+p.y+4,13,13);
+  return true
+ },
+ dialArt(g,p,t){
+  const {e,r,l}=Perform.brush(g);
+  for(let j=0;j<3;j++){
+   const h=t.count>>(2*j)&3,x=p.x+(j-1)*16,y=p.y-11;
+   e(x,y,8,8,ink);e(x,y,7,7,h===this.dial(t)[j]?'#76ce85':'#e9b965');
+   l(x,y,x+[0,5,0,-5][h],y+[-5,0,5,0][h],ink,2);r(x-1,y-1,3,3,milk)
+  }
+ },
+ // All sprites share the game's integer pixel grid. No external images.
+ tent(style,phase=3){
+  return cached('rd-tent-'+style+'-'+phase,()=>surface(62,47,({r,l,poly,e,box})=>{
+   const dark='#573e48',trim='#fff1b5',cloth=style?'#77bcac':'#ee8766',shadow=style?'#44838b':'#bf5451';
+   if(!phase){r(11,39,42,5,dark);r(12,39,40,3,cloth);r(18,38,2,6,trim);r(45,38,2,6,trim);return}
+   l(9,41,25,9,dark,2);l(25,9,42,42,dark,2);l(24,10,47,10,dark,2);
+   if(phase>1){
+    poly([[24,7],[45,7],[60,39],[40,44],[8,43]],dark);
+    poly([[25,9],[44,9],[58,38],[41,41]],shadow);
+    poly([[25,9],[43,9],[54,34],[39,35]],cloth);
+    for(let i=0;i<3;i++)l(35+i*2,13,45+i*2,33,i===1?trim:shadow);
+    poly([[24,9],[10,41],[39,41]],trim);poly([[24,14],[14,41],[35,41]],cloth);
+    poly([[24,20],[17,41],[32,41]],dark);
+    poly([[25,26],[19,41],[30,41]],'#874750');
+    r(8,41,34,3,dark);r(10,41,30,1,shadow);
+    l(25,9,44,9,trim,2);l(13,33,23,12,milk);l(28,13,39,37,trim);
+   }
+   if(phase===3){
+    l(23,10,2,42,milk);l(45,11,60,39,milk);
+    r(1,40,2,6,dark);r(58,37,2,5,dark);
+    r(24,0,2,12,dark);poly([[26,0],[38,3],[26,6]],style?'#ef8e73':'#71c2ac');
+    box(27,29,6,9,1,dark);r(28,31,4,5,'#ffb037');r(29,31,2,4,milk);
+    e(20,40,4,1,'#ffc670')
+   }
+  }))
+ },
+ clue(t){
+  const k=this.kind(t),c=this.colors[this.zone(t)],n=k===1?t.step:0;
+  return cached('road-prop-'+[k,c,n],()=>surface(28,27,({r,l,e,box,flower,sparkle,poly})=>{
+   if(k===0){for(const x of [7,14,21]){l(14,24,x,12,'#467c51',2);e(x,18,4,2,'#86b64f');flower(x,12-x%4,c,gold,2)}}
+   if(k===1||k===5){
+    if(!n){box(6,7,16,17,2,ink);r(7,9,14,13,'#f8e5b0');r(8,10,9,1,'#c88859');r(9,14,11,1,'#c88859');flower(17,18,c,gold,2)}
+    else{for(let i=0;i<3;i++){const x=7+i*7,y=17-i*4;e(x,y,3,3,ink);r(x+2,y-5,2,2,ink);r(x-2,y-6,2,2,ink)}}
+   }
+   if(k===2){box(2,8,24,16,2,ink);r(3,10,22,12,'#b87448');r(5,11,18,1,gold);r(5,18,18,1,'#8a4c43');l(10,22,19,5,ink,4);l(11,22,20,6,'#f5b55b',2);l(13,5,22,10,ink,4);l(14,5,22,9,'#bddeeb',2)}
+   if(k===3){e(14,15,8,8,ink);e(14,16,6,7,milk);box(3,14,22,11,3,ink);box(5,15,18,8,2,'#edaa54');r(5,18,18,2,milk);flower(11,14,c,gold,2)}
+   if(k===4){poly([[14,1],[23,14],[14,25],[5,14]],ink);poly([[14,3],[21,14],[14,23],[7,14]],c);l(14,4,14,18,milk);sparkle(10,11,milk,3)}
+  }))
+ },
+ camper(g,x,y,t,e,u){
+  const {r,l,star}=Perform.brush(g),step=e.step,tidy=step===9&&u>0,
+    phase=tidy?Math.floor(4*(1-u)):step>0?3:Math.floor(u*3.96);
+  const make=(a,b,style)=>{shade(g,a,b,26,4);spriteOf(g,this.tent(style,Math.min(3,phase)),a,b)};
+  make(x-35,y-21,0);make(x+36,y-23,1);
+  if(phase>1){
+   for(let i=0;i<=68;i++){
+    const h=round(6*Math.sin(i*Math.PI/68));r(x-37+i,y-58+h,1,1,ink);
+    if(i%8===3){l(x-37+i,y-57+h,x-37+i,y-54+h,ink);r(x-38+i,y-54+h,3,3,i%3?gold:'#ffadc2');r(x-37+i,y-54+h,1,2,milk)}
+   }
+   r(x-29,y+9,58,20,'#994952');r(x-28,y+10,56,18,'#ed8378');
+   for(let i=0;i<7;i++)for(let j=0;j<3;j++)r(x-28+i*8,y+10+j*6,8,6,(i+j)%2?'#ffdcaf':'#d86169');
+   for(let i=0;i<18;i++)r(x-28+i*3,y+28,1,2,milk)
+  }
+  if(step>1&&!tidy){
+   const b=y-4;shade(g,x,b,14);l(x-9,b,x+6,b-4,ink,5);l(x-8,b,x+7,b-4,'#ad6946',3);l(x-7,b-5,x+7,b+1,ink,4);l(x-6,b-5,x+7,b+1,'#e49952',2);
+   if(step>=3||step===2&&u>.38){
+    const glow=g.createRadialGradient(x,b,2,x,b,35);glow.addColorStop(0,'#ffad4999');glow.addColorStop(1,'#ff6d1600');r(x-35,b-35,70,70,glow);
+    for(let j=0;j<5;j++){
+     const h=round(9+5*Math.sin(t*9+j))+((j===2)?7:0);
+     for(let v=0;v<h;v++)r(x-8+3*j+Math.sin(t*6+v*.21)*2,b-2-v,Math.max(1,4-v/5),1,v>h*.55?'#fc7037':'#ffc636')
+    }
+    r(x-2,b-9,4,7,'#fff5ad');
+    for(let i=0;i<5;i++){const v=(i*8+t*21)%33;star(x+Math.sin(i+v*.28)*5,b-6-v,gold,1)}
+   }
+   if(step===3){
+    for(const dx of [-11,11])l(x+dx,b-2,x+dx,b-20,ink,2);l(x-11,b-20,x+11,b-20,ink,2);
+    r(x-8,b-17,17,7,ink);r(x-7,b-17,15,2,'#ffa15a');r(x-5,b-17,6,1,milk)
+   }
+   if(step>=4&&step!==7){
+    spriteOf(g,Kitchen.pic(step>=8?0:e.food?e.food-1:[61,30,18,45,19,56,62,91,21,1,75,97][this.zone(e)]),x,y+23,22,18);
+    for(const a of [-17,17]){r(x+a-3,y+15,7,6,ink);r(x+a-2,y+16,5,4,milk);r(x+a-2,y+16,5,1,'#bd633b')}
+   }
+  }
+  if(step===7&&u>0){star(x-28,y-39+Math.sin(t*4)*3,milk,4);star(x+42,y-40,milk,3)}
+ },
+ resident(g,f,t){
+  const {x,y,id}=f,moving=f.moving,side=f.dir==='right'?1:-1,beat=Math.floor(t*5)%4,
+   near=distance(state,f)<47,sad=this.mood(state,id)==='低落',camp=this.clip&&this.kind(this.clip.t)===5,
+   work=!!(f.team&&camp&&this.clip.t.step<4),p=work?'help':f.hit>0?'help':moving?'walk':near&&(t+id)%6<1?'wave':'idle';
+  shade(g,x,y,10,3);
+  spriteOf(g,Town.personSprite(id,moving?beat:0,sad?2:near&&p==='wave'?1:0,rainAt(state),side,p,beat),x,y+2,37,f.order===5?33:41);
+  const {r,l}=Perform.brush(g);
+  if(f.messenger){spriteOf(g,notice,x,y-39+Math.sin(t*6)*2,14,17);return}
+  g.save();g.translate(round(x),round(y));g.scale(side,1);
+  const job=this.people[id][2];
+  if(moving||f.team&&!work){
+   const c=this.colors[id%12];r(-14,-17,9,13,ink);r(-13,-16,7,11,c);r(-13,-15,7,2,milk);r(-10,-14,2,3,'#b26b38');
+   if(id===6){r(-11,-12,2,6,milk);r(-13,-10,6,2,milk)}
+   if(id===10){l(-16,-22,-12,-12,ink,2);l(-12,-12,-16,-3,ink,2);r(-16,-21,1,18,milk)}
+  }else g.drawImage(Fable.action(work?this.role(id)==='建造'?'锯木':'煮茶':job,beat,Year.season(state)),-33,-59);
+  if(Year.season(state)===3){r(-7,-15,14,3,'#bd4860');r(-7,-15,14,1,milk);r(-6,-13,3,6,'#ec766e')}
+  g.restore();
+  if(f.team&&f.order===5)spriteOf(g,icon('moon'),x+9,y-29+Math.sin(t*2),10,10);
+  if(near&&!f.team&&!this.clip)spriteOf(g,icon('heart'),x,y-36+Math.sin(t*3),9,9)
+ },
+ draw(v,list,t){
+  const gm=v.game,g=v.g,s=gm.s;
+  if(!s.outings||this.sites!==gm.world.sites||!Wilds.live(gm))return;
+  const e=s.outings.trip,active=this.active(gm,e),p=active&&this.focus(gm,e),k=active?this.kind(e):-1,
+   u=this.clip?clamp(this.clip.elapsed/this.clip.duration,0,1):0;
+  for(const f of this.actors.values())if(v.onScreen(f.x,f.y)&&gm.storyPal?.id!==f.id&&!(f.team&&k===5&&e.step===7&&u>.3))
+   list.push([f.y,()=>this.resident(g,f,t)]);
+  for(const a of this.arcs)list.push([Infinity,()=>{const n=clamp((gm.time-a.at)/.35,0,1);Perform.brush(g).star(a.x+(a.b.x-a.x)*n,a.y+(a.b.y-a.y-8)*n-8*Math.sin(n*Math.PI),a.c,3)}]);
+  if(!active)return;
+  const {x,y}=p,{r,l,star}=Perform.brush(g);
+  if(k===5){
+   const c=this.spots(gm,e)[0];
+   if(v.onScreen(c.x,c.y,115))list.push([c.y-46,()=>this.camper(g,c.x,c.y,t,e,u)])
+  }
+  if(!v.onScreen(x,y,60))return;
+  if(k===1&&e.step===2&&e.route!==4){
+   list.push([y,()=>{
+    shade(g,x,y,14,4);spriteOf(g,Town.personSprite(e.who,0,u>.8?1:2),x,y,31,34);
+    if(e.variant===1||e.variant===5){
+     for(let j=-2;j<=2;j++){const a=x+j*(7+u*10);r(a-1,y-34,2,35,ink);r(a,y-34,1,34,gold)}
+     r(x-17,y-36,35,4,ink);r(x-17,y-35,35,2,'#ce855a');r(x-17,y,35,2,ink)
+    }else if(e.variant===3)spriteOf(g,petSprite(0),x+12,y+2,15,14);
+    if(e.route!==1&&u<.5)spriteOf(g,notice,x,y-39,13,15)
+   }])
+  }else if(k!==5||e.step===1)list.push([y,()=>{shade(g,x,y,11,3);spriteOf(g,this.clue(e),x,y-1+Math.sin(t*3),25,24)}]);
+  list.push([Infinity,()=>{
+   if(this.puzzle(e))this.dialArt(g,p,e);
+   if(this.test){
+    const xx=s.x-29,yy=s.y-54,mid=xx+29,v=this.pulse(),mode=this.test.mode,light=this.hitWindow()?'#93ff96':'#ffd07d';
+    if(mode==='focus'||mode==='hear'){
+     const ring=(w,col)=>{
+      if(mode==='hear'){
+       g.save();g.beginPath();g.lineWidth=2;g.strokeStyle=col;g.arc(mid,yy,round(w),0,Math.PI*2);g.stroke();g.restore()
+      }else for(const a of [-1,1])for(const b of [-1,1]){
+       const q=mid+round(a*w*1.4),h=yy+round(b*w);l(q,h,q-a*5,h,col,2);l(q,h,q,h-b*5,col,2)
+      }
+     };
+     star(mid,yy,light,3);ring(13,ink);ring(12,milk);ring(4+v*16,light)
+    }else if(mode==='fish'){
+     const h=yy-14+v*20;r(xx+5,yy+2,50,9,'#225876');r(xx+6,yy+3,48,7,'#6dd5ec');
+     r(mid-3,h-8,6,12,ink);r(mid-2,h-7,4,10,'#ff8053');r(mid-2,h-4,4,3,milk);
+     r(xx+6,yy+3,48,2,this.hitWindow()?light:milk);if(this.hitWindow())star(mid+7,yy-4,light,3)
+    }else{
+     r(xx-2,yy-2,62,10,ink);r(xx,yy,58,6,mode==='meal'?'#ff9366':'#ffd68b');r(xx+15,yy,28,6,'#63c885');
+     r(xx+v*56-1,yy-3,4,12,ink);r(xx+v*56,yy-2,2,10,milk);
+     if(mode==='fire')star(xx+v*56,yy-4,gold,3)
+    }
+   }else if(u){
+    for(let n=0;n<6;n++)star(x+Math.cos(n*2+t)*17,y-9-u*28+8*Math.sin(n+t*3),n%2?milk:gold,2);
+    r(s.x-14,s.y-47,28,4,ink);r(s.x-13,s.y-46,26*u,2,'#9cf1bd')
+   }else if(k!==1||e.step!==2)spriteOf(g,questStar,x,y-(k===5?23:32)+Math.sin(4*t)*3,13,13)
+  }])
+ },
+ map(g,dot,px,py){
+  if(!state.outings||this.sites!==game.world.sites||!Wilds.live(game))return;
+  for(const a of this.actors.values()){
+   dot(a,5,a.team?'#6adba4':'#ffba86');spriteOf(g,Town.personSprite(a.id),px(a.x),py(a.y)-2,18,20)
+  }
+  const t=state.outings.trip;
+  if(this.active(game,t))dot(this.focus(game,t),4,'#ffde40')
+ }
+});
+
+</script>
+<script>
+// outing-ui.js
+'use strict';
+Object.assign(Road,{
+ titles:{home:'伙伴与约定',inbox:'今天的约定',letter:'朋友的消息',group:'我的伙伴',people:'小镇居民',camp:'一起露营',areas:'结伴旅行',site:'挑选营地',book:'共同回忆',goals:'朋友的心愿',today:'这次同行',rescue:'营救办法',dial:'三片转盘',result:'同行归来',menu:'营地晚餐',friends:'朋友近况',photo:'旅行留影',relic:'带回家',map:'朋友在哪儿'},
+ title(n){
+  const [a,x]=String(n).split('/');
+  return a==='person'?this.name(+x):a==='area'?this.area(+x):a==='card'?this.events[+x][0]:this.titles[a]||'伙伴'
+ },
+ btn(label,cmd,hot=false,off=false){return Ease.button(label,'road '+cmd,hot?'primary':'',off)},
+ profileLink(i){return Ease.button('伙伴与约定','road person '+i,'full')},
+ show(id,n){
+  if(!menu&&!Ease.trail.length)Ease.trail=Tree.pathTo('m6');
+  const part=n==null?id:id+'/'+n;
+  if(menu==='intent'&&Ease.current().id==='road'&&Ease.current().n===part)return paintPanel(true);
+  Ease.push('road',part)
+ },
+ portrait(i){return Fable.pic(i)},
+ icon(k,z){
+  if(k===5)return this.tent(z%2);
+  return this.clue({key:z*6+k,step:0})
+ },
+ head(pic,title,line){
+  return '<div class="roadHead">'+illustration(pic)+'<div><b>'+title+'</b><small>'+line+'</small></div></div>'
+ },
+ count(n){return n.toString(2).split('1').length-1},
+ record(v){
+  const [day,key,who,from,status,ids,site,photo,variant]=v,place=this.area(Math.floor(key/6)),k=key%6,task=this.events[key];
+  let what=status===3?this.name(from)+'带人找到了'+this.name(who)+'，大家都平安。':status===5?'没赶上约定。下次记得提前捎个信。':status===4?'行程取消，大家各自回家了。':
+   k===1?this.name(who)+this.rescueEnd[variant]+'，我们一起回到了安全的地方。':k===5?'在'+task[2][site]+'生火过夜，第二天一起收好了帐篷。':'一起完成了「'+task[0]+'」。';
+  return '<b>第 '+day+' 天 · '+place+'</b><p>'+what+'</p><small>'+ids.map(i=>this.name(i)).join('、')+'</small>'
+ },
+ letters(r){
+  const b=this.btn,now=state.day;
+  return r.letters.map((t,i)=>{
+    const n=this.kind(t)===1?t.from:t.who;
+    return row(this.portrait(n),this.name(n)+(this.kind(t)===1?'来报信':'的邀请'),this.label(t)+'<br>'+this.area(this.zone(t))+' · '+(t.agreed?'约在第 '+t.agreed+' 天':'第 '+(t.until-1)+' 天前回复'),b('听听看','letter '+i,true))
+  }).join('')+r.returns.map(([i,d,j],n)=>row(this.portrait(i),this.name(i)+'想来看你',d>now?'第 '+d+' 天来访':'带来了'+this.relics[j],b('收下','take '+n,true,d>now))).join('')
+ },
+ page(n){
+  const [id,u]=String(n).split('/'),i=+u,s=state,r=s.outings,t=r.trip,b=this.btn,bar=Ease.bar,
+   go=(title,c,art,tip='',on=false)=>Ease.chip(title,'road '+c,art,tip,on),grid=(...v)=>Ease.grid(v.join('')),
+   team=this.roster(s),arrived=this.ids.filter(j=>Town.arrived(s,j)),home=()=>b('伙伴与约定','home'),yes=()=>b('继续行程','today',true);
+  const place=z=>this.area(z);
+  if(id==='home')return this.head(Town.personSprite(t?.who??r.letters[0]?.from??8,0,1,false,1,'wave',2),
+   t?this.label(t):r.letters.length?'有人捎来消息':'今天和谁一起玩？',t?place(this.zone(t))+' · '+this.stepName(t):'第 '+s.day+' 天 · '+Year.skies[Year.weather(s)]+' · '+arrived.length+' 位居民到镇')+
+   (t?bar(yes()):'')+grid(
+    go('今天的约定','inbox','book',r.letters.length+' 封邀请或报信',!!r.letters.length),
+    go('我的伙伴','group','heart',team.length+' / 3 人同行'),
+    go('结伴旅行','areas',Wilds.art(s.zone),r.done.filter(Boolean).length+' / 72 段经历'),
+    go('一起露营','camp',this.tent(0),'搭帐篷、守夜'),
+    go('朋友在哪儿','map','tree','出行和近况'),go('共同回忆','book','flower','旅行与合影'),
+    go('朋友的心愿','goals','starflower','花种、日出与古书'),go('居民之间','friends','paw','相约和牵挂'));
+  if(id==='inbox')return (t?bar(yes()):'')+(this.letters(r)||box('还没有新消息。去打个招呼吧，认识朋友后会陆续收到邀请。'))+bar(b('看看居民','people'),b('结伴出发','areas'))+
+   r.news.slice(0,4).map(([a,c,z,d])=>box('第 '+d+' 天 · '+this.name(c)+'从'+place(z)+'捎来消息。'+this.name(a)+'已平安回家。')).join('');
+  if(id==='letter'){
+   const e=r.letters[i];if(!e)return bar(home());
+   const urgent=this.kind(e)===1,can=!t&&e.agreed<=s.day;
+   return this.head(Town.personSprite(urgent?e.from:e.who,0,urgent?2:1),this.label(e),place(this.zone(e))+' · '+(urgent?'需要帮忙':'朋友邀请'))+
+    box(this.flavor(e))+(e.agreed?box('已约好第 '+e.agreed+' 天出发。提前取消不会扣好感。'):'')+
+    (t?bar(yes()):'')+bar(b('一起出发','accept '+i,true,!can),b('先准备一下','later '+i))+
+    bar(urgent?b('请朋友救援','delegate '+i):b('约好明天','agree '+i,false,!!e.agreed),b(e.agreed?'取消约定':'这次不去','decline '+i))+
+    box('到第 '+e.until+' 天将自行收尾。'+(urgent?'即使没能赶去，巡护员也会带大家回家。':'只有明确答应后无故失约才会影响好感。'))
+  }
+  if(id==='group'||id==='people'||id==='map'){
+   const set=id==='group'?team:arrived;
+   return (id==='group'?this.head(Town.personSprite(10),team.length+' / 3 位伙伴','自由组队需要七心。受邀出行时可临时同行。')+bar(b('邀请伙伴','people',true),t?yes():b('安排行程','areas')):'')+
+    (id==='map'?bar(b('看本区地图','atlas'),b('居民之间','friends')):'')+
+    set.map(j=>{
+     const a=Town.people[j],p=s.town.contacts[j],z=this.journey(s,j),wait=this.order(s,j);
+     return row(this.portrait(j),a.name+' · '+(r.fixed[j]?'固定伙伴':this.role(j)),Town.where(j)+'<br>'+[a.trait,this.mood(s,j),p.love+' / 100'].join(' · '),
+      id==='map'&&z>=0&&z!==-2?b('去看看','find '+j):b(team.includes(j)?'相处':'查看','person '+j))
+    }).join('')+(id==='group'&&!team.length?box('也可以从「一起露营」开始，先和朋友度过一晚。'):'')
+  }
+  if(id==='person'){
+   if(!Town.arrived(s,i))return bar(home());
+   const p=s.town.contacts[i],resident=Town.people[i],profile=this.people[i],joined=team.includes(i),ord=this.order(s,i),
+     last=r.latest.find(a=>a[5].includes(i)),z=this.journey(s,i),bad=z===-2;
+   return this.head(Town.personSprite(i,0,Town.blue(s,i)?2:1),resident.name+' · '+resident.role,resident.trait+' · '+this.mood(s,i)+' · '+(r.fixed[i]?'固定伙伴':Town.rank[Town.hearts(p)]))+
+    box('<b>好感 '+p.love+' / 100　'+this.role(i)+'</b><p>'+profile[5]+'</p>'+Town.where(i)+'<br>随身带着'+profile[1]+(bad?'':'<p>「'+(this.recall(s,i)||profile[6])+'」</p>'))+
+    (bad?bar(t?yes():b('查看报信','inbox',true)):bar(b('聊聊','talk '+i,true),joined?b('今天先回去','bye '+i):b('邀请同行','ask '+i,false,p.love<70),z>=0?b('去找人','find '+i):b('故事','story '+i)))+
+    (joined?box('<b>小队分工</b>'+grid(...this.options.map((v,j)=>go(v,'order '+i+' '+j,['heart','flag','tree','bag','starflower','moon'][j],j===ord?'正在做':'',j===ord)))):'')+
+    (last?box(this.record(last)):'')+bar(b('共同回忆','book'),b('伙伴小队','group'))+
+    box((r.fixed[i]?'已经是固定伙伴。':'七心可自由同行。共同出游满三天、信任达到 10 后会成为固定伙伴。')+'<br>一起出游 '+r.trips[i]+' 天 · 信任 '+r.trust[i]+' / 100')
+  }
+  if(id==='friends'){
+   const pairs=[...r.history,...Fable.pairs.map(([x,y])=>[x,y,s.day,0])].filter(([a,c])=>Town.arrived(s,a)&&Town.arrived(s,c));
+   return (pairs.length?pairs.map(([a,c,d,f],j)=>row(this.portrait(a),this.name(a)+'和'+this.name(c),
+      ['老朋友 · 午后常碰面','约好一起散步','闹了小别扭','已经和好'][f]+' · '+(this.affinity(s,a,c)>10?'很合得来':'彼此牵挂'),f===2&&d===s.day?b('帮忙和好','peace '+j):b('近况','person '+c))).join(''):box('小镇的居民还在陆续搬来。'))
+  }
+  if(id==='areas'||id==='camp'){
+   if(t)return this.page('today');
+   return box(id==='camp'?'朋友会带好帐篷和基本食材。选一片喜欢的风景，一起住一晚。':'想去哪里？每个地区有六种玩法。选中后还能查看伙伴和地点。')+
+   grid(...zones.map(([name],j)=>go(name,(id==='camp'?'site ':'area ')+j,id==='camp'?this.tent(j%2):Wilds.art(j),
+    !this.unlocked(s,j)?'先完成「找回星光」':id==='camp'?this.events[6*j+5][0]:r.done.slice(6*j,6*j+6).filter(Boolean).length+' / 6 段经历',s.zone===j)))
+  }
+  if(id==='area')return (t?bar(yes()):'')+grid(...this.events.slice(i*6,i*6+6).map(([name,item,steps,key])=>
+    go(name,key%6===5?'site '+i:'card '+key,this.icon(key%6,i),this.kinds[key%6]+(r.done[key]?' · 已经历':''))))+
+    box('解救朋友有多种办法。想安静地玩，可以选择机关或侧路。');
+  if(id==='site'||id==='card'){
+   if(t)return this.page('today');
+   const key=id==='site'?6*i+5:i,z=Math.floor(key/6);
+   if(!this.unlocked(s,z))return box('先完成「找回星光」，再去古树秘境。');
+   const lead=this.wishLead??-1,e=this.propose(s,key,lead);
+   if(!e)return box('至少要有两位居民能出发。请先结束其他邀请或看看朋友的消息。')+bar(b('查看约定','inbox'));
+   const member=this.kind(e)===1?e.from:e.who;
+   return this.head(this.icon(key%6,z),this.label(e),place(z)+' · '+Year.skies[Year.weather(s)])+
+    box(this.flavor(e))+(id==='site'?grid(...this.spec(e)[2].map((n,j)=>go(n,'depart '+key+' '+j,this.tent(j%2),['一起扎营','带上热饮','准备观星','选块好风景'][j]))):
+    bar(b('一起出发','depart '+key+' 0',true),b('看看伙伴','group')))+
+    (key%6===1?box('先找线索，探明情况后再选择是否战斗。'):bar(b('换个朋友','lead '+key+' '+member),b('查看心愿','goals')))
+  }
+  if(id==='goals'){
+   return this.owners.map((p,j)=>{
+    const mask=r.goals[j],z=zones.findIndex((_,k)=>!(mask&1<<k));
+    return box(this.head(Town.personSprite(p),this.aims[j],this.name(p)+' · '+this.count(mask)+' / 12')+
+     ['和莉莉走遍十二域，收集花种，点亮樱花公园的四季温室。','陪星野记录各地晨光，完成一本日出相册。','帮月璃修复各地遗存的机关，复原星月古书。'][j]+
+     '<p>'+zones.map((v,k)=>'<span class="rdTag '+(mask&1<<k?'got':'')+'">'+v[0]+'</span>').join('')+'</p>'+
+     (z===-1?'<b>心愿达成</b>':b('下一站 · '+place(z),'wish '+j+' '+z,true,!Town.arrived(s,p)||!!t)))
+   }).join('')+bar(b('查看纪念物','relic'))
+  }
+  if(id==='relic')return box('把纪念物摆在一楼客厅，来访的老朋友会认出它。')+
+   this.relics.map((v,j)=>row(this.portrait(this.owners[j]),v,r.keeps&1<<j?'已收到':'完成对应心愿后由朋友送来',b(r.display&1<<j?'收起':'摆放','display '+j,false,!(r.keeps&1<<j)))).join('')+bar(b('看回信','inbox'));
+  if(id==='result'||id==='book'||id==='photo'){
+   const list=id==='book'?r.album:id==='photo'?[r.album[i]]:[r.latest[0]];
+   return (id==='book'?bar(b('旅行纪念物','relic'),b('朋友的心愿','goals')):'')+
+    (list[0]?list.map((rec,j)=>{
+      const im=rec[7]&&this.picture(rec);
+      return box((im?'<img class="rdPhoto" alt="出行时拍下的合影" src="'+im+'">':illustration(this.icon(rec[1]%6,Math.floor(rec[1]/6))))+this.record(rec)+(id==='book'&&im?b('看合影','photo '+j):''))
+    }).join(''):box('第一次出发，记得和朋友合影。'))+
+    (id==='result'?box('日记已保存。和同一位朋友一天只结算一次旅行好感。')+bar(home(),b('回到场景','backfield',true)):bar(home()))
+  }
+  if(!t)return box('今天还没有约好的行程。')+bar(b('结伴旅行','areas',true),home());
+  const k=this.kind(t),a=this.at(game,t);
+  if(id==='menu'){
+   return box('大家带了'+this.spec(t)[1]+'。也可以分享成品餐盒里的料理，开饭时只用一份。')+bar(b('用营地食材','food 0',!t.food))+
+    Kitchen.book.filter(d=>s.kitchen.stock.slice(5*d.id,5*d.id+5).some(Boolean)).map(d=>row(illustration(Kitchen.pic(d.id)),d.name,d.method,b('选这道','food '+(d.id+1),t.food===d.id+1))).join('')
+  }
+  if(id==='rescue'&&a&&k===1&&t.step===2){
+   return this.head(Town.personSprite(t.who,0,2),this.name(t.who),this.rescueEnd[t.variant])+box('主动战斗会切到冒险模式。其他办法都可以安静地完成。')+
+    grid(...this.ways.slice(1).map((way,j)=>go(way,'way '+(j+1),['flag','crystal','berry','tree','heart','home'][j],['需要战斗','三片转盘','使用草莓 ×1','绕到背面','需要合适的伙伴','委托其他居民'][j])))+bar(b('查看队伍','group'))
+  }
+  if(id==='dial'&&a&&this.puzzle(t)){
+   const dirs=['北','东','南','西'];
+   return box('点一下转动一片，依次对准刻痕。<p>目标　'+this.dial(t).map(v=>dirs[v]).join('　·　')+'</p>')+
+    bar(...[0,1,2].map(j=>b(['↑','→','↓','←'][t.count>>j*2&3]+dirs[t.count>>j*2&3],'turn '+j,(t.count>>j*2&3)===this.dial(t)[j])))+
+    bar(b('启动机关','go',true,!this.aligned(t)),b('返回','today'))
+  }
+  return this.head(this.icon(k,this.zone(t)),this.label(t),place(this.zone(t))+' · 第 '+(t.step+1)+' / '+this.maxStep(t)+' 步')+
+   box('<b>'+this.stepName(t)+'</b><p>'+this.brief(t)+'</p><div class="rdSteps">'+Array.from({length:this.maxStep(t)},(_,j)=>'<i class="'+(t.step>=j?'on':'')+'"></i>').join('')+'</div>')+
+   bar(b(a?this.stepName(t):'出发带路','go',true),k===1&&t.step===2&&a?b('更换办法','rescue'):b('我的伙伴','group'))+
+   (k===5&&t.step===4?box('今晚围着篝火聊什么？'+bar(b('聊聊近况','share 0',!t.side),b('往日回忆','share 1',t.side===1),b('听'+this.name(t.from)+'说','share 2',t.side===2))):'')+
+   (k===5&&t.step<=3?bar(b('选择晚餐','menu'),b('再邀一位','people')):'')+
+   box('同行 · '+team.map(j=>this.name(j)).join('、')+'<br>行程保留到第 '+(t.until-1)+' 天。')+
+   bar(b('稍后再来','pause'),b(k===1?'请巡护队接手':'结束行程','cancel'))
+ },
+ refresh(msg){
+  dirty=true;save();this.timer=0;
+  if(menu)paintPanel();if(msg)note(msg)
+ },
+ next(t){
+  if(!t||this.clip)return;
+  if(!Wilds.travel(this.zone(t)))return;
+  if(this.sites!==game.world.sites){this.reset();this.sites=game.world.sites}
+  if(t.route!==1||t.step!==2){state.ease.mode=6;state.ease.quiet=false;Leisure.quiet(game);Leisure.hud()}
+  state.outings.hush=0;
+  this.goTo(game,this.focus(game,t),'action')
+ },
+ command(raw){
+  const [op,x,y]=raw.split(' '),i=+x,j=+y,s=state,r=s.outings,t=r.trip,e=r.letters[i];
+  const paint=msg=>this.refresh(msg),show=(key,n)=>this.show(key,n);
+  const start=q=>{
+   if(!q||game.boat||game.encounter||Hideaway.active||game.seasonHunt>=0||state.trail.route)return note('结束当前挑战、渡河或探秘后再出发。');
+   if(!this.start(s,q))return note('朋友暂时走不开，先看看今天的安排。');
+   this.wishLead=-1;s.ease.mode=6;s.ease.quiet=false;save();this.next(q)
+  };
+  if(op==='notice'){
+   if(this.clip)return;
+   if(this.test)return this.beat();
+   if(this.walk){game.stopWalking();this.walk=null;return show('today')}
+   if(t)return show('today');
+   if(r.letters.length)return show('letter',0);
+   return show('inbox')
+  }
+  if(op==='home'){this.wishLead=-1;return show('home')}
+  if(op==='go')return this.next(t);
+  if(op==='atlas')return openMenu('map');
+  if(op==='backfield')return closeMenu();
+  if(op==='wish'){
+   this.wishLead=this.owners[i];return show('card',j*6+[0,4,2][i])
+  }
+  if(op==='lead'){
+   const list=this.ids.filter(a=>this.available(s,a)),next=list[(1+list.indexOf(j))%list.length];this.wishLead=next;return paint()
+  }
+  if(op==='depart')return start(this.propose(s,i,this.wishLead??-1,j));
+  if(op==='accept')return start(e);
+  if(op==='later'||op==='pause'){
+   this.test=null;this.walk=null;r.hush=s.day;closeMenu();return note('可从「拜访朋友 → 伙伴与约定」继续。')
+  }
+  if(op==='cancel'&&t){
+   this.clearGuard(game);this.release(s,t,this.kind(t)===1?3:4);paint();show('inbox');return note('安排好了，大家都会平安回家。')
+  }
+  if(op==='agree'&&e){this.agree(s,e);return paint('已约好明天见。')}
+  if(['decline','delegate'].includes(op)&&e){
+   this.release(s,e,this.kind(e)===1?3:4);save();return show('inbox')
+  }
+  if(op==='take'&&r.returns[i]&&r.returns[i][1]<=s.day){
+   const [id,,type]=r.returns.splice(i,1)[0];r.keeps|=1<<type;
+   this.contact(s,id);save();return show('relic')
+  }
+  if(op==='display'&&(r.keeps&1<<i)){r.display^=1<<i;return paint()}
+  if(op==='peace'&&r.history[i]?.[3]===2){let v=r.history[i];v[3]=3;this.link(s,v[0],v[1],2);return paint('把误会说开了，两人约好下次一起出发。')}
+  if(op==='ask'){
+   const err=this.invite(s,i);return paint(err||this.name(i)+'加入了小队')
+  }
+  if(op==='bye'){this.drop(s,i);return paint('路上小心！')}
+  if(op==='order'){
+   if(!r.team.includes(i)){
+    if(s.town.contacts[i].love<70)return note('临时伙伴会协助当前行程，七心后可单独安排。');
+    const err=this.invite(s,i);if(err)return note(err)
+   }
+   this.instruct(s,i,j);this.groupClock=0;return paint(this.name(i)+' · '+this.options[j])
+  }
+  if(op==='story')return Fable.show(2,{person:i,kind:'friend'});
+  if(op==='talk'){
+   if(this.journey(s,i)===-2)return note('先找到朋友吧。');
+   const line=Fable.select(s,i,true);this.contact(s,i);
+   paint(this.name(i)+' · '+line);return
+  }
+  if(op==='find'){
+   const z=this.journey(s,i);if(z<0||!Wilds.travel(z))return;
+   if(this.sites!==game.world.sites){this.reset();this.sites=game.world.sites}
+   this.teamUp(game,this.active(game,t)?t:null);
+   return this.beacon(game,i)
+  }
+  if(op==='share'&&t&&this.kind(t)===5&&t.step===4&&intRange(i,0,2)){t.side=i;return paint()}
+  if(op==='food'&&t&&this.kind(t)===5&&t.step<=3){t.food=i;save();return show('today')}
+  if(op==='way'&&t&&this.kind(t)===1&&t.step===2&&this.at(game,t)){
+   if(i===6)return this.command('cancel');
+   if(i===1&&Leisure.peace(s))return Leisure.battle(()=>this.command('way 1'));
+   const prev=t.route;t.route=i;t.count=0;
+   if(i!==2&&!this.ready(s,t)&&i!==1){t.route=prev;return note(i===3?'需要一颗草莓。':'请邀请医师、巡护员、魔法师、木匠或研究伙伴。')}
+   if(i===2){this.clearGuard(game);save();return show('dial')}
+   if(i===1){closeMenu();this.guard(t);save();return}
+   this.clearGuard(game);save();return this.next(t)
+  }
+  if(op==='turn'&&t&&this.puzzle(t)){this.turn(t,i);return paint()}
+  if(Object.hasOwn(this.titles,op)||['area','card','person'].includes(op))return show(op,x===undefined?undefined:i)
+ },
+ syncSign(){
+  const el=$('#roadSign'),r=state.outings,t=r.trip,invite=r.letters[0];
+  if(!el)return;
+  let msg='';
+  if(Ease.on&&!menu&&!hiddenHud&&!Live.active&&!Town.active&&!Hideaway.active&&!Leisure.pending&&!game.encounter&&!life.draft&&game.seasonHunt<0&&!state.trail.route){
+   if(this.clip)msg=this.clip.message;
+   else if(this.test)msg=this.test.clock>=4?'轻松完成 · 点一下':this.challenge()+' '+(this.test.score+1)+' / '+this.test.need;
+   else if(this.walk)msg='带路中 · 停下';
+   else if(r.hush!==state.day){
+    if(t&&!life.active)msg=this.at(game,t)?this.stepName(t)+' ›':'同行 · '+this.stepName(t);
+    else if(invite&&invite.agreed<=state.day)msg=this.kind(invite)===1?this.name(invite.from)+'来报信了 ›':this.name(invite.who)+'的邀请 ›';
+    else if(r.returns.some(a=>a[1]<=state.day))msg='朋友带来了纪念品 ›'
+   }
+  }
+  el.hidden=!msg;if(el.textContent!==msg)el.textContent=msg;
+  el.classList.toggle('rdBeat',!!this.test);el.classList.toggle('rdFilm',!!this.clip)
+ }
+});
 
 </script>
 <script>
@@ -33588,7 +34921,7 @@ $('#scene').addEventListener('pointerdown',e=>{
   if(menu || hiddenHud || e.button!==0)return;
   if(Hideaway.active)return Hideaway.tap(displayPoint(e.clientX,e.clientY));
   const p=view.worldPoint(e.clientX,e.clientY);
-  if(game.boat||Fable.tap(p)||Wilds.tap(p)||Frontier.tap(p)||Hunt.tap(p)||Trail.tap(p)||Nature.tap(p))return;
+  if(game.boat||Road.tap(p)||Fable.tap(p)||Wilds.tap(p)||Frontier.tap(p)||Hunt.tap(p)||Trail.tap(p)||Nature.tap(p))return;
   if(game.visitor&&Math.abs(p.x-game.visitor.x)<20&&p.y>=game.visitor.y-56&&p.y<game.visitor.y+5){
     e.target.setPointerCapture(e.pointerId);return openMenu('pets',game.visitor.id+1);
   }
@@ -33684,6 +35017,7 @@ function frame(time){
   const dt=clamp((time-last)/1000,0,.08);last=time;
   if(Leisure.pending){requestAnimationFrame(frame);return}
   if(!document.hidden){
+    Road.tick(dt);
     if(Live.active){Live.advance(dt);audioBox.tick();requestAnimationFrame(frame);return}
     if(menu==='intent')Ease.draw(dt);
     else if(menu==='journal')Fable.draw(dt);
@@ -33707,7 +35041,7 @@ function frame(time){
         if(hiddenHud)game.time+=dt/parts;
         else game.update(dt/parts,input);
       }
-      Trail.arrive();Frontier.arrive();if(!hiddenHud)Wilds.update(game,dt);if(!menu)Fable.update(game,dt);if(!menu&&!hiddenHud)Nature.update(game,dt);view.draw();
+      Trail.arrive();Frontier.arrive();if(!hiddenHud)Wilds.update(game,dt);if(!menu)Fable.update(game,dt);if(!menu&&!hiddenHud)Nature.update(game,dt);if(!menu&&!hiddenHud)Road.step(game,dt);view.draw();
       saveTimer+=dt;clockTimer+=dt;
       if(saveTimer>2){save();saveTimer=0;}
       if(dirty || clockTimer>.12){renderHud();clockTimer=0;}
