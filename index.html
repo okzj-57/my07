@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
   <meta name="theme-color" content="#7ebf64">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <title>花语森林 · 有来有往 V1.28</title>
+  <title>花语森林 · 理想之家 V1.29</title>
   <link rel="icon" href="data:,">
   <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -1519,6 +1519,37 @@ small,.sub{font-size:13px;line-height:1.45;color:#8a5139}
 
 </style>
   <style>
+/* Inherit the game's pixel controls and readable font at both orientations. */
+.ih{padding:2px 1px 12px;line-height:1.55;overflow-wrap:anywhere}
+.ih nav,.ihBar,.ihGrid,.ihCats,.ihTags,.ihTiles{display:flex;align-items:stretch;gap:7px;flex-wrap:wrap;margin:7px 0 10px}
+.ih nav{position:sticky;top:0;background:#fff1c1;align-items:center;gap:4px;z-index:3;padding:4px 1px 6px;border-bottom:2px solid #e39d60}
+.ih nav i{font-style:normal;font-weight:800;color:#9d5839}
+.ih nav .act{padding:5px 7px;min-height:34px;font-size:clamp(12px,2.8vw,14px)}
+.ih .act{white-space:normal;min-width:0;max-width:100%;line-height:1.32;min-height:40px}
+.ih .row>.act{flex-shrink:0;max-width:36%}
+.ih .row .info{min-width:0}
+.ihBar .act,.ihGrid .act{flex:1 1 auto}
+.ihGrid,.ihTiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.ihTiles{grid-template-columns:repeat(auto-fit,minmax(94px,1fr))}
+.ihTiles .preview{display:block;width:39px;height:39px;object-fit:contain;margin:auto}
+.ih .preview{image-rendering:pixelated;object-fit:contain}
+.ihTiles small,.ih .box small{display:block;line-height:1.55}
+.ih h3{margin:11px 0 6px;font-size:1.02em}
+.ihPreview{display:block;width:100%;height:auto;max-height:clamp(158px,32vh,330px);object-fit:contain;image-rendering:pixelated;margin:9px auto 6px;background:#ffe2aa;border-radius:5px}
+.ihTags span,.ihCats .act{font-size:13px;padding:6px 9px}
+.ihTags span{border:1px solid #de965b;border-radius:6px;background:#ffedba}
+.ih small{color:#86492e}
+#life #lifeHead button.locationCard[data-ideal]{cursor:pointer;pointer-events:auto;font-family:inherit;color:inherit;overflow:hidden;min-width:0}
+#life #lifeHead button.locationCard[data-ideal] b{color:#65402d;font-size:clamp(11px,3.35cqw,16px)}
+#life #lifeHead button.locationCard[data-ideal]:active{transform:translateY(1px)}
+@media(orientation:landscape) and (max-height:550px){
+ .ih nav{position:static}
+ .ihGrid{grid-template-columns:repeat(auto-fit,minmax(112px,1fr))}
+ .ihPreview{max-height:140px}
+}
+
+</style>
+  <style>
 #roadSign{position:absolute;z-index:20;bottom:clamp(138px,23%,203px);left:50%;transform:translateX(-50%);min-height:38px;max-width:min(86%,345px);padding:6px 15px;border:2px solid #512e39;border-radius:9px;background:#ffedb5;color:#58312d;font-size:14px;line-height:1.3;font-weight:bold;box-shadow:inset 0 -3px #f2b665,0 3px #54353880;white-space:normal;touch-action:manipulation}
 #roadSign:active{transform:translate(-50%,2px)}
 #roadSign.rdBeat{background:#c5f2ac;box-shadow:inset 0 -3px #87bd71,0 3px #5035397a}
@@ -1704,7 +1735,7 @@ const nowSec = ()=>Date.now()/1000;
 const sproutTime = p=>p ? Math.max(0,Math.ceil(p.end-nowSec())) : 0;
 
 function newSave() {
-  return {version:Journey.version,homeAlbum:Hearth.empty(),outings:Road.fresh(),...Journey.fresh(),year:Year.fresh(),town:newTown(),bloom:newBloom(),estate:newEstate(),pack:newPack([0]),x:0,y:0,zone:0,gold:36,xp:0,level:1,hp:5,wand:1,berries:3,crystals:0,
+  return {version:Journey.version,haven:Haven.fresh(),homeAlbum:Hearth.empty(),outings:Road.fresh(),...Journey.fresh(),year:Year.fresh(),town:newTown(),bloom:newBloom(),estate:newEstate(),pack:newPack([0]),x:0,y:0,zone:0,gold:36,xp:0,level:1,hp:5,wand:1,berries:3,crystals:0,
     quest:0,count:{kills:0,harvest:0,bee:0,ghost:0,shade:0,boss:0},catalog:Array(7).fill(0),
     plots:[null,null,null], look:[0,0,0], owned:[[0],[0],[0]], decor:[0,0,0], pet:0, friends:[0],
     minutes:540, music:true, sfx:true, day:1, loops:0, goal:0, cooldown:[0,0,0]};
@@ -2307,11 +2338,20 @@ function newEstate(){
 function itemSize(f){
   const [, ,w,d]=furnishing[f.id];return f.rot%2?[d,w]:[w,d];
 }
-function roomGrid(items,room,gridW=10,gridH=8){
+// Hanging lights keep their original mounting area for editing and saves.
+// Only the walking grid sees free floor below them. Standing lamps stay solid.
+function overheadLight(f){
+  const def=f&&furnishing[f.id];
+  return !!def&&(def[0]==='stars'||def[0]==='sconce'||def[1]==='舞台灯球')
+}
+function roomWalkGrid(items,room,gridW=10,gridH=8){
+  return roomGrid(items,room,gridW,gridH,true)
+}
+function roomGrid(items,room,gridW=10,gridH=8,walking=false){
   const m=Array(gridW*gridH).fill(0),rugs=new Set();
   m.cols=gridW;
   for(const f of items){
-    if(f.room!==room)continue;
+    if(f.room!==room||walking&&overheadLight(f))continue;
     const [w,d]=itemSize(f),rug=furnishing[f.id][0]==='rug';
     if(f.x<0||f.y<0||f.x+w>gridW||f.y+d>gridH)return null;
     for(let i=f.x;i<f.x+w;i++)for(let j=f.y;j<f.y+d;j++){
@@ -2351,7 +2391,7 @@ function validEstate(h,villa=Villa.fresh(),dream=Dream.fresh()){
   const arr=(a,n,test)=>Array.isArray(a)&&a.length===n&&a.every(test);
   if(!obj(h,11)||!intRange(h.level,1,5)||!arr(h.rooms,roomsHome.filter(t=>t[1]<=h.level).length,
     r=>obj(r,2)&&num(r.floor,5)&&num(r.wall,5))||!Villa.has(h,h.room,villa,dream))return false;
-  if(!Array.isArray(h.items)||h.items.length>272||h.items.filter(f=>!Dream.protected(f?.id)).length+roomSets.slice(h.rooms.length).flat().length>240||!h.items.every(f=>obj(f,9)&&num(f.id,furnishing.length-1)&&
+  if(!Array.isArray(h.items)||h.items.length>272||h.items.filter(f=>!Dream.protected(f?.id)).length+roomSets.slice(h.rooms.length).flat().length>240||!h.items.every(f=>(obj(f,9)&&!Object.hasOwn(f,"uid")||obj(f,10)&&intRange(f.uid,1,999999999))&&num(f.id,furnishing.length-1)&&
     num(f.style,5)&&(f.room===-1||Villa.has(h,f.room,villa,dream))&&num(f.x,f.room===-1?17:Dream.width(f.room,villa,dream)-1)&&num(f.y,f.room===-1?11:Dream.depth(f.room,dream)-1)&&num(f.rot,3)&&typeof f.on==='boolean'&&
     (f.flower===-1||furnishing[f.id][0]==='pot'&&intRange(f.flower,11,18))&&stamp(f.bloom)))return false;
   const okRoom=i=>allowedRoom(h.items,i,Dream.width(i,villa,dream),Dream.depth(i,dream));
@@ -3767,13 +3807,13 @@ function duetCard(id){
 // newKeys follows the schema revisions. V1.25 adds the exploration journal.
 // V1.22 to V1.24 each have their own key. Read newest first.
 const legacyKey='huayu-forest-v1',previousKey='huayu-forest-v1.1',estateKey='huayu-forest-v1.2',palKey='huayu-forest-v1.3',bloomKey='huayu-forest-v1.4',townKey='huayu-forest-v1.5',yearKey='huayu-forest-v1.6',newKeys=['huayu-forest-v1.7','huayu-forest-v1.8','huayu-forest-v1.9','huayu-forest-v1.9.1','huayu-forest-v1.10','huayu-forest-v1.11','huayu-forest-v1.12','huayu-forest-v1.13','huayu-forest-v1.14','huayu-forest-v1.15','huayu-forest-v1.16','huayu-forest-v1.17','huayu-forest-v1.19','huayu-forest-v1.20','huayu-forest-v1.21','huayu-forest-v1.25'],
-  saveKey='huayu-forest-v1.28',archiveKey=saveKey+'.snapshots',undoKey=saveKey+'.before-import';
+  saveKey='huayu-forest-v1.29',archiveKey=saveKey+'.snapshots',undoKey=saveKey+'.before-import';
 const limits=[.8,5.01,13.01];
 const intRange=(v,a,b)=>Number.isSafeInteger(v)&&v>=a&&v<=b;
 const countValue=v=>intRange(v,0,999999999);
 function validateSave(s){
   const d=newSave();
-  if(!s||typeof s!=='object'||s.version!==Journey.version||!Journey.valid(s)||!Hearth.valid(s)||!Road.valid(s)||!validTown(s)||!Year.valid(s)||Object.keys(s).length!==Object.keys(d).length||!validEstate(s.estate,s.villa,s.dream)||!Town.validAwards(s)||!validBloom(s))return false;
+  if(!s||typeof s!=='object'||s.version!==Journey.version||!Journey.valid(s)||!Hearth.valid(s)||!Road.valid(s)||!Haven.valid(s)||!validTown(s)||!Year.valid(s)||Object.keys(s).length!==Object.keys(d).length||!validEstate(s.estate,s.villa,s.dream)||!Town.validAwards(s)||!validBloom(s))return false;
   if(!Object.keys(d).every(k=>Object.hasOwn(s,k)&&(Array.isArray(d[k]) ?
     Array.isArray(s[k])&&(k==='friends'||s[k].length===d[k].length) :
     typeof d[k]==='number'?Number.isFinite(s[k]):typeof s[k]===typeof d[k])))return false;
@@ -3790,7 +3830,7 @@ function validateSave(s){
     s.catalog.every(countValue)&&s.cooldown.every((x,i)=>Number.isFinite(x)&&x>=0&&x<=limits[i]);
 }
 function parseSave(raw){
-  if(typeof raw!=='string'||raw.length>196608)throw Error('文件过大或格式错误');
+  if(typeof raw!=='string'||raw.length>393216||new TextEncoder().encode(raw).length>393216)throw Error('文件过大或格式错误');
   const obj=JSON.parse(raw);
   const data=obj?.format==='huayu-save'&&obj.revision===1?obj.data:obj;
   if(data?.version===1&&!Object.hasOwn(data,'estate')){data.estate=newEstate();data.version=2;}
@@ -3809,6 +3849,7 @@ function parseSave(raw){
   // Optional V1.27 extension. An existing but malformed album is rejected.
   if(data?.version===Journey.version&&!Object.hasOwn(data,'homeAlbum'))data.homeAlbum=Hearth.empty();
   if(data?.version===Journey.version&&!Object.hasOwn(data,'outings'))data.outings=Road.fresh();
+  if(data?.version===Journey.version&&!Object.hasOwn(data,"haven"))Haven.migrate(data);
   if(classic&&data.calendar)data.calendar.legacyThrough=data.day;
   if(frontierUpgrade&&data?.realms?.clues)for(let i=0;i<5;i++)if(data.frontier.seen[i]&4)data.realms.clues[i]=1;
   if(!validateSave(data))throw Error('无法识别这个存档');
@@ -3819,7 +3860,7 @@ let lastStored=null,checkpointTime=0,migrated=false,backupError=false;
 function snapshotList(){
   try{
     const list=JSON.parse(localStorage.getItem(archiveKey)||'[]');
-    return list.filter(v=>v&&intRange(v.date,1,86196608000000000)&&validateSave(v.data)).slice(0,3);
+    return list.filter(v=>v&&intRange(v.date,1,86393216000000000)&&validateSave(v.data)).slice(0,3);
   }catch{return [];}
 }
 function checkpoint(data){
@@ -3832,7 +3873,7 @@ function checkpoint(data){
   checkpointTime=Date.now();
 }
 function priorEdition(suffix=''){
-  for(const key of [yearKey,...newKeys.slice(0,-1),'huayu-forest-v1.22','huayu-forest-v1.23','huayu-forest-v1.24',newKeys[newKeys.length-1],'huayu-forest-v1.26','huayu-forest-v1.27'].reverse()){
+  for(const key of [yearKey,...newKeys.slice(0,-1),'huayu-forest-v1.22','huayu-forest-v1.23','huayu-forest-v1.24',newKeys[newKeys.length-1],'huayu-forest-v1.26','huayu-forest-v1.27','huayu-forest-v1.28'].reverse()){
     const raw=localStorage.getItem(key+suffix);if(raw!==null)return raw;
   }
   return null;
@@ -3862,7 +3903,7 @@ function storeGame(data){
 function readUndo(){
   try{
     const raw=localStorage.getItem(undoKey);
-    if(raw){const o=JSON.parse(raw);if(validateSave(o.data)&&intRange(o.date,1,86196608000000000))return o;}
+    if(raw){const o=JSON.parse(raw);if(validateSave(o.data)&&intRange(o.date,1,86393216000000000))return o;}
   }catch{}
   return null;
 }
@@ -3908,7 +3949,7 @@ function applyIncoming(){
 function archiveBody(){
   if(savePage==='preview'&&incoming)return box('<h2>确认恢复这份进度？</h2><p>将要载入</p><b>'+summary(incoming)+'</b><p>已完成 '+incoming.quest+' 个心愿，拥有 '+incoming.friends.length+' 只伙伴。</p><p>当前进度</p><b>'+summary(state)+'</b><p>恢复前会自动备份当前进度。如有需要，可以在“替换前”找回。</p>'+
     act('确认恢复','acceptSave','full primary')+act('取消并保留原进度','cancelSave','full'));
-  if(savePage==='text')return box('<h2>存档文本</h2><p>可以复制整段保存，或粘贴另一份存档再预览。</p><textarea id="saveText" aria-label="存档文本" maxlength="196608" spellcheck="false">'+packageSave()+'</textarea>'+
+  if(savePage==='text')return box('<h2>存档文本</h2><p>可以复制整段保存，或粘贴另一份存档再预览。</p><textarea id="saveText" aria-label="存档文本" maxlength="393216" spellcheck="false">'+packageSave()+'</textarea>'+
     act('选中全文','selectSave','full')+act('预览粘贴的存档','readText','full primary')+act('返回','cancelSave','full'));
   const undo=readUndo();
   const slot=({date,data},key,title)=>row(ic('book'),title+' · '+new Date(date).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}),summary(data),act('查看','restore '+key));
@@ -3945,7 +3986,7 @@ function archiveAction(name,a){
 document.getElementById('loadFile').addEventListener('change',async e=>{
   const file=e.target.files[0],token=++importToken;e.target.value='';
   if(!file)return;
-  if(file.size>196608)return note('文件过大，请选择游戏导出的 JSON');
+  if(file.size>393216)return note('文件过大，请选择游戏导出的 JSON');
   try{
     const text=await file.text();
     if(token===importToken&&menu==='settings'&&page===3)previewSave(text);
@@ -3961,6 +4002,29 @@ function randomSeed(seed) {
   return ()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
 }
 const ink='#543440', plum='#773c4f', milk='#fff5d6', gold='#ffc84d';
+// Coordinates are relative to the same head transform as the eyes. Each
+// front-facing row is symmetric around the middle pixel. The small profile
+// is mirrored by the actor's normal canvas transform.
+const faceLips={
+  calm:['s...s','.rrr.'],
+  joy:['s...s','rrrrr','.ppp.'],
+  talk:['.rrr.','.sss.'],
+  bite:['.sss.','.srs.'],
+  focus:['.sss.'],
+  sleep:['.srs.'],
+  worry:['.rrr.']
+};
+function drawLips(r,x,y,expression,profile=false,elder=false){
+  const rows=profile?({
+    calm:['..s','rr.'],joy:['..s','rrr','.s.'],talk:['.rr','.rp'],
+    bite:['.ss','.rr'],worry:['.sr'],focus:['rr.'],sleep:['ss.']
+  })[expression]:faceLips[expression];
+  const color=elder?{r:'#995455',s:'#bd7363',p:'#f4a18b'}:{r:'#a54453',s:'#c26362',p:'#ed776e'};
+  for(let i=0;i<rows.length;i++){
+    const row=rows[i],left=x-(row.length>>1);
+    for(let j=0;j<row.length;j++)if(row[j]!=='.')r(left+j,y+i,1,1,color[row[j]])
+  }
+}
 function surface(w,h,paint) {
   const c=document.createElement('canvas');c.width=w;c.height=h;
   const g=c.getContext('2d');g.imageSmoothingEnabled=false;
@@ -4357,11 +4421,8 @@ function heroFrame(look,dir='down',action='idle',frame=0,blink=false,wand=true,t
       for(const x of side?[2]:[-9,6]){
         r(x,-21,4,2,'#ffaf9d');r(x+1,-21,2,1,'#ff8490');r(x,-21,1,1,lace)
       }
-      const mouth=side?9:-1;
-      if(chewing){e(mouth+1,-20,1,1,'#95384d');r(mouth+1,-20,1,1,'#ff9094');r(mouth-2,-20,1,1,warm)}
-      else if(smile){r(mouth-1,-21,4,2,'#9d344a');r(mouth,-20,2,2,'#ff8188')}
-      else if(focus)r(mouth,-20,2,1,'#ad5256');
-      else{r(mouth,-20,side?2:3,1,'#ad5256');r(mouth+(side?1:2),-21,1,1,'#ad5256')}
+      const lips=chewing?'bite':smile?'joy':ache?'worry':nap?'sleep':focus?'focus':'calm';
+      drawLips(r,side?9:0,side&&lips==='calm'?-21:focus||nap?-21:-22,lips,side);
       const bangs=side?[[-10,-28,3,7],[-7,-29,5,9],[-3,-30,4,6],[2,-33,4,6],[8,-33,4,5]]:
         [[-11,-29,2,7],[-8,-33,3,6],[-3,-33,4,5],[3,-35,4,7],[8,-34,3,6],[11,-29,2,6]];
       for(let [x,y,a,b] of bangs){e(x,y,a,b,shadow);e(x,y-1,a,b,pink);}
@@ -6889,6 +6950,7 @@ sizeDisplay();
 'use strict';
 // Furniture is painted at tile resolution. The origin is the front edge of the footprint.
 function furnishingArt(f,t=0,inUse=false){
+  if(f.id>=152)return Haven.sprite(f,t);
   if(f.id>=72)return Dream.sprite(f,t,inUse);
   if(f.id>=40)return Town.prizeArt(f.id-40);
   const [kind]=furnishing[f.id], [cols,rows]=itemSize(f),w=cols*cell,d=rows*cell;
@@ -7086,8 +7148,6 @@ function furnishingArt(f,t=0,inUse=false){
         case 'fish':{
           trim(1,-29,w-2,27,'#53a7c3');r(3,-26,w-6,10,'#90e3e8');r(4,-24,2,6,milk);
           for(let x=4;x<w-2;x+=4){e(x,-6,2,2,light);r(x,-6-phase,1,1,white);}
-          const x=m+Math.round((m-6)*Math.sin(phase*.3927)),dir=phase<4||phase>=12?1:-1;
-          e(x-4*dir,-16,2,3,red);oval(x,-16,4,3,'#ff954b',rim);r(x+dir,-17,1,2,ink);r(x-2*dir,-18,1,4,milk);
           e(m,-10-phase,1,1,white);plank(-5,5);break;
         }
         case 'petbed':case 'den':
@@ -7629,12 +7689,13 @@ function refreshEstate(){
   const topHint=house&&!edit?'<button class="estateHint palHint" data-life="pals">'+ic('paw')+'<span class="palRoomName">'+palName(state)+' ·</span>伙伴小屋</button>':'<div class="estateHint">'+hint+'</div>';
   foot.innerHTML=topHint+'<div class="lifeTools">'+actions+'</div><nav class="lifeNav">'+bar+'</nav>';
   if(Ease.on&&!edit)Ease.estate(foot,b);
+  if(house&&!edit&&Ease.on){const b=head.querySelector('.locationCard');b.setAttribute('data-ideal','main');b.outerHTML=b.outerHTML.replace('<div','<button type="button"').replace('</div>','</button>').replace('<b>'+title+'</b>','<b>'+title+' · 添置</b>')}
   House.lens();
   paintIcons(head);paintIcons(foot);Year.paintSky($('#lifeWeather'),state);
 }
 function resetHomePosition(){
   Dream.resetWalk();
-  const w=Villa.width(),grid=roomGrid(state.estate.items,state.estate.room,w,Dream.depth()),spot=w*5+5;
+  const w=Villa.width(),grid=roomWalkGrid(state.estate.items,state.estate.room,w,Dream.depth()),spot=w*5+5;
   life.hero={...centerOf(grid[spot]?Villa.entry(grid):spot),dir:'down'};
   life.pet=centerOf(Villa.entry(grid)-1);life.route=[];life.pose=null;syncResidents();
   if(House.active)House.reset();
@@ -7657,6 +7718,7 @@ function leaveEstate(write=true){
 }
 const storageLabels=['全部',...categories,'工坊','纪念'];
 function storageCategory(f){
+  if(f.id>=152)return Haven.category(f.id);
   if(Dream.protected(f.id)||f.id>=128)return 10;
   const def=furnishing[f.id],kind=def[0];
   if(f.id<40)return def[5]+1;
@@ -7953,11 +8015,20 @@ function estatePoint(e){
 function estateHit(p){
   for(let j=life.hits.length-1;j>=0;j--){
     const hit=life.hits[j];
+    if(life.area==='house'&&!life.draft&&!hit.rug){
+      const f=state.estate.items[hit.i];
+      if(overheadLight(f)){
+        // Tap the actual fixture to operate it. A tap on the floor below
+        // goes through to the usual walk handler, including rotated strands.
+        const top=(House.active?House.rooms[f.room].y:0)+f.y*18;
+        if(p.y>=top+ (furnishing[f.id][1]==='舞台灯球'?5:0))continue
+      }
+    }
     if(p.x>=hit.x&&p.x<hit.x+hit.w&&p.y>=hit.y&&p.y<hit.y+hit.h&&(life.draft||!hit.rug))return hit;
   }
 }
 function walkHome(to){
-  const v=life.hero,grid=roomGrid(state.estate.items,state.estate.room,Villa.width(),Dream.depth()),start=squareOf(v.x,v.y);
+  const v=life.hero,grid=roomWalkGrid(state.estate.items,state.estate.room,Villa.width(),Dream.depth()),start=squareOf(v.x,v.y);
   if(to<0||to>=grid.length||grid[to])return;
   if(life.pose||life.petPose){life.pose=null;life.petPose=null;refreshEstate();}
   life.route=[start,...roomPath(grid,start,to)];
@@ -8364,7 +8435,7 @@ function followerInForest(g,game,t){
   if(pat)spriteOf(g,icon('heart'),pt.x,pt.y-26-game.activity.t*5,10,10);
 }
 function syncResidents(){
-  const grid=roomGrid(state.estate.items,state.estate.room,Villa.width(),Dream.depth()),free=roomPath(grid,Villa.entry(grid));
+  const grid=roomWalkGrid(state.estate.items,state.estate.room,Villa.width(),Dream.depth()),free=roomPath(grid,Villa.entry(grid));
   life.palGrid=grid;
   const avoid=[life.hero,life.pet];
   life.mates=state.pack.visits.map((id,j)=>{
@@ -9620,9 +9691,6 @@ Town.personSprite=(id,step=0,emotion=0,rain=false,face=1,act='idle',frame=0)=>ca
     r(x-2,27,4,2,'#ffa692');r(x-1,27,2,1,'#f17c77');r(x-2,27,1,1,pearl);r(21+k*10,21,2,5,h);
     if([4,7,13,19].includes(id)){r(x-2,22,6,1,'#725264');r(x-2,26,6,1,'#725264');r(x-2,23,1,3,'#725264');r(x+3,23,1,3,'#725264');r(20,24,4,1,'#725264');}
   }
-  r(21,emotion===2?27:28,3,1,'#af5055');
-  if(emotion===1)r(22,29,1,1,'#bc4848');
-  if((speaking||eating)&&frame%2){r(21,28,3,2,'#9e434a');r(22,29,2,1,'#ff8e85')}
   const fringe=(id+1)%4;
   for(let k=0;k<4;k++){
     const x=14+k*5,y=17-(fringe===1?Math.abs(k-2):0),len=[3,4,3,4][(k+id)%4];
@@ -9631,7 +9699,9 @@ Town.personSprite=(id,step=0,emotion=0,rain=false,face=1,act='idle',frame=0)=>ca
   }
   if(fringe===0)l(19,15,25,19,hairLight);
   for(const k of [-1,1]){r(22+11*k,22,1,3,hairLight);r(22+10*k,27,1,2,gold);r(22+10*k,29,1,1,pearl)}
-  if(id===19){r(31,27,3,18,'#904b25');e(32,27,3,3,'#da8a32');e(22,30,7,3,'#fff7e6');r(21,28,3,1,'#9b5f4e');}
+  if(id===19){r(31,27,3,18,'#904b25');e(32,27,3,3,'#da8a32');e(22,30,7,3,'#fff7e6');}
+  const lips=speaking&&frame%2?'talk':eating&&frame%2?'bite':emotion===1?'joy':emotion===2?'worry':'calm';
+  drawLips(r,22,27,lips,false,id===19);
   if([1,2,6,8,10,12,13,15,16,18,19].includes(id)){
     const hat=id===1?'#fff4d7':trim;
     e(22,14,10,5,o);e(22,14,9,4,hat);
@@ -13773,7 +13843,7 @@ const Villa={
   s.gold-=b[0];Town.addMaterials(s,-b[1],-b[2],-b[3]);return true;
  },
  resale(f){
-  if(!f||f.room!==-1||Dream.protected(f.id)||f.flower!==-1)return 0;
+  if(!f||f.room!==-1||Haven.kept(f)||Dream.protected(f.id)||f.flower!==-1)return 0;
   if(comfortBeds.some(([,id,style])=>id===f.id&&style===f.style))return 1;
   return Math.floor(furnishing[f.id][4]*.45);
  },
@@ -16954,8 +17024,8 @@ Object.assign(Dream,{
    if(k==='fish')d.fish.forEach((id,j)=>{
      const a=t*(.6+j*.15)+j*3;g.save();g.translate(round(x+w/2+Math.cos(a)*(w/2-8)),round(y-16-j%3*4+Math.sin(a*2)*2));if(Math.sin(a)<0)g.scale(-1,1);spriteOf(g,Year.art(id),0,5,13,12);g.restore()
    });
-   if(k==='collect'&&d.display>=0)spriteOf(g,Year.art(d.display),x+w/2,y-12,Math.min(w-4,22),22);
-   if(k==='collect')Wilds.displayArt(g,x+w/2,y-12,w);
+   if(k==='collect'&&!Haven.kept(f)&&d.display>=0)spriteOf(g,Year.art(d.display),x+w/2,y-12,Math.min(w-4,22),22);
+   if(k==='collect'&&!Haven.kept(f))Wilds.displayArt(g,x+w/2,y-12,w);
    if(k==='pot'&&f.id>=72&&f.flower>=0)spriteOf(g,goodsArt(f.flower),x+w/2,y-9,16,19);
    if(k==='tub'&&life.pose?.name==='sit')for(let j=0;j<3;j++)spriteOf(g,twinkle,x+w/2+j*7,y-20-(t*13+j*8)%20,6,6);
  },
@@ -20583,7 +20653,7 @@ const Ease={
    $('#viewport').classList.add('calm');this.install()
  },
  help(){
-   return box('<h2>花语森林 · 森林万物 V1.25</h2><p>点「想干什么」选一件事。顶部绿色是当前位置，点前面的名字返回，点「…」找更早的层级。左上角的目标可以接着做。选「自由闲逛」就能安心散步。</p><p>回到家，长按左下方向键或按 WASD、方向键走路。靠近家具后点右侧动作，或用 Q 切换、E 互动。双指缩放看细节，点「跟随」回到身边。</p>')+
+   return box('<h2>花语森林 · 理想之家 V1.29</h2><p>点「想干什么」选一件事。顶部绿色是当前位置，点前面的名字返回，点「…」找更早的层级。左上角的目标可以接着做。选「自由闲逛」就能安心散步。</p><p>回到家，长按左下方向键或按 WASD、方向键走路。靠近家具后点右侧动作，或用 Q 切换、E 互动。双指缩放看细节，点「跟随」回到身边。</p>')+
      row(illustration(Kitchen.pic(0)),'做美食','从「自己做饭 → 现在能做」试试番茄炒蛋。缺食材就点「寻找」，拿到以后点绿色提示回厨房。成品可以吃、送人、冷藏或出售。')+
      row(ic('heart'),'一起吃饭','先邀请，再做菜，出锅后端上餐桌。确认开席才会吃掉桌上的菜。中途退出可从「做美食 → 继续聚餐」回来。')+
      row(ic('tree'),'去冒险与寻宝','摇杆或点地面移动。选「去冒险」进入战斗。其他活动和自由闲逛都能安心探索。点小地图旅行，点左侧减号可折叠。')+
@@ -20655,7 +20725,7 @@ const Ease={
      const div=document.createElement('div');div.className='resumeFood';
      div.innerHTML=this.foodReturn();$('#scroll').prepend(div)
    }
-   Tree.render();
+   if(menu==='ideal'){Haven.panelHead();return}Tree.render();
    if(menu==='journal'){
      if(Fable.person>=0&&Town.arrived(state,Fable.person))state.ease.who=Fable.person
    }
@@ -20694,6 +20764,7 @@ const Ease={
    const a=state.ease;
    const cards=this.names.map((name,i)=>this.chip(name,'mode '+i,this.icon(i),a.mode===i?'正在进行':this.hints[i],a.mode===i)).join('');
    return this.banner()+this.grid(cards,'easyWishes')+
+     (!life.active&&!Town.active?this.bar(act('手机 · 拍一段回忆','ih snap')):'')+
      (a.mode>=0?this.bar(this.button('继续 · '+this.names[a.mode],'resume','primary'),this.button('自由闲逛','free')):'')+
      (Town.active||life.active?this.bar(this.button('背包','bag'),this.button('更多','more')):'')
  },
@@ -24626,7 +24697,7 @@ const Live={
     return candidates.sort((x,y)=>rank(x)-rank(y))[0]
   },
   station(a){
-    const h=state.estate,w=Villa.width(),rows=Dream.depth(),grid=roomGrid(h.items,h.room,w,rows);
+    const h=state.estate,w=Villa.width(),rows=Dream.depth(),grid=roomWalkGrid(h.items,h.room,w,rows);
     const entry=Villa.entry(grid),v=life.hero;
     let start=squareOf(v.x,v.y);
     if(!grid||grid[start]!==0){start=entry;Object.assign(v,centerOf(start))}
@@ -26913,8 +26984,8 @@ const House={
   signature(){
     const h=state.estate;
     return [h.rooms.length,state.villa.rooms.length,...state.villa.widths,...state.dream.rooms.map(r=>
-       (((((r.level*26+r.cell+1)*2+r.open)*3+r.wide)*3+r.deep)*30+r.role)),
-       ...h.items.map(f=>(((f.room*200+f.id)*18+f.x)*12+f.y)*4+f.rot)].join(',')
+       (((((r.level*26+r.cell+1)*2+r.open)*3+r.wide)*3+r.deep)*48+r.role)),
+       ...h.items.map(f=>(((f.room*512+f.id)*18+f.x)*12+f.y)*4+f.rot)].join(',')
   },
   reset(){
     this.releaseInput();this.near=null;this.choice=null;
@@ -26937,7 +27008,7 @@ const House={
       m.forEach((id,c)=>{
         if(id<0)return;
         const col=c%5,row=Math.floor(c/5),w=Villa.width(id),h=Dream.depth(id);
-        const grid=roomGrid(this.list,id,w,h);
+        const grid=roomWalkGrid(this.list,id,w,h);
         const r=this.rooms[id]={id,level:l,c,col,row,w,h,grid,W:18*w,H:18*h,free:roomPath(grid,Villa.entry(grid)),doors:[],items:[]};
         floor.rooms.push(r);
         cols[col]=Math.max(cols[col],r.W);
@@ -27148,6 +27219,7 @@ Object.assign(House,{
     const picks=[],access=new Map();
     let locked=false;
     for(const f of h.items){
+      if(a.havenExact&&f!==direct)continue;
       if(f.room<0||!keys.includes(furnishing[f.id][0]))continue;
       if(party){
         if(!access.has(f.room))access.set(f.room,!!this.pathRooms(this.levels[1].porch,f.room,'guest'));
@@ -27765,6 +27837,7 @@ Object.assign(House,{
         }
         g.translate(off,0);this.windows(g,z,t,night);
         if(!id)Town.home(g,t,[]);
+        Haven.walls(g,z,t,'wall');
         g.restore()
       }
     };
@@ -27965,6 +28038,7 @@ Object.assign(House,{
     if(fade){g.save();g.globalAlpha*=.42}
     g.drawImage(img,x,y-img.height);
     Dream.detail(g,f,x,y,w,t,i,false);
+    Haven.detail(g,r,f,x,y,w,t,night);
     HearthRoom.paint(g,f,z,t,a,night,img);
     if(!(a?.ownTable&&a.site===f&&a.table)&&k==='table'&&this.tableForDishes()===f){
       const seat=this.tableAt(z);Kitchen.tableArt(g,seat.x,seat.y)
@@ -28018,6 +28092,7 @@ Object.assign(House,{
           Fable.room(g,r.W,t)
         }
         Wilds.chime(g,t,r.id,r.W,night,false);
+        Haven.walls(g,r,t,r.noBack?'floor':'all');
         for(const {f,i} of r.items){
           const k=furnishing[f.id][0];
           if(k==='rug')this.piece(g,r,f,i,t,night);
@@ -28061,7 +28136,10 @@ Object.assign(House,{
         const pic=heroFrame(state.look,pose?'down':rest?.dir||hero.dir,action,rest?.n??Math.floor(t*(walk?10:4))%8,rest?.blink||t%4<.11,false,-1,state.bloom.attire,state.year.gear,state.year.relic,0,!!rest);
         if(!pose)RoomLight.shadow(g,z,lit,pic,x,y,40,38,1);
         // Keep the walker on the same continuous transform as the floor.
-        g.drawImage(pic,x-20,y-38,40,38);if(!pose)Town.cape(g,x,y,.8);if(rest)HearthFamily.gesture(g,rest,x,y)
+        g.drawImage(pic,x-20,y-38,40,38);if(!pose)Town.cape(g,x,y,.8);
+        if(!pose&&state.haven.wear.length){
+          const col=Haven.dye[state.haven.wear[1]];g.fillStyle=col;g.fillRect(x+3,y-33,6,3);g.fillRect(x+5,y-35,2,7);g.fillStyle=milk;g.fillRect(x+5,y-32,2,2)
+        }if(rest)HearthFamily.gesture(g,rest,x,y)
       })
     }
     items.sort((a,b)=>a.y-b.y);for(const job of items)job.draw();
@@ -28715,7 +28793,7 @@ Object.assign(House,{
     const r=this.here,v=life.hero,items=[];
     const offer=(f,i)=>{
       const def=furnishing[f.id],k=def[0];
-      const action=f.id===122?'唤宠物吃饭喝水':k==='fan'?(f.on?'关风扇':'开风扇'):this.activities[k]||(k==='tv'?(f.on?'关闭电视':'打开电视'):k==='lamp'||def[5]===4?(SunPath.on(f)?'关灯':'开灯'):null);
+      const action=Haven.action(f)||(f.id===122?'唤宠物吃饭喝水':k==='fan'?(f.on?'关风扇':'开风扇'):this.activities[k]||(k==='tv'?(f.on?'关闭电视':'打开电视'):k==='lamp'||def[5]===4?(SunPath.on(f)?'关灯':'开灯'):null));
       if(!action)return;
       const [w,h]=this.size(f),left=f.x*18,top=f.y*18;
       const dx=clamp(v.x,left,left+w*18)-v.x,dy=clamp(v.y,top,top+h*18)-v.y;
@@ -28776,8 +28854,9 @@ Object.assign(House,{
 // house-daily.js
 'use strict';
 Object.assign(House,{
-  use(i){
+  use(i,native=false){
     const f=this.list[i],k=furnishing[f.id][0];
+    if(!native&&Haven.handles(f))return Haven.use(i);
     if(['fridge','sink','stove','oven','table'].includes(k))Hearth.select(f);
     if(k==='fan')return Live.work({type:'switch',scene:'house',kinds:['fan'],item:i,title:f.on?'关风扇':'开风扇',tool:'touch',length:.6,linger:.65,
       image:furnishingArt(f),apply(){f.on=!f.on;return f.on?'微风吹起来了。':'扇叶停下了。'},done(a){a.result=f.on?'风扇已打开':'风扇已关闭'}});
@@ -30998,11 +31077,15 @@ const Wildlife={
    return row(illustration(this.sprite(i,0)),this.names[i]+' · 第 '+a.met[i]+' 天初见',this.habits[i])+
      (fed?box('它在指引你去'+Nature.names[clue]+'。'+Nature.hints[clue]+'。'):'')+
      Ease.bar(b(a.photo[i]?'再拍一张':'拍张合影','watch photo '+i,'primary'),b(fed?'已分享':i>=4&&i!==10?'轻声招呼':'分享草莓 ×1','watch feed '+i,'',fed))+
+     (i===7&&fed&&!state.haven.snail&&!state.haven.things.some(o=>o[1]===648)?Ease.bar(b('接去苔藓小居','watch adopt 7','primary')):'')+
      (fed?Ease.bar(b('顺着线索去看看','nature go '+clue)):'')+box('合影会下载为像素明信片。手记记录留影，照片请在浏览器下载列表查看。')
  },
  command(action,i){
    const p=this.subject,s=state,a=s.nature;
    if(!p||!game.glen.herd.includes(p)||p.i!==i||distance(s,p)>=57||!this.available(i,s))return;
+   if(action==='adopt'&&i===7&&a.fed[i]===s.day&&!s.haven.snail&&!s.haven.things.some(o=>o[1]===648)){
+     s.haven.snail=1;Ease.commit();closeMenu();note('雨蜗牛住进观察盒，回家点「添置 → 安置小动物」');return
+   }
    if(action==='feed'&&a.fed[i]!==s.day){
      if(i<4||i===10){
        if(!s.berries)return note('背包里没有草莓了');
@@ -34478,6 +34561,1509 @@ Object.assign(Road,{
 
 </script>
 <script>
+// ideal-content.js
+'use strict';
+// Stable catalogue order. Room, object, verb, cue, effect, friend, trace, footprint.
+const HouseBook=[[0,"布艺沙发","依靠休息","抖开毯子靠下，肩膀放松","坐垫陷下去，窗外雨声清晰","宠物绕一圈枕在膝边","常坐一侧留下浅褶","32"],
+[0,"蓝牙音箱","播放歌单","触碰播放键，指尖打拍子","灯点随低音跳，雨天可听慢歌","洛辰轻敲桌沿和拍","下次从喜欢的歌续听","11"],
+[0,"拼图茶几","拼风景拼图","试转两块，合上最后一道缝","图中的小船驶过水面","可可递来角块","半成品留桌上，完成可装框","21"],
+[1,"单人床","睡到明早","抖开被子，躺下，合眼","晨光落在脸侧，进入次日","宠物守在床脚","醒来被角翻到常睡那边","33"],
+[1,"睡前收音机","听晚安节目","靠在枕边轻转旋钮","沙沙声变成轻声问候","可可在节目里念来信","保留电台与上期进度","11"],
+[1,"香氛扩散器","扩散花香","插进香枝，凑近轻嗅","花影升起，肩膀舒展","莉莉闻到熟悉的花香","瓶中保留所选花色与余量","11"],
+[2,"冰箱","冷藏食物","端菜到门前，推入空层再关门","暖白灯亮，凉气沿门缝散开","奶芙替你留出一层","再拉开看见同一盘菜","21"],
+[2,"洗手池","清洗食材","开水，托住蔬果翻洗","泥点冲净，菜叶挂水珠","小麦在旁举着滤篮","洗好的菜留在滤篮","21"],
+[2,"灶台","热锅翻炒","点火、滑锅、颠勺、装盘","锅中菜色变化，盘上腾起热气","奶芙围上围裙递盘","这一盘可以端去餐厅","21"],
+[3,"衣柜","换装","移开衣架，挑出一套，转身亮相","裙摆落回腿侧，镜中同步","艾琳举起相称的发带","服装保留到出门以后","21"],
+[3,"梳妆台","选择妆容","对镜轻拍脸颊再眨眼","腮红和唇色在近景生效","苏苏试着模仿表情","下次照片带上相同妆容","21"],
+[3,"美甲灯","绘制指甲图案","在手部特写点两笔，手伸进灯罩","抬手转光，甲面星点闪过","艾琳伸手比同款","举杯和手部特写能看见图案","11"],
+[4,"陶土花钵","栽养盆花","填土，栽苗，按紧根部","水渗入土里，叶片慢慢挺起","莉莉蹲下看第一片新叶","下次回家有新的花苞","11"],
+[4,"压花夹","压制干花","展平花瓣，拧紧上板","揭开后花脉完整留在纸面","艾琳帮你扶着纸角","压花可以夹入手账","11"],
+[4,"阳台喂鸟架","招引访鸟","撒谷后退两步","鸟停在架边，啄一颗歪头看","宠物趴低身子隔窗观察","鸟来过的地方落下一根羽毛","11"],
+[5,"浅水庭池","营造蛙类访地","拨开浮叶，退到岸边","雨后青蛙跳上叶片，涟漪扩开","白露示意大家停步听一听","下一场雨可能听到熟悉的叫声","32"],
+[5,"秋千","荡秋千","后仰、蹬腿、慢慢荡高","发梢和树影一起掠过画面","好友在身后轻推一把","留一张当季背影照","31"],
+[5,"足迹观察板","记录来访足迹","俯身把新脚印拓在纸上","拓纸揭开，小脚印连成一串","苏苏猜是谁昨晚来过","册子保留每次真实到访","11"],
+[6,"书架","读故事","抽出一本书，落座翻页","插图里的花瓣轻动","月璃坐下和你共读","书签记下读到哪一页","21"],
+[6,"手账桌","拼贴生活手账","把照片和压花挪到合适位置，压平","纸边翘起又贴紧","可可把上次来信递到纸边","保留那一页独有的摆放","21"],
+[6,"钢笔座","手写明信片","挑墨色，写下几笔，再贴邮票","墨迹渐干，邮戳落下","可可接过寄出的信","保留寄出日与收件人","11"],
+[7,"红茶壶","冲泡红茶","落茶、注水、倾壶","茶色从浅橙变为琥珀","小鹿轻吹杯口再小啜","杯中余量随每一口变化","11"],
+[7,"抹茶茶筅座","点抹茶","手腕小幅往复，提筅收尾","细泡绕出嫩绿色的环","奶芙把小点心推过来","泡沫随饮用在碗边留下绿痕","11"],
+[7,"闻香架","辨识茶香","轻启盖子，依次闻香","不同茶叶飘出不同枝叶小图","白露递来另一片茶叶","常用茶罐系上自选绳色","11"],
+[8,"旧玩具修复桌","修补毛绒玩具","填棉，缝好开口，抚顺绒毛","耷拉的耳朵立起来","苏苏给玩偶一个拥抱","旧玩偶保留亲手缝的补丁","21"],
+[8,"回忆投片灯","观看手绘幻灯片","插入画片，慢慢转轮","旧花坛的一朵花从画片中开出","玫瑰奶奶指出当年的花坛","上次看到的画片留在灯里","11"],
+[8,"布景模型箱","拼搭房屋模型","叠墙，扣顶，扶正烟囱","窗户逐扇亮起来","夏木按住最后一块屋瓦","模型按拼好的模样陈列","21"],
+[9,"画架","写生","挑颜色，远望，对照落笔","窗外轮廓从淡线变成画面","星野找来同地的照片","落款的画可以挂到墙上","21"],
+[9,"水拓盘","制作水拓纸","点色，轻拉水纹，覆纸揭起","涟漪完整转印到纸上","艾琳挑一张作书封","纸张保留滴色顺序与纹路","11"],
+[9,"陶艺拉坯机","拉制陶坯","双手收口，转盘减速，细线割底","歪歪的小杯慢慢站稳","夏木伸手稳住木板","杯形会留到烧成后","22"],
+[10,"花房钢琴","弹钢琴","按键，双手起落，末音抬腕","琴键逐个压下，窗边花苞轻颤","星瑶敲着拍子哼唱","留下一段可重复弹的乐句","31"],
+[10,"小提琴","拉小提琴","架琴，轻拖长弓，松弦","细长弧光随弓向弯曲","洛辰弹一段伴奏","留住喜欢的弓法和旋律","11"],
+[10,"电子鼓组","敲节奏","轮流落槌，点一下收尾镲","镲片回弹，鼓边灯跟拍","沐风用手指打节奏","短节拍可以用作剪辑配乐","22"],
+[11,"花艺台","制作花束","剪短花茎，错开花头，系绳","松手后花瓣轻弹展开","莉莉替你打最后一个结","成束原花可以送人或摆瓶","21"],
+[11,"育苗匣","培育幼苗","放种子，覆土，轻喷雾","透过窗能看见小芽顶破土层","小麦蹲在旁边比高度","长出的幼苗能移到花盆里","11"],
+[11,"微景玻璃瓶","造苔藓微景","铺小石和苔藓，放下矮枝","瓶壁蒙雾又散开","露娜隔着玻璃看微光","小景保留原来选的植材","11"],
+[12,"家宴长桌","共同用餐","把热菜放好，招呼落座，夹菜","菜量逐口减少，前景不挡脸","来客挑自己喜欢的一道","散席留合照，余菜能收回","42"],
+[12,"餐巾折花架","折席位餐巾","捏角、扇折、收拢","一朵小花在盘边立起","苏苏一眼认出自己的座位","折好的纸花保留到散席","11"],
+[12,"甜点转盘","分送点心","转到对方跟前，托起一份","空出的盘面露出底纹","奶芙把最后一块留给你","剩下的点心位置和数量不变","11"],
+[13,"云朵浴缸","泡澡","屏风后坐入水中，靠着软垫","水汽升起，泡沫轻轻起伏","来客会在门外等候","出来时发梢还带着水珠","32"],
+[13,"暖巾架","加热毛巾","取下暖巾，轻按脸侧","薄雾绕开，角色闭眼微笑","朋友递一条新毛巾到门边","空杆等毛巾重新挂回","11"],
+[13,"护肤冰柜","敷面膜","轻揭包装，从鼻侧按到脸颊","凉气一散，面膜服帖，眼睛眨动","受邀好友隔着屏幕比同款","当晚镜中可见新选的花色","11"],
+[14,"小猫窝","让宠物入睡","拍松垫子，蹲下等它自己走来","它绕一圈蜷好，背部随呼吸起伏","苏苏放轻脚步","睡醒后留下一个浅窝","21"],
+[14,"三层猫爬架","陪宠物攀爬","拍拍上层软垫，抬头等它跳","尾巴扫过垂球，球轻摆","来客在下方招手","宠物下次会挑常趴的那层","21"],
+[14,"宠物梳毛台","给宠物梳毛","从颈侧向后梳，抚平尾巴","一小缕绒毛飘起，毛色松软","苏苏帮忙扶住小梳子","换季可留一撮毛做小挂件","21"],
+[15,"客用折叠床","安排好友留宿","拉开折床，铺平被褥","被角被掀起，床边灯暗下","获邀居民换上睡帽道晚安","次日床头留折好的被子","32"],
+[15,"行李架","寄放客人行李","侧身让开，托住拉杆箱","支架轻轻下沉，挂签晃动","可可把邮包放在身旁","客人离开时带走原行李","21"],
+[15,"留言板","留住客人手写便签","扶好便签，把磁贴按上去","笔迹一行行出现","离开的客人留下一句具体回忆","下次可翻出同一个人的旧留言","11"],
+[16,"玻璃展示柜","陈列实物","托起矿物，推开柜门放入一格","晶体在自己的格子里转出切面","糖糖俯身找其中的纹理","每格记住原物和采集地","21"],
+[16,"采集托盘","暂存刚带回的实物","放下背包，依次把东西排好","刚采的叶片还沾着雨滴","同行者指向自己发现的那件","未处理的东西留在原槽","11"],
+[16,"标本抽屉柜","分类存取自然材料","拉出一屉，把同类材料码好","根据数量显出一颗、一撮或装满","月璃替稀有材料写名签","每个抽屉记住自己的实存数","21"],
+[16,"旋转鉴赏台","放大鉴赏","托上展品，手指轻转底盘","侧光显出矿脉或叶片背纹","星野凑过来挑光线","保留上次选定的观赏角度","11"],
+[16,"旅行地图板","追溯收藏来源","用线将藏品签连到地图坐标","出发点到发现地逐段亮起","当时的伙伴认出那次天气","旧物只记录已知来源","11"],
+[17,"炼金桌","调制魔法墨水","加入花色，摇匀后装瓶","两种颜色旋成一束光","星瑶举瓶看透光色","墨水可以带到手账桌用","31"],
+[17,"符纸印台","印制符纸","叠齐纸张，盖下后揭起","叶形符号从边缘亮到中心","露娜轻轻吹一下纸角","符纸贴在选定门侧轻晃","11"],
+[17,"星尘摇瓶座","封装星尘雪景球","摆微缩景，注砂，旋紧上盖","倒转时星月砂缓慢落回小屋","月璃指认一处遗迹","瓶中布景和落砂颜色保留","11"],
+[18,"星辉床头灯","点亮星斑","指尖拨动开关，手掌试着接光","墙面和天花板浮出切面的星纹","露娜伸手追一颗光点","记住位置与开关，夜里再看更亮","11"],
+[18,"落月遮光罩","营造入睡时的月影","拉下纱帐，微光透过去","室外强光变成树叶摇影","宠物钻到帐子边","收起一角的方式保留","11"],
+[18,"白噪声机","聆听旅行地的环境声","插入声音卡，拨动一格","听见湖水或秋叶，波纹沿拨盘走","伙伴认出熟悉的水车声","下次仍接着那晚的雨声","11"],
+[19,"分类木箱","分箱收纳成品","放好一批成品，合盖贴签","箱口露出最近放入的物品轮廓","夏木扶住盖子","每只箱子记住内容和标签","21"],
+[19,"行囊架","预装出行用品","点选行程，把可用实物装进包","零散小物按形状填满侧袋","沐风指一下空着的水壶扣","下次出发可以带上这包东西","11"],
+[19,"打包桌","包装礼物","选一件，折角，交叉打结","看得出礼物形状，纸角弹开一下","可可按住绳头","保留原物身份，送出才转交","21"],
+[20,"果酿罐","酿成果味气泡饮","投果合盖，过一日看小泡","果色渐深，开盖有一声轻响","橘子猜是哪季的果子","留下按原果着色的一坛饮料","11"],
+[20,"旋盖封瓶机","封装散装饮品","对齐瓶口，轻压到底","盖缘咔哒收紧，气泡沿瓶壁升起","小鹿把瓶身转正","装好的一瓶饮料能带去野餐","11"],
+[20,"年份瓶架","按日期陈列饮品","转正瓶签，推入一格","不同季节排成一段小色谱","小麦挑出丰收那一瓶","拿走一瓶，原格留空","21"],
+[21,"晶灯装配台","装配矿晶灯","安座，嵌晶，拧紧铜环，遮光试灯","一缕反光扫过脸颊，成灯亮起","夏木按住木座，等你拧好才放手","成灯保留矿色和原料产地","21"],
+[21,"砂轮抛光机","打磨矿片","合护罩，转角抛亮","浑浊边缘露出一条明亮色带","糖糖用布接住新矿片","矿片能镶进首饰","21"],
+[21,"玻璃熔制炉","熔制彩玻璃片","推入模片，闭炉，冷却后脱模","炽白褪成透明琥珀色","星野借光拍下变色一瞬","成片能插入窗台片座","22"],
+[22,"星月观星仪","观测星体","移镜寻找星点，轻转合焦","散开的光斑合成清楚的月面","星瑶等你看完再凑近","镜头留在上次观测方向","21"],
+[22,"星图描摹板","画下星座连线","点亮几颗星，牵线成图","一只小鹿沿着连线跑过","洛辰补上最后一颗","留下能挂墙的星图","11"],
+[22,"流星许愿铃","为流星留愿","摇一下铃，把愿签系在绳上","星雨时纸条依次泛光","露娜在一旁闭上眼睛","下一场流星雨能读回旧签","11"],
+[23,"双人吊床","随风轻晃","握绳坐稳，脚尖点地","阳光从绳隙一格一格掠过","伙伴把脚尖伸向另一边","第二人离开时布面回弹","31"],
+[23,"户外烤架","炭烤食材","铺开食材，等边缘变色翻面","炭火微红，烤纹在食物上出现","沐风递来一只空盘","烤好的食物能端去聚餐","21"],
+[23,"潮音风铃","接住自然风声","伸手拨动一片贝壳","每片回摆时间不同，风起会自鸣","小鹿听到海声抬头笑","固定在檐角，风大时节奏更快","11"],
+[24,"香草种植槽","栽培香草","挖坑，按入种子，浇水","土色变深，嫩芽慢慢抬头","小麦指给你看哪棵先长","下次能剪一枝带到厨房","21"],
+[24,"雨水花链","汇集雨水","调正杯口，等雨滴逐杯落下","几层水声从高到低接起来","玫瑰奶奶把小盆移到旁边","雨停后留下一盘可用的雨水","11"],
+[24,"独栖蜂旅馆","邀请野蜂停驻","插入枝管，退开观察","一只蜂在洞口倒退着钻进去","莉莉留下一朵花","出现封口痕迹，住客自由来去","11"],
+[25,"雨伞架","晾干雨具","收伞轻抖，挂上木钩","雨滴落进盘里，越来越慢","伙伴把另一把并排挂好","天晴再看留下一圈水痕","11"],
+[25,"换鞋凳","换上室内鞋","坐下，脚跟并拢，轻踩软垫","木地板上的脚步声变轻","宠物闻了闻带泥的鞋","外鞋留在凳下直到出门","21"],
+[25,"明信片插架","展示来信","把新卡夹在上一张旁边","纸角从手指下轻轻弹起","可可认出自己的邮戳","下次回家看到原来的排列","11"],
+[26,"随身手机","拍摄游戏里的片段","举起取景，等伙伴入画，轻点快门","小窗定格当时的衣着、天气和动作","星野按快门前比个手势","留下可剪辑的场景卡","11"],
+[26,"剪辑电脑","剪辑旅行短片","排列一至三张场景卡，按下导出","时间条走过，画面从湖边切到家中","可可选中她跑进画面的那段","成片保留镜头顺序和封面","11"],
+[26,"绘图平板","绘制电子贴纸","沿轮廓描线，轻点填色","小贴纸弹起，浮在笔尖","艾琳试着配两种颜色","贴纸能加在影片封面","11"],
+[26,"口袋照片打印机","印出照片","送入相纸，手指托住纸角","影像从淡到浓，纸面轻卷","伙伴帮你压平相纸","照片能装框或入手账","11"],
+[27,"投影仪","放映影片","摆正镜头，按下播放，回身坐好","光锥掠过微尘，墙面重现旅途","同行者认出淋过的那场雨","下次保留播放位置和片名","11"],
+[27,"电动遮光帘","调暗观影空间","点动遥控，帘边缓慢落下","地上的亮带越来越窄","星野在最后一缕光前晃晃手","保留半开或合拢的位置","11"],
+[27,"爆米花机","爆一桶玉米花","放入玉米粒，合盖摇锅","第一朵跳起后，白花一颗颗堆高","奶芙接住纸桶","吃过几口，桶里的分量就少一些","11"],
+[27,"双柄游戏机","玩合作接星星","左右移动接同色星，可单人","捧满的小星星一起升回夜空","露娜守住另一边，漏掉也会笑","留一张当局星形排列卡","11"],
+[28,"跑步机","室内慢跑","系紧鞋带，点起步，任选步频","马尾跟着脚步弹跳，窗光渐变","沐风在旁跟跑，不催速度","小屏留一条本次彩色路线","32"],
+[28,"动感单车","踩节奏骑行","坐稳，随鼓点踩动脚踏","轮圈逐圈亮起，停下有短暂惯性","艾琳和你一起找拍子","保留最喜欢的伴奏节奏","21"],
+[28,"小哑铃架","做一组举铃","取下轻铃，抬起，放回槽中","手臂发力，放稳时软垫轻陷","云朵跟着数最后一下","记住铃色，随时可停","11"],
+[28,"划船机","模拟划船","握把，伸腿，收桨，松回","水箱转开小漩涡，水声渐缓","星野认出月光湖水色","仪表留下这一程的湖面剪影","31"],
+[29,"瑜伽垫","跟做舒展动作","展开软垫，举臂侧伸，缓缓收回","衣摆和影子随身体舒展","白露在旁同步伸展","垫边保留自选的小叶纹","21"],
+[29,"普拉提床","做滑床动作","脚抵横杆，双手拉带，滑回","滑板匀速往返，弹簧逐步收紧","苏苏在旁示范一次慢动作","保留喜欢的动作顺序","32"],
+[29,"冥想铃","听一段余音","轻敲一次，双手搭膝静坐","圆波越来越淡，留下一点风声","洛辰跟着安静坐下","铃面留下自选落叶纹","11"],
+[29,"泡沫轴","慢滚放松","坐下，把轴垫在小腿下慢滚","袜口褶皱随腿移动，最后舒一口气","宠物歪头追着滚轴看","轴停在选定地垫边","11"],
+[30,"落地舞镜","对镜练习舞步","选两段动作，看倒影练一遍","旋身时裙摆慢半拍落下","艾琳在镜中与你并肩","留存一组想再练的动作","11"],
+[30,"舞蹈把杆","练习扶杆起落","轻扶横杆，踮脚，屈膝落下","镜边标线对应脚尖高度闪动","小鹿在另一侧试同一动作","下次接着上次的组合","21"],
+[30,"节拍踏板","踩亮节拍","按亮起的方位踏步，允许慢速","踩过的格子绽开小花","露娜踩出另一行花瓣","留一张本次脚步组成的花纹","22"],
+[30,"舞台灯球","编排舞台光色","依次拨动三枚色键","转动的光点从鞋面掠到墙上","星瑶站进最喜欢的光里","再进屋保留这组三色","11"],
+[31,"缝纫机","缝制布艺","折边，压脚，沿线慢慢送布","针头跳动，针脚一段段长出","艾琳替你扶住布角","云绒靠枕能放到沙发上","11"],
+[31,"拼豆板","拼制像素挂件","点选豆色填图，压合揭纸","嵌下最后一颗，整片从板上揭起","糖糖替你挑一条挂绳","能挂上手机或背包","11"],
+[31,"陶窑","烧制陶器","把陶坯送入炉，合门，冷却取出","釉色由灰转亮，杯口有一圈反光","夏木敲敲杯壁听响","保留拉坯时手捏出的杯形","22"],
+[31,"首饰钳台","镶嵌首饰","夹住矿片，收爪，穿上链扣","宝石随手腕翻转闪一下","糖糖把镜子转向你","首饰可以佩戴或放回首饰盘","11"],
+[32,"厨师机","搅打面糊","落下搅拌头，旋低速，提起看挂浆","液体慢慢卷成细腻丝带","奶芙扶稳大碗","留下一碗对应食材颜色的面糊","11"],
+[32,"发酵篮","发起面团","叠好面团，收口朝下，盖布","布中央一点点鼓起","小麦好奇地比大小","面团保留藤篮的螺旋印","11"],
+[32,"砖砌烤箱","烘烤点心","送盘，关门，听到轻响后戴手套取盘","面包鼓起金边，热气扑上玻璃","橘子帮你放好隔热垫","点心能摆盘或送人","21"],
+[32,"裱花转台","为蛋糕裱花","匀速转盘，沿边挤出一圈花","最后一瓣与第一瓣轻轻接上","莉莉点缀一朵糖花","切开前保留花纹和配色","11"],
+[33,"手摇磨豆机","研磨咖啡豆","装豆，慢转一圈，拉出粉屉","咔嚓声由脆变细，咖啡粉渐高","小鹿靠近闻闻香气","磨好的粉可交给手冲架","11"],
+[33,"手冲架","手冲咖啡","绕圈注水，停一拍，等最后几滴","粉面冒泡，杯中颜色慢慢加深","星野帮你把杯子转到光下","一杯咖啡可以端去书房","11"],
+[33,"蒸汽奶泡机","打出奶泡","斜握小壶，慢抬到壶嘴边","奶面聚成一团细密光泽","小鹿提醒你看表面的小旋涡","奶泡留在壶里等下一杯","11"],
+[33,"拉花台","拉出奶纹","注入奶泡，左右轻摆，收出叶尖","一片白叶浮在咖啡上","伙伴把杯柄转向你","喝过一口，杯沿留下半片叶","11"],
+[34,"蝶园网室","照料蝶蛾","侧开小窗，放入花枝后撤手","蝴蝶绕一圈落回花上，蛾在夜里更活跃","莉莉蹲下指一指新停下的那只","位置和个体花纹保留","22"],
+[34,"甲虫栖木箱","照料林地昆虫","插入栖枝，合上观察盖","壳面反光，枯叶被慢慢推开","沐风陪你等它爬出叶底","每只虫保留偏爱的藏身处","21"],
+[34,"鸣虫草舍","照料草间昆虫","整理一小束草茎，手移到窗外","有的振翅，有的在叶片后探头","月璃放下书听一小段","傍晚仍能听见原来那只的节奏","11"],
+[34,"水岸昆虫池","照料水岸昆虫","放稳浮叶，退到小池边","水面扩开细纹，蜻蜓回到草尖","白露和你一起等水面平静","记住各自停靠的那根草","21"],
+[35,"河流生态缸","照料溪河鱼虾","打开小盖，投下一小撮饵","鱼群先散开再折返，虾从石下出来","云朵跟着鱼慢慢挪步","只显示这个缸的成员","21"],
+[35,"月光水族箱","照料湖居鱼类","拨低缸灯，放入浮叶","月白鱼鳞游过暗处又亮起","露娜用指尖跟着鱼影移动","夜间重现原来那一群的游姿","21"],
+[35,"潮汐海缸","照料海域鱼类","整理海藻，轻开造浪阀","海藻顺流弯下，鱼群迎着水流转向","星野蹲下等鱼游过取景框","保留海藻位置与所养的鱼","22"],
+[35,"浅滩蟹居","照料小蟹","推开侧盖，放入一片新石","小蟹横挪两步，从石后伸出钳子","橘子跟着横走两小步","每回查看可能发现它换了藏身石","11"]];
+const HouseFinds=[["晨露花瓣","地图特产","花语森林 · 清晨 5–10 时 · 花篮","晨光书签","压花夹","晨露花瓣 ×1 ＋ 纸页 ×1","铺平沾露的花瓣，细纸吸走水光，压出透亮的花脉","书房的书架","读到一半合上书，露出粉色一角，下次直接翻到这里","另可用两份晨露花瓣兑换回复药 ×1。","该区域的另一张旧图纸为「樱花树屋床」。首胜后用樱木琥珀 ×3、花冠籽 ×1 和 26 金制作。"],
+["金色蜂蜜","地图特产","蜜糖花海 · 春夏晴天或雨后初晴 · 花篮","蜜糖小面包","砖砌烤箱","金色蜂蜜 ×1 ＋ 面团 ×1","先刷一层薄蜜，炉门里边缘鼓成金色，托盘冒热气","餐厅甜点盘或冰箱","掰开时牵出一道蜜丝，吃完只收回空盘","另可用两份金色蜂蜜兑换蜂蜜 ×2。","该区域的另一张旧图纸为「蜂蜜软沙发」。首胜后用金蜜蜡 ×3、蜂王蜜 ×1 和 26 金制作。"],
+["银月草","地图特产","月光湖畔 · 晴朗夜晚 18–6 时 · 花篮","月白瓶花","花艺台","银月草 ×1 ＋ 空花瓶 ×1","修剪草茎，交叉插入瓶口，叶尖接住一滴水","卧室窗台","夜里叶脉映上帘子，手指掠过，光纹从根移到叶尖","另可用两份银月草兑换回复药 ×1。","该区域的另一张旧图纸为「月光水族箱」。首胜后用潮汐珠 ×3、月纹壳 ×1 和 26 金制作。"],
+["星辉水晶","地图特产","星晶洞窟 · 紫晶坑外围 · 全天 · 矿镐","星辉床头灯","晶灯装配台","星辉水晶 ×1 ＋ 木料 ×1","固定木座，将水晶嵌入铜环，旋紧试灯，紫光照到脸上","卧室床头或客厅窗边","伸手按亮灯，墙上多出一片星光。关灯后只剩原来的晶面反光","另可用两份星辉水晶兑换辉星矿 ×2。","该区域的另一张旧图纸为「星晶钢琴」。首胜后用辉星矿 ×3、晶髓 ×1 和 26 金制作。"],
+["荧光蘑菇","地图特产","古树秘境 · 夜间或雨后初晴 · 花篮","萤光林瓶","微景玻璃瓶","荧光蘑菇 ×1 ＋ 空玻璃瓶 ×1","铺土，栽入发光小菇，轻扣上盖，瓶壁凝起雾气","书桌或玄关柜","轻轻转瓶，菌伞由近到远点亮，夜里留有很淡的绿光","另可用两份荧光蘑菇兑换回复药 ×1。","该区域的另一张旧图纸为「灵鹿古木书架」。首胜后用月露灵枝 ×3、星辉鹿角 ×1 和 26 金制作。"],
+["潮音贝","地图特产","潮汐群岛 · 退潮 6–12 时、18–24 时 · 铲子","潮音风铃","穿绳板","潮音贝 ×1 ＋ 棉线 ×1","穿过贝孔，系好绳结，提起一串，贝片相碰","阳台或露台檐下","伸手轻拨，听回声。起风时它会在原处自己响起","另可用两份潮音贝兑换蓝珊瑚 ×2。","该区域的另一张旧图纸为「珊瑚鲸灯」。首胜后用蓝珊瑚 ×3、鲸泪珠 ×1 和 26 金制作。"],
+["赤枫树芯","地图特产","红枫山脉 · 秋季或大风天 · 短斧","枫心相框","木工夹具","赤枫树芯 ×1 ＋ 木料 ×1","刨出细木花，拼合四角，打磨出红色年轮","客厅墙面或书桌","插入一张旅行照，斜着看，年轮在相片周围闪过","另可用两份赤枫树芯兑换枫琥珀 ×2。","该区域的另一张旧图纸为「枫叶温泉池」。首胜后用枫琥珀 ×3、九尾叶 ×1 和 26 金制作。"],
+["沙海琉璃","地图特产","金砂遗迹 · 正午 10–15 时 · 铲子","流金沙窗片","玻璃熔制炉","沙海琉璃 ×1 ＋ 片座 ×1","炉里橙光渐退，沙纹透出来，成片滑进木槽","向阳窗台","转一下角度，地面出现一小片金色沙丘，随日照移动","另可用两份沙海琉璃兑换日晷石 ×2。","该区域的另一张旧图纸为「流金日晷」。首胜后用日晷石 ×3、流金钳 ×1 和 26 金制作。"],
+["冰晶果","地图特产","冰雪王国 · 冬季或飘雪时 · 双手","雪果冰沙","手摇刨冰器","冰晶果 ×1 ＋ 冰块 ×1","把果子压成冰花，边缘结霜，接成一碗","冰箱或餐桌","舀起一勺，角色微微眯眼，碗里少一层。最后一口后收碗","另可用两份冰晶果兑换蓝莓 ×2。","该区域的另一张旧图纸为「冰晶留声机」。首胜后用冰绒晶 ×3、寒霜鳞 ×1 和 26 金制作。"],
+["熔火矿石","地图特产","熔岩峡谷 · 赤焰堤外围 · 全天 · 矿镐","熔纹杯","陶窑","熔火矿石 ×1 ＋ 陶坯 ×1","细矿粉在釉面烧成橙红细脉，出炉时边缘由亮转暗","咖啡角杯架","注入热饮，杯身熔纹一圈圈变红，空杯冷却后恢复","另可用两份熔火矿石兑换黑曜砂 ×2。","该区域的另一张旧图纸为「熔岩壁炉」。首胜后用黑曜砂 ×3、熔火心 ×1 和 26 金制作。"],
+["云绒花","地图特产","天空花园 · 白天 · 无雨 · 花篮","云绒靠枕","缝纫机","云绒花 ×1 ＋ 布料 ×1","把云绒塞进枕套，沿边收针，双手拍蓬","沙发或床侧","抱紧时枕角鼓起，松手回弹。同伴来时可把它垫在身后","另可用两份云绒花兑换云絮 ×2。","该区域的另一张旧图纸为「浮云秋千」。首胜后用云絮 ×3、天光羽 ×1 和 26 金制作。"],
+["星月砂","地图特产","星月神殿 · 夜晚有星光时 · 铲子","神殿雪景球","星尘摇瓶座","星月砂 ×1 ＋ 空玻璃瓶 ×1","放好微缩神殿，撒入星砂，合上透明罩","收藏室或床头","手腕翻转，星砂从塔尖落到台阶，慢慢显出星月轮廓","另可用两份星月砂兑换星河碎片 ×2。","该区域的另一张旧图纸为「星月观星仪」。首胜后用星河碎片 ×3、守望星核 ×1 和 26 金制作。"],
+["樱花萝卜","四季作物","春季田园 · 2 天成熟","樱花脆卷","砖砌烤箱","樱花萝卜 ×1","戴手套取出热盘，边缘显出一点金色","端上桌或放进冰箱","取一块掰开，轻轻落下细屑。吃完不再保留可取出的食物。","沿用已有四季菜名和用量。工位为演出建议，旧配方保持可做。","可先在托盘留出喜欢的那一份。需要用的时候再取。"],
+["郁金香","四季作物","春季田园 · 3 天成熟","郁香花糖","甜品模具","郁金香 ×1","轻晃模具，食材的颜色定住，脱模装盘","端上桌或放进冰箱","取一小口，盘里露出一道弧线。吃完不再保留可取出的食物。","沿用已有四季菜名和用量。工位为演出建议，旧配方保持可做。","可先在托盘留出喜欢的那一份。需要用的时候再取。"],
+["风信子","四季作物","春季田园 · 2 天成熟","蓝铃冻","甜品模具","风信子 ×1","轻晃模具，食材的颜色定住，脱模装盘","端上桌或放进冰箱","取一小口，盘里露出一道弧线。吃完不再保留可取出的食物。","沿用已有四季菜名和用量。工位为演出建议，旧配方保持可做。","可先在托盘留出喜欢的那一份。需要用的时候再取。"],
+["春笋","四季作物","春季田园 · 3 天成熟","鲜笋羹","汤锅","春笋 ×1","盖子轻动，掀盖后盛一碗，热气越过指尖","端上桌或放进冰箱","舀起一勺，吹一吹再喝。吃完不再保留可取出的食物。","沿用已有四季菜名和用量。工位为演出建议，旧配方保持可做。","可先在托盘留出喜欢的那一份。需要用的时候再取。"],
+["樱桃","四季作物","春季田园 · 2 天成熟","樱桃派","砖砌烤箱","樱桃 ×1","戴手套取出热盘，边缘显出一点金色","端上桌或放进冰箱","取一块掰开，轻轻落下细屑。吃完不再保留可取出的食物。","沿用已有四季菜名和用量。工位为演出建议，旧配方保持可做。","可先在托盘留出喜欢的那一份。需要用的时候再取。"],
+["紫罗兰","四季作物","春季田园 · 3 天成熟","紫罗兰茶","饮品壶","紫罗兰 ×1","叶片或果汁在杯中慢慢染开，提壶落下最后一滴","端上桌或放进冰箱","端杯小啜，液面慢慢降低。吃完不再保留可取出的食物。","沿用已有四季菜名和用量。工位为演出建议，旧配方保持可做。","可先在托盘留出喜欢的那一份。需要用的时候再取。"],
+["油菜花","四季作物","春季田园 · 2 天成熟","春日花饼","砖砌烤箱","油菜花 ×1","戴手套取出热盘，边缘显出一点金色","端上桌或放进冰箱","取一块掰开，轻轻落下细屑。吃完不再保留可取出的食物。","沿用已有四季菜名和用量。工位为演出建议，旧配方保持可做。","可先在托盘留出喜欢的那一份。需要用的时候再取。"],
+["蒲公英","四季作物","春季田园 · 3 天成熟","蒲公英露","饮品壶","蒲公英 ×1","叶片或果汁在杯中慢慢染开，提壶落下最后一滴","端上桌或放进冰箱","端杯小啜，液面慢慢降低。吃完不再保留可取出的食物。","沿用已有四季菜名和用量。工位为演出建议，旧配方保持可做。","可先在托盘留出喜欢的那一份。需要用的时候再取。"],
+["西瓜","四季作物","夏季田园 · 2 天成熟","西瓜冰","甜品模具","西瓜 ×1","轻晃模具，食材的颜色定住，脱模装盘","端上桌或放进冰箱","取一小口，盘里露出一道弧线。吃完不再保留可取出的食物。","沿用已有四季菜名和用量。工位为演出建议，旧配方保持可做。","可先在托盘留出喜欢的那一份。需要用的时候再取。"],
+["向日葵","四季作物","夏季田园 · 3 天成熟","葵花籽饼","砖砌烤箱","向日葵 ×1","戴手套取出热盘，边缘显出一点金色","端上桌或放进冰箱","取一块掰开，轻轻落下细屑。吃完不再保留可取出的食物。","沿用已有四季菜名和用量。工位为演出建议，旧配方保持可做。","可先在托盘留出喜欢的那一份。需要用的时候再取。"],
+["哈密瓜","四季作物","夏季田园 · 2 天成熟","蜜瓜杯","甜品模具","哈密瓜 ×1","轻晃模具，食材的颜色定住，脱模装盘","端上桌或放进冰箱","取一小口，盘里露出一道弧线。吃完不再保留可取出的食物。","沿用已有四季菜名和用量。工位为演出建议，旧配方保持可做。","可先在托盘留出喜欢的那一份。需要用的时候再取。"],
+["蓝莓","四季作物","夏季田园 · 3 天成熟","蓝莓挞","砖砌烤箱","蓝莓 ×1","戴手套取出热盘，边缘显出一点金色","端上桌或放进冰箱","取一块掰开，轻轻落下细屑。吃完不再保留可取出的食物。","沿用已有四季菜名和用量。工位为演出建议，旧配方保持可做。","可先在托盘留出喜欢的那一份。需要用的时候再取。"],
+["菠萝","四季作物","夏季田园 · 2 天成熟","菠萝饭","灶台","菠萝 ×1","颠锅，食材翻身，盛到盘中","端上桌或放进冰箱","夹起一口，盘中实物减少。吃完不再保留可取出的食物。","沿用已有四季菜名和用量。工位为演出建议，旧配方保持可做。","可先在托盘留出喜欢的那一份。需要用的时候再取。"],
+["茉莉花","四季作物","夏季田园 · 3 天成熟","茉莉奶茶","饮品壶","茉莉花 ×1","叶片或果汁在杯中慢慢染开，提壶落下最后一滴","端上桌或放进冰箱","端杯小啜，液面慢慢降低。吃完不再保留可取出的食物。","沿用已有四季菜名和用量。工位为演出建议，旧配方保持可做。","可先在托盘留出喜欢的那一份。需要用的时候再取。"],
+["荷花","四季作物","夏季田园 · 2 天成熟","荷香糕","砖砌烤箱","荷花 ×1","戴手套取出热盘，边缘显出一点金色","端上桌或放进冰箱","取一块掰开，轻轻落下细屑。吃完不再保留可取出的食物。","沿用已有四季菜名和用量。工位为演出建议，旧配方保持可做。","可先在托盘留出喜欢的那一份。需要用的时候再取。"],
+["薰衣草","四季作物","夏季田园 · 3 天成熟","薰衣草布丁","甜品模具","薰衣草 ×1","轻晃模具，食材的颜色定住，脱模装盘","端上桌或放进冰箱","取一小口，盘里露出一道弧线。吃完不再保留可取出的食物。","沿用已有四季菜名和用量。工位为演出建议，旧配方保持可做。","可先在托盘留出喜欢的那一份。需要用的时候再取。"],
+["南瓜","四季作物","秋季田园 · 2 天成熟","南瓜浓汤","汤锅","南瓜 ×1","盖子轻动，掀盖后盛一碗，热气越过指尖","端上桌或放进冰箱","舀起一勺，吹一吹再喝。吃完不再保留可取出的食物。","沿用已有四季菜名和用量。工位为演出建议，旧配方保持可做。","可先在托盘留出喜欢的那一份。需要用的时候再取。"],
+["红薯","四季作物","秋季田园 · 3 天成熟","烤红薯","砖砌烤箱","红薯 ×1","戴手套取出热盘，边缘显出一点金色","端上桌或放进冰箱","取一块掰开，轻轻落下细屑。吃完不再保留可取出的食物。","沿用已有四季菜名和用量。工位为演出建议，旧配方保持可做。","可先在托盘留出喜欢的那一份。需要用的时候再取。"],
+["栗子","四季作物","秋季田园 · 2 天成熟","栗子泥","汤锅","栗子 ×1","盖子轻动，掀盖后盛一碗，热气越过指尖","端上桌或放进冰箱","舀起一勺，吹一吹再喝。吃完不再保留可取出的食物。","沿用已有四季菜名和用量。工位为演出建议，旧配方保持可做。","可先在托盘留出喜欢的那一份。需要用的时候再取。"],
+["柿子","四季作物","秋季田园 · 3 天成熟","柿子饼","砖砌烤箱","柿子 ×1","戴手套取出热盘，边缘显出一点金色","端上桌或放进冰箱","取一块掰开，轻轻落下细屑。吃完不再保留可取出的食物。","沿用已有四季菜名和用量。工位为演出建议，旧配方保持可做。","可先在托盘留出喜欢的那一份。需要用的时候再取。"],
+["秋葵","四季作物","秋季田园 · 2 天成熟","秋葵汤","汤锅","秋葵 ×1","盖子轻动，掀盖后盛一碗，热气越过指尖","端上桌或放进冰箱","舀起一勺，吹一吹再喝。吃完不再保留可取出的食物。","沿用已有四季菜名和用量。工位为演出建议，旧配方保持可做。","可先在托盘留出喜欢的那一份。需要用的时候再取。"],
+["桂花","四季作物","秋季田园 · 3 天成熟","桂花酿","饮品壶","桂花 ×1","叶片或果汁在杯中慢慢染开，提壶落下最后一滴","端上桌或放进冰箱","端杯小啜，液面慢慢降低。吃完不再保留可取出的食物。","沿用已有四季菜名和用量。工位为演出建议，旧配方保持可做。","可先在托盘留出喜欢的那一份。需要用的时候再取。"],
+["石榴","四季作物","秋季田园 · 2 天成熟","石榴汁","饮品壶","石榴 ×1","叶片或果汁在杯中慢慢染开，提壶落下最后一滴","端上桌或放进冰箱","端杯小啜，液面慢慢降低。吃完不再保留可取出的食物。","沿用已有四季菜名和用量。工位为演出建议，旧配方保持可做。","可先在托盘留出喜欢的那一份。需要用的时候再取。"],
+["枫糖树","四季作物","秋季田园 · 3 天成熟","枫糖松饼","甜品模具","枫糖树 ×1","轻晃模具，食材的颜色定住，脱模装盘","端上桌或放进冰箱","取一小口，盘里露出一道弧线。吃完不再保留可取出的食物。","沿用已有四季菜名和用量。工位为演出建议，旧配方保持可做。","可先在托盘留出喜欢的那一份。需要用的时候再取。"],
+["雪萝卜","四季作物","冬季田园 · 2 天成熟","雪萝卜煲","汤锅","雪萝卜 ×1","盖子轻动，掀盖后盛一碗，热气越过指尖","端上桌或放进冰箱","舀起一勺，吹一吹再喝。吃完不再保留可取出的食物。","沿用已有四季菜名和用量。工位为演出建议，旧配方保持可做。","可先在托盘留出喜欢的那一份。需要用的时候再取。"],
+["冬白菜","四季作物","冬季田园 · 3 天成熟","奶油白菜","灶台","冬白菜 ×1","颠锅，食材翻身，盛到盘中","端上桌或放进冰箱","夹起一口，盘中实物减少。吃完不再保留可取出的食物。","沿用已有四季菜名和用量。工位为演出建议，旧配方保持可做。","可先在托盘留出喜欢的那一份。需要用的时候再取。"],
+["雪莲花","四季作物","冬季田园 · 2 天成熟","雪莲茶","饮品壶","雪莲花 ×1","叶片或果汁在杯中慢慢染开，提壶落下最后一滴","端上桌或放进冰箱","端杯小啜，液面慢慢降低。吃完不再保留可取出的食物。","沿用已有四季菜名和用量。工位为演出建议，旧配方保持可做。","可先在托盘留出喜欢的那一份。需要用的时候再取。"],
+["冬青果","四季作物","冬季田园 · 3 天成熟","冬青果冻","甜品模具","冬青果 ×1","轻晃模具，食材的颜色定住，脱模装盘","端上桌或放进冰箱","取一小口，盘里露出一道弧线。吃完不再保留可取出的食物。","沿用已有四季菜名和用量。工位为演出建议，旧配方保持可做。","可先在托盘留出喜欢的那一份。需要用的时候再取。"],
+["腊梅","四季作物","冬季田园 · 2 天成熟","腊梅酥","砖砌烤箱","腊梅 ×1","戴手套取出热盘，边缘显出一点金色","端上桌或放进冰箱","取一块掰开，轻轻落下细屑。吃完不再保留可取出的食物。","沿用已有四季菜名和用量。工位为演出建议，旧配方保持可做。","可先在托盘留出喜欢的那一份。需要用的时候再取。"],
+["雪莓","四季作物","冬季田园 · 3 天成熟","雪莓蛋糕","砖砌烤箱","雪莓 ×1","戴手套取出热盘，边缘显出一点金色","端上桌或放进冰箱","取一块掰开，轻轻落下细屑。吃完不再保留可取出的食物。","沿用已有四季菜名和用量。工位为演出建议，旧配方保持可做。","可先在托盘留出喜欢的那一份。需要用的时候再取。"],
+["冰晶花","四季作物","冬季田园 · 2 天成熟","冰晶糖","甜品模具","冰晶花 ×1","轻晃模具，食材的颜色定住，脱模装盘","端上桌或放进冰箱","取一小口，盘里露出一道弧线。吃完不再保留可取出的食物。","沿用已有四季菜名和用量。工位为演出建议，旧配方保持可做。","可先在托盘留出喜欢的那一份。需要用的时候再取。"],
+["水晶松果","四季作物","冬季田园 · 3 天成熟","松果面包","砖砌烤箱","水晶松果 ×1","戴手套取出热盘，边缘显出一点金色","端上桌或放进冰箱","取一块掰开，轻轻落下细屑。吃完不再保留可取出的食物。","沿用已有四季菜名和用量。工位为演出建议，旧配方保持可做。","可先在托盘留出喜欢的那一份。需要用的时候再取。"],
+["樱花瓣","野外采集","春季 · 四季采集","樱色书页","压花夹","樱花瓣 ×1 ＋ 对应基础辅料","展平花瓣，拧紧上板","按成品选合适的桌面、墙面、容器或餐桌","翻页时花脉透出淡粉色","可保留原貌，放在托盘或专用抽屉。","家庭配方候选。正式制作前显示所需辅料和数量。"],
+["雨露芽","野外采集","春季 · 四季采集","带露小苗","育苗匣","雨露芽 ×1 ＋ 对应基础辅料","放种子，覆土，轻喷雾","按成品选合适的桌面、墙面、容器或餐桌","根须从透明格里往下伸，成熟后移到花钵","可保留原貌，放在托盘或专用抽屉。","家庭配方候选。正式制作前显示所需辅料和数量。"],
+["嫩艾草","野外采集","春季 · 四季采集","艾草香枝","香氛扩散器","嫩艾草 ×1 ＋ 对应基础辅料","插进香枝，凑近轻嗅","按成品选合适的桌面、墙面、容器或餐桌","走近时出现一缕浅绿的叶影","可保留原貌，放在托盘或专用抽屉。","家庭配方候选。正式制作前显示所需辅料和数量。"],
+["彩虹花","野外采集","春季 · 四季采集","七色桌花","花艺台","彩虹花 ×1 ＋ 对应基础辅料","剪短花茎，错开花头，系绳","按成品选合适的桌面、墙面、容器或餐桌","旋转花瓶看不同颜色错开","可保留原貌，放在托盘或专用抽屉。","家庭配方候选。正式制作前显示所需辅料和数量。"],
+["莲蓬","野外采集","夏季 · 四季采集","莲蓬小舟","布景模型箱","莲蓬 ×1 ＋ 对应基础辅料","叠墙，扣顶，扶正烟囱","按成品选合适的桌面、墙面、容器或餐桌","把一叶小船放进微缩池塘","可保留原貌，放在托盘或专用抽屉。","家庭配方候选。正式制作前显示所需辅料和数量。"],
+["青椰","野外采集","夏季 · 四季采集","椰壳小景","微景玻璃瓶","青椰 ×1 ＋ 对应基础辅料","铺小石和苔藓，放下矮枝","按成品选合适的桌面、墙面、容器或餐桌","空椰壳中藏了一块会发芽的绿地","可保留原貌，放在托盘或专用抽屉。","家庭配方候选。正式制作前显示所需辅料和数量。"],
+["荷露","野外采集","夏季 · 四季采集","荷露墨水","炼金桌","荷露 ×1 ＋ 对应基础辅料","加入花色，摇匀后装瓶","按成品选合适的桌面、墙面、容器或餐桌","落笔时字迹边缘晕开一圈浅青","可保留原貌，放在托盘或专用抽屉。","家庭配方候选。正式制作前显示所需辅料和数量。"],
+["夜光苔","野外采集","夏季 · 四季采集","夜光苔瓶","微景玻璃瓶","夜光苔 ×1 ＋ 对应基础辅料","铺小石和苔藓，放下矮枝","按成品选合适的桌面、墙面、容器或餐桌","夜里从瓶底漾出薄薄的绿光","可保留原貌，放在托盘或专用抽屉。","家庭配方候选。正式制作前显示所需辅料和数量。"],
+["金枫叶","野外采集","秋季 · 四季采集","枫叶书签","压花夹","金枫叶 ×1 ＋ 对应基础辅料","展平花瓣，拧紧上板","按成品选合适的桌面、墙面、容器或餐桌","红叶柄从书页顶端露出来","可保留原貌，放在托盘或专用抽屉。","家庭配方候选。正式制作前显示所需辅料和数量。"],
+["森林榛果","野外采集","秋季 · 四季采集","榛果酥","砖砌烤箱","森林榛果 ×1 ＋ 对应基础辅料","送盘，关门，听到轻响后戴手套取盘","按成品选合适的桌面、墙面、容器或餐桌","掰开时掉下两粒果仁碎","可保留原貌，放在托盘或专用抽屉。","家庭配方候选。正式制作前显示所需辅料和数量。"],
+["松茸","野外采集","秋季 · 四季采集","煎松茸","灶台","松茸 ×1 ＋ 对应基础辅料","点火、滑锅、颠勺、装盘","按成品选合适的桌面、墙面、容器或餐桌","切面渐金黄，摆盘后能端到餐桌","可保留原貌，放在托盘或专用抽屉。","家庭配方候选。正式制作前显示所需辅料和数量。"],
+["月桂枝","野外采集","秋季 · 四季采集","月桂花环","花艺台","月桂枝 ×1 ＋ 对应基础辅料","剪短花茎，错开花头，系绳","按成品选合适的桌面、墙面、容器或餐桌","挂在门边，开门时叶片轻抖","可保留原貌，放在托盘或专用抽屉。","家庭配方候选。正式制作前显示所需辅料和数量。"],
+["雪花","野外采集","冬季 · 四季采集","初雪摇瓶","星尘摇瓶座","雪花 ×1 ＋ 对应基础辅料","摆微缩景，注砂，旋紧上盖","按成品选合适的桌面、墙面、容器或餐桌","银白雪点落在微缩木屋上","可保留原貌，放在托盘或专用抽屉。","家庭配方候选。正式制作前显示所需辅料和数量。"],
+["冰松枝","野外采集","冬季 · 四季采集","冬枝桌景","花艺台","冰松枝 ×1 ＋ 对应基础辅料","剪短花茎，错开花头，系绳","按成品选合适的桌面、墙面、容器或餐桌","细枝在烛光下投出松针的影子","可保留原貌，放在托盘或专用抽屉。","家庭配方候选。正式制作前显示所需辅料和数量。"],
+["白茶籽","野外采集","冬季 · 四季采集","白茶幼苗","育苗匣","白茶籽 ×1 ＋ 对应基础辅料","放种子，覆土，轻喷雾","按成品选合适的桌面、墙面、容器或餐桌","新芽挤开种壳，移到窗台继续长","可保留原貌，放在托盘或专用抽屉。","家庭配方候选。正式制作前显示所需辅料和数量。"],
+["霜绒草","野外采集","冬季 · 四季采集","绒草杯垫","缝纫机","霜绒草 ×1 ＋ 对应基础辅料","折边，压脚，沿线慢慢送布","按成品选合适的桌面、墙面、容器或餐桌","放下杯子，细绒会向四边压开","可保留原貌，放在托盘或专用抽屉。","家庭配方候选。正式制作前显示所需辅料和数量。"],
+["翠芽石","季节矿石","春季 · 四季采矿","翠芽石胸针","砂轮抛光机 → 首饰钳台","翠芽石 ×1 ＋ 配件 ×1","转动矿片，露出翠绿叶脉。将抛光片放进托架，收拢镶爪。","衣帽间佩戴或放入首饰盘","转身或伸手时能看见翠绿叶脉。取下后可以放回展格。","原矿也可以单独放上鉴赏台，观察切面。","两步分开完成。第一步产出矿片，第二步使用矿片，不再重复扣原矿。"],
+["桃晶","季节矿石","春季 · 四季采矿","桃晶吊坠","砂轮抛光机 → 首饰钳台","桃晶 ×1 ＋ 配件 ×1","转动矿片，露出桃色雾心。将抛光片放进托架，收拢镶爪。","衣帽间佩戴或放入首饰盘","转身或伸手时能看见桃色雾心。取下后可以放回展格。","原矿也可以单独放上鉴赏台，观察切面。","两步分开完成。第一步产出矿片，第二步使用矿片，不再重复扣原矿。"],
+["春风玉","季节矿石","春季 · 四季采矿","春风玉发夹","砂轮抛光机 → 首饰钳台","春风玉 ×1 ＋ 配件 ×1","转动矿片，露出淡青草纹。将抛光片放进托架，收拢镶爪。","衣帽间佩戴或放入首饰盘","转身或伸手时能看见淡青草纹。取下后可以放回展格。","原矿也可以单独放上鉴赏台，观察切面。","两步分开完成。第一步产出矿片，第二步使用矿片，不再重复扣原矿。"],
+["樱月髓","季节矿石","春季 · 四季采矿","樱月髓手链","砂轮抛光机 → 首饰钳台","樱月髓 ×1 ＋ 配件 ×1","转动矿片，露出乳白月纹。将抛光片放进托架，收拢镶爪。","衣帽间佩戴或放入首饰盘","转身或伸手时能看见乳白月纹。取下后可以放回展格。","原矿也可以单独放上鉴赏台，观察切面。","两步分开完成。第一步产出矿片，第二步使用矿片，不再重复扣原矿。"],
+["海蓝石","季节矿石","夏季 · 四季采矿","海蓝石胸针","砂轮抛光机 → 首饰钳台","海蓝石 ×1 ＋ 配件 ×1","转动矿片，露出海蓝潮线。将抛光片放进托架，收拢镶爪。","衣帽间佩戴或放入首饰盘","转身或伸手时能看见海蓝潮线。取下后可以放回展格。","原矿也可以单独放上鉴赏台，观察切面。","两步分开完成。第一步产出矿片，第二步使用矿片，不再重复扣原矿。"],
+["日光晶","季节矿石","夏季 · 四季采矿","日光晶吊坠","砂轮抛光机 → 首饰钳台","日光晶 ×1 ＋ 配件 ×1","转动矿片，露出蜂蜜色日轮。将抛光片放进托架，收拢镶爪。","衣帽间佩戴或放入首饰盘","转身或伸手时能看见蜂蜜色日轮。取下后可以放回展格。","原矿也可以单独放上鉴赏台，观察切面。","两步分开完成。第一步产出矿片，第二步使用矿片，不再重复扣原矿。"],
+["雷鸣矿","季节矿石","夏季 · 四季采矿","雷鸣矿发夹","砂轮抛光机 → 首饰钳台","雷鸣矿 ×1 ＋ 配件 ×1","转动矿片，露出紫色闪纹。将抛光片放进托架，收拢镶爪。","衣帽间佩戴或放入首饰盘","转身或伸手时能看见紫色闪纹。取下后可以放回展格。","原矿也可以单独放上鉴赏台，观察切面。","两步分开完成。第一步产出矿片，第二步使用矿片，不再重复扣原矿。"],
+["星砂","季节矿石","夏季 · 四季采矿","星砂手链","砂轮抛光机 → 首饰钳台","星砂 ×1 ＋ 配件 ×1","转动矿片，露出金砂星点。将抛光片放进托架，收拢镶爪。","衣帽间佩戴或放入首饰盘","转身或伸手时能看见金砂星点。取下后可以放回展格。","原矿也可以单独放上鉴赏台，观察切面。","两步分开完成。第一步产出矿片，第二步使用矿片，不再重复扣原矿。"],
+["金纹矿","季节矿石","秋季 · 四季采矿","金纹矿胸针","砂轮抛光机 → 首饰钳台","金纹矿 ×1 ＋ 配件 ×1","转动矿片，露出金丝裂隙。将抛光片放进托架，收拢镶爪。","衣帽间佩戴或放入首饰盘","转身或伸手时能看见金丝裂隙。取下后可以放回展格。","原矿也可以单独放上鉴赏台，观察切面。","两步分开完成。第一步产出矿片，第二步使用矿片，不再重复扣原矿。"],
+["红枫玉","季节矿石","秋季 · 四季采矿","红枫玉吊坠","砂轮抛光机 → 首饰钳台","红枫玉 ×1 ＋ 配件 ×1","转动矿片，露出红叶细脉。将抛光片放进托架，收拢镶爪。","衣帽间佩戴或放入首饰盘","转身或伸手时能看见红叶细脉。取下后可以放回展格。","原矿也可以单独放上鉴赏台，观察切面。","两步分开完成。第一步产出矿片，第二步使用矿片，不再重复扣原矿。"],
+["琥珀晶","季节矿石","秋季 · 四季采矿","琥珀晶发夹","砂轮抛光机 → 首饰钳台","琥珀晶 ×1 ＋ 配件 ×1","转动矿片，露出琥珀透光。将抛光片放进托架，收拢镶爪。","衣帽间佩戴或放入首饰盘","转身或伸手时能看见琥珀透光。取下后可以放回展格。","原矿也可以单独放上鉴赏台，观察切面。","两步分开完成。第一步产出矿片，第二步使用矿片，不再重复扣原矿。"],
+["月桂石","季节矿石","秋季 · 四季采矿","月桂石手链","砂轮抛光机 → 首饰钳台","月桂石 ×1 ＋ 配件 ×1","转动矿片，露出奶白月桂纹。将抛光片放进托架，收拢镶爪。","衣帽间佩戴或放入首饰盘","转身或伸手时能看见奶白月桂纹。取下后可以放回展格。","原矿也可以单独放上鉴赏台，观察切面。","两步分开完成。第一步产出矿片，第二步使用矿片，不再重复扣原矿。"],
+["冰棱晶","季节矿石","冬季 · 四季采矿","冰棱晶胸针","砂轮抛光机 → 首饰钳台","冰棱晶 ×1 ＋ 配件 ×1","转动矿片，露出冰蓝锐角。将抛光片放进托架，收拢镶爪。","衣帽间佩戴或放入首饰盘","转身或伸手时能看见冰蓝锐角。取下后可以放回展格。","原矿也可以单独放上鉴赏台，观察切面。","两步分开完成。第一步产出矿片，第二步使用矿片，不再重复扣原矿。"],
+["银雪矿","季节矿石","冬季 · 四季采矿","银雪矿吊坠","砂轮抛光机 → 首饰钳台","银雪矿 ×1 ＋ 配件 ×1","转动矿片，露出雪银雾面。将抛光片放进托架，收拢镶爪。","衣帽间佩戴或放入首饰盘","转身或伸手时能看见雪银雾面。取下后可以放回展格。","原矿也可以单独放上鉴赏台，观察切面。","两步分开完成。第一步产出矿片，第二步使用矿片，不再重复扣原矿。"],
+["霜花石","季节矿石","冬季 · 四季采矿","霜花石发夹","砂轮抛光机 → 首饰钳台","霜花石 ×1 ＋ 配件 ×1","转动矿片，露出霜白结花。将抛光片放进托架，收拢镶爪。","衣帽间佩戴或放入首饰盘","转身或伸手时能看见霜白结花。取下后可以放回展格。","原矿也可以单独放上鉴赏台，观察切面。","两步分开完成。第一步产出矿片，第二步使用矿片，不再重复扣原矿。"],
+["极光晶","季节矿石","冬季 · 四季采矿","极光晶手链","砂轮抛光机 → 首饰钳台","极光晶 ×1 ＋ 配件 ×1","转动矿片，露出极光渐变。将抛光片放进托架，收拢镶爪。","衣帽间佩戴或放入首饰盘","转身或伸手时能看见极光渐变。取下后可以放回展格。","原矿也可以单独放上鉴赏台，观察切面。","两步分开完成。第一步产出矿片，第二步使用矿片，不再重复扣原矿。"],
+["樱木琥珀","区域材料","花语森林 · 当地材料","樱花树屋床","区域家具图纸","樱木琥珀 ×3 ＋ 花冠籽 ×1 ＋ 26 金","材料按顺序嵌入家具轮廓，最后装上带地域花纹的部件","合法空位或家具仓库","睡下后飘落几瓣樱花","原有图纸，需对应区域首胜。","家庭新配方与旧图纸是两条不同的制作路线。"],
+["花冠籽","区域珍宝","花语森林 · 首领珍宝","樱花树屋床","区域家具图纸","樱木琥珀 ×3 ＋ 花冠籽 ×1 ＋ 26 金","材料按顺序嵌入家具轮廓，最后装上带地域花纹的部件","合法空位或家具仓库","睡下后飘落几瓣樱花","原有图纸，需对应区域首胜。","家庭新配方与旧图纸是两条不同的制作路线。"],
+["金蜜蜡","区域材料","蜜糖花海 · 当地材料","蜂蜜软沙发","区域家具图纸","金蜜蜡 ×3 ＋ 蜂王蜜 ×1 ＋ 26 金","材料按顺序嵌入家具轮廓，最后装上带地域花纹的部件","合法空位或家具仓库","坐垫缓缓弹回原状","原有图纸，需对应区域首胜。","家庭新配方与旧图纸是两条不同的制作路线。"],
+["蜂王蜜","区域珍宝","蜜糖花海 · 首领珍宝","蜂蜜软沙发","区域家具图纸","金蜜蜡 ×3 ＋ 蜂王蜜 ×1 ＋ 26 金","材料按顺序嵌入家具轮廓，最后装上带地域花纹的部件","合法空位或家具仓库","坐垫缓缓弹回原状","原有图纸，需对应区域首胜。","家庭新配方与旧图纸是两条不同的制作路线。"],
+["潮汐珠","区域材料","月光湖畔 · 当地材料","月光水族箱","区域家具图纸","潮汐珠 ×3 ＋ 月纹壳 ×1 ＋ 26 金","材料按顺序嵌入家具轮廓，最后装上带地域花纹的部件","合法空位或家具仓库","调低缸灯，鱼鳞映出一弯月","原有图纸，需对应区域首胜。","家庭新配方与旧图纸是两条不同的制作路线。"],
+["月纹壳","区域珍宝","月光湖畔 · 首领珍宝","月光水族箱","区域家具图纸","潮汐珠 ×3 ＋ 月纹壳 ×1 ＋ 26 金","材料按顺序嵌入家具轮廓，最后装上带地域花纹的部件","合法空位或家具仓库","调低缸灯，鱼鳞映出一弯月","原有图纸，需对应区域首胜。","家庭新配方与旧图纸是两条不同的制作路线。"],
+["辉星矿","区域材料","星晶洞窟 · 当地材料","星晶钢琴","区域家具图纸","辉星矿 ×3 ＋ 晶髓 ×1 ＋ 26 金","材料按顺序嵌入家具轮廓，最后装上带地域花纹的部件","合法空位或家具仓库","每一个琴键亮起一块晶面","原有图纸，需对应区域首胜。","家庭新配方与旧图纸是两条不同的制作路线。"],
+["晶髓","区域珍宝","星晶洞窟 · 首领珍宝","星晶钢琴","区域家具图纸","辉星矿 ×3 ＋ 晶髓 ×1 ＋ 26 金","材料按顺序嵌入家具轮廓，最后装上带地域花纹的部件","合法空位或家具仓库","每一个琴键亮起一块晶面","原有图纸，需对应区域首胜。","家庭新配方与旧图纸是两条不同的制作路线。"],
+["月露灵枝","区域材料","古树秘境 · 当地材料","灵鹿古木书架","区域家具图纸","月露灵枝 ×3 ＋ 星辉鹿角 ×1 ＋ 26 金","材料按顺序嵌入家具轮廓，最后装上带地域花纹的部件","合法空位或家具仓库","翻页时露出古树叶脉","原有图纸，需对应区域首胜。","家庭新配方与旧图纸是两条不同的制作路线。"],
+["星辉鹿角","区域珍宝","古树秘境 · 首领珍宝","灵鹿古木书架","区域家具图纸","月露灵枝 ×3 ＋ 星辉鹿角 ×1 ＋ 26 金","材料按顺序嵌入家具轮廓，最后装上带地域花纹的部件","合法空位或家具仓库","翻页时露出古树叶脉","原有图纸，需对应区域首胜。","家庭新配方与旧图纸是两条不同的制作路线。"],
+["蓝珊瑚","区域材料","潮汐群岛 · 当地材料","珊瑚鲸灯","区域家具图纸","蓝珊瑚 ×3 ＋ 鲸泪珠 ×1 ＋ 26 金","材料按顺序嵌入家具轮廓，最后装上带地域花纹的部件","合法空位或家具仓库","灯罩投出一只游过的鲸","原有图纸，需对应区域首胜。","家庭新配方与旧图纸是两条不同的制作路线。"],
+["鲸泪珠","区域珍宝","潮汐群岛 · 首领珍宝","珊瑚鲸灯","区域家具图纸","蓝珊瑚 ×3 ＋ 鲸泪珠 ×1 ＋ 26 金","材料按顺序嵌入家具轮廓，最后装上带地域花纹的部件","合法空位或家具仓库","灯罩投出一只游过的鲸","原有图纸，需对应区域首胜。","家庭新配方与旧图纸是两条不同的制作路线。"],
+["枫琥珀","区域材料","红枫山脉 · 当地材料","枫叶温泉池","区域家具图纸","枫琥珀 ×3 ＋ 九尾叶 ×1 ＋ 26 金","材料按顺序嵌入家具轮廓，最后装上带地域花纹的部件","合法空位或家具仓库","泡入热水时枫叶绕着水面打转","原有图纸，需对应区域首胜。","家庭新配方与旧图纸是两条不同的制作路线。"],
+["九尾叶","区域珍宝","红枫山脉 · 首领珍宝","枫叶温泉池","区域家具图纸","枫琥珀 ×3 ＋ 九尾叶 ×1 ＋ 26 金","材料按顺序嵌入家具轮廓，最后装上带地域花纹的部件","合法空位或家具仓库","泡入热水时枫叶绕着水面打转","原有图纸，需对应区域首胜。","家庭新配方与旧图纸是两条不同的制作路线。"],
+["日晷石","区域材料","金砂遗迹 · 当地材料","流金日晷","区域家具图纸","日晷石 ×3 ＋ 流金钳 ×1 ＋ 26 金","材料按顺序嵌入家具轮廓，最后装上带地域花纹的部件","合法空位或家具仓库","指针的影子随时刻转动","原有图纸，需对应区域首胜。","家庭新配方与旧图纸是两条不同的制作路线。"],
+["流金钳","区域珍宝","金砂遗迹 · 首领珍宝","流金日晷","区域家具图纸","日晷石 ×3 ＋ 流金钳 ×1 ＋ 26 金","材料按顺序嵌入家具轮廓，最后装上带地域花纹的部件","合法空位或家具仓库","指针的影子随时刻转动","原有图纸，需对应区域首胜。","家庭新配方与旧图纸是两条不同的制作路线。"],
+["冰绒晶","区域材料","冰雪王国 · 当地材料","冰晶留声机","区域家具图纸","冰绒晶 ×3 ＋ 寒霜鳞 ×1 ＋ 26 金","材料按顺序嵌入家具轮廓，最后装上带地域花纹的部件","合法空位或家具仓库","唱针落下，冰纹随着声音闪光","原有图纸，需对应区域首胜。","家庭新配方与旧图纸是两条不同的制作路线。"],
+["寒霜鳞","区域珍宝","冰雪王国 · 首领珍宝","冰晶留声机","区域家具图纸","冰绒晶 ×3 ＋ 寒霜鳞 ×1 ＋ 26 金","材料按顺序嵌入家具轮廓，最后装上带地域花纹的部件","合法空位或家具仓库","唱针落下，冰纹随着声音闪光","原有图纸，需对应区域首胜。","家庭新配方与旧图纸是两条不同的制作路线。"],
+["黑曜砂","区域材料","熔岩峡谷 · 当地材料","熔岩壁炉","区域家具图纸","黑曜砂 ×3 ＋ 熔火心 ×1 ＋ 26 金","材料按顺序嵌入家具轮廓，最后装上带地域花纹的部件","合法空位或家具仓库","火焰把周围的地板照暖","原有图纸，需对应区域首胜。","家庭新配方与旧图纸是两条不同的制作路线。"],
+["熔火心","区域珍宝","熔岩峡谷 · 首领珍宝","熔岩壁炉","区域家具图纸","黑曜砂 ×3 ＋ 熔火心 ×1 ＋ 26 金","材料按顺序嵌入家具轮廓，最后装上带地域花纹的部件","合法空位或家具仓库","火焰把周围的地板照暖","原有图纸，需对应区域首胜。","家庭新配方与旧图纸是两条不同的制作路线。"],
+["云絮","区域材料","天空花园 · 当地材料","浮云秋千","区域家具图纸","云絮 ×3 ＋ 天光羽 ×1 ＋ 26 金","材料按顺序嵌入家具轮廓，最后装上带地域花纹的部件","合法空位或家具仓库","荡高时掠过一团薄云","原有图纸，需对应区域首胜。","家庭新配方与旧图纸是两条不同的制作路线。"],
+["天光羽","区域珍宝","天空花园 · 首领珍宝","浮云秋千","区域家具图纸","云絮 ×3 ＋ 天光羽 ×1 ＋ 26 金","材料按顺序嵌入家具轮廓，最后装上带地域花纹的部件","合法空位或家具仓库","荡高时掠过一团薄云","原有图纸，需对应区域首胜。","家庭新配方与旧图纸是两条不同的制作路线。"],
+["星河碎片","区域材料","星月神殿 · 当地材料","星月观星仪","区域家具图纸","星河碎片 ×3 ＋ 守望星核 ×1 ＋ 26 金","材料按顺序嵌入家具轮廓，最后装上带地域花纹的部件","合法空位或家具仓库","镜头聚焦，星点相连","原有图纸，需对应区域首胜。","家庭新配方与旧图纸是两条不同的制作路线。"],
+["守望星核","区域珍宝","星月神殿 · 首领珍宝","星月观星仪","区域家具图纸","星河碎片 ×3 ＋ 守望星核 ×1 ＋ 26 金","材料按顺序嵌入家具轮廓，最后装上带地域花纹的部件","合法空位或家具仓库","镜头聚焦，星点相连","原有图纸，需对应区域首胜。","家庭新配方与旧图纸是两条不同的制作路线。"],
+["叶脉书签","寻宝遗物","野外寻宝 · 落叶手札","近看原物","旋转鉴赏台","保留原物，不扣材料","双手从软垫上托起，转到侧光下","收藏室独立展格","薄薄的叶脉在纸上投影","默认保护，不能被自动消耗。","若只有发现记录，保留线索和回忆，不生成第二件。"],
+["蜜蜡吊坠","寻宝遗物","野外寻宝 · 蜂蜡信封","近看原物","旋转鉴赏台","保留原物，不扣材料","双手从软垫上托起，转到侧光下","收藏室独立展格","灯光照见蜜蜡中的花瓣","默认保护，不能被自动消耗。","若只有发现记录，保留线索和回忆，不生成第二件。"],
+["海马银币","寻宝遗物","野外寻宝 · 孤帆旧卷","近看原物","旋转鉴赏台","保留原物，不扣材料","双手从软垫上托起，转到侧光下","收藏室独立展格","转一下，海马浮雕泛出亮边","默认保护，不能被自动消耗。","若只有发现记录，保留线索和回忆，不生成第二件。"],
+["星辉罗盘","寻宝遗物","野外寻宝 · 星沙密信","近看原物","旋转鉴赏台","保留原物，不扣材料","双手从软垫上托起，转到侧光下","收藏室独立展格","指针轻颤后回到原方向","默认保护，不能被自动消耗。","若只有发现记录，保留线索和回忆，不生成第二件。"],
+["霞光王冠","寻宝遗物","野外寻宝 · 失落的王冠","近看原物","旋转鉴赏台","保留原物，不扣材料","双手从软垫上托起，转到侧光下","收藏室独立展格","霞光从一枚宝石移向下一枚","默认保护，不能被自动消耗。","若只有发现记录，保留线索和回忆，不生成第二件。"]];
+const HouseSpecies=[["桃花鳟","河流生态缸","跟着一片落花逆流游回石边","缓流石湾","水产","春"],
+["柳叶鱼","河流生态缸","在长草后侧身排成一线，像一簇细叶","缓流石湾","水产","春"],
+["春溪鳅","河流生态缸","从细沙探头，钻回去后留两点沙洞","细沙河床","水产","春"],
+["玻璃虾","河流生态缸","爬上卵石，透明身体映出身后的石纹","细沙河床","水产","春"],
+["燕尾鲤","月光水族箱","摆开燕尾，绕叶时露出两道分叉的光","浮叶湖湾","水产","春"],
+["夜樱鳗","河流生态缸","天黑后从石缝游出，尾尖扫掉一点落花","石缝夜湾","水产","春"],
+["荷叶鲷","月光水族箱","绕着叶柄浮到叶缘，荷叶轻晃","浮叶湖湾","水产","夏"],
+["小青鲈","月光水族箱","停在暗处，短冲时水面翻起一点青色","暗礁湖岸","水产","夏"],
+["阳光鲂","月光水族箱","顺着窗外亮斑游过，背鳍短暂变金色","浮叶湖湾","水产","夏"],
+["贝壳鱼","潮汐海缸","在贝壳间一停一游，斑点和贝纹对齐","海藻礁湾","水产","夏"],
+["雨帘鲶","河流生态缸","听见雨声抬起触须，追着水面小点游","石缝夜湾","水产","夏"],
+["萤灯鱼","月光水族箱","夜里亮起尾灯，转弯时尾灯慢半拍","暗礁湖岸","水产","夏"],
+["金穗鲤","月光水族箱","沿缸底捡起金色食粒，像风吹麦穗","浮叶湖湾","水产","秋"],
+["红叶鲷","潮汐海缸","从红藻里侧身出来，像一片枫叶脱落","海藻礁湾","水产","秋"],
+["桂香蟹","浅滩蟹居","横移进洞，又从另一侧探钳，石边留足印","卵石浅滩","水产","秋"],
+["琥珀鲑","河流生态缸","迎着水流越过低石，落水处泛琥珀色","清冷流水","水产","秋"],
+["秋刀鱼","潮汐海缸","顺流划出长直线，转弯扫过银光","开阔水域","水产","秋"],
+["月光鲈","月光水族箱","沿月亮倒影停一会，影子被推开又合拢","暗礁湖岸","水产","秋"],
+["冰湖鳟","河流生态缸","从水草后绕出弧线，遇到小泡抖抖背鳍","清冷流水","水产","冬"],
+["雪尾鲤","月光水族箱","拖白尾缓缓过桥，尾鳍在暗处铺开","雪夜湖岸","水产","冬"],
+["银鳞鱼","河流生态缸","贴近玻璃抖动鳞片，像翻面的银币","清冷流水","水产","冬"],
+["冻原虾","河流生态缸","沿圆石背面倒着走，长须扫过细沙","清冷流水","水产","冬"],
+["雪兔鲀","潮汐海缸","悬停在珊瑚旁，胸鳍摇动像小耳朵","寒潮海湾","水产","冬"],
+["星河鳕","潮汐海缸","傍晚潜向海藻后，侧线逐节显出星点","寒潮海湾","水产","冬"],
+["粉翅蝶","蝶园网室","绕一圈落到新花上，合翅再慢慢张开","春花","昆虫","春"],
+["花蜜蜂","鸣虫草舍","从花心退出来转一圈，脚边带着两点花粉","独立花格","昆虫","春"],
+["玉斑瓢虫","甲虫栖木箱","沿叶脉走到叶尖，掀开有圆斑的翅鞘","叶面","昆虫","春"],
+["青芽蝉","鸣虫草舍","顺树枝爬向日照处，传出小串蝉鸣","独立枝格","昆虫","春"],
+["软绒蛾","蝶园网室","暗下来才从叶底探身，翅沿有圈暖色","暮花","昆虫","春"],
+["月纹蝶","蝶园网室","沿玻璃上的月影停下，翅上两道月牙合拢","暮花","昆虫","春"],
+["金甲虫","甲虫栖木箱","抬脚越过小石，背甲从金色转成青金色","林床","昆虫","夏"],
+["水黾","水岸昆虫池","在水面滑一下停一下，脚下几圈小波纹","浅岸","昆虫","夏"],
+["绿蜻蜓","水岸昆虫池","从灯草顶飞起，绕水一圈后回同一根草","独立高枝","昆虫","夏"],
+["竹节虫","鸣虫草舍","贴着斜枝挪步，到枝尖才看清细腿","独立枝格","昆虫","夏"],
+["独角仙","甲虫栖木箱","用角顶开枯叶，露出树皮下的嫩芽","独立林床","昆虫","夏"],
+["蓝萤虫","水岸昆虫池","傍晚从湿草间升起，蓝点在水里留倒影","湿草岸","昆虫","夏"],
+["红枫蝶","蝶园网室","停在枫叶旁不动，振翅才看出哪片是叶子","秋花","昆虫","秋"],
+["松针螳螂","甲虫栖木箱","头随草尖转动，举起前足再贴回枝条","隔离枝格","昆虫","秋"],
+["铃虫","鸣虫草舍","躲进叶片叠成的拱门，天黑响三声又停下","草丛","昆虫","秋"],
+["麦田蝗","鸣虫草舍","用后腿弹到下一棵草上，草穗点头两下","独立草格","昆虫","秋"],
+["金龟子","甲虫栖木箱","贴树皮向上爬，午后背壳出现橄榄绿亮边","林床","昆虫","秋"],
+["晚秋蛾","蝶园网室","绕过暗红果枝，薄翅边缘露出一道铜色","暮花","昆虫","秋"],
+["雪蝶","蝶园网室","从白花间飘落在低枝，翅上显出浅蓝纹路","雪花","昆虫","冬"],
+["霜翅蜂","鸣虫草舍","在冬花前悬停，飞离时一粒白点落下","独立冬花格","昆虫","冬"],
+["冰枝虫","鸣虫草舍","缩在灰枝后缓慢转身，像会走的霜纹","独立冬枝格","昆虫","冬"],
+["暖绒虫","甲虫栖木箱","在暖叶底下挤出小路，叶尖随脚步动","暖叶格","昆虫","冬"],
+["棉球蛾","蝶园网室","日落后展开圆翅，两团白绒从一团变三团","冬暮花","昆虫","冬"],
+["极光蝶","蝶园网室","沿光带滑向高处，翅缘由青色转成淡紫","雪花","昆虫","冬"]];
+
+</script>
+<script>
+// ideal-book.js
+'use strict';
+Dream.names.push(...'数字创作室 家庭影院 健身房 瑜伽室 舞蹈室 手作室 烘焙房 咖啡角 昆虫房 水族室 美容护理室 洗衣房 游戏娱乐室 摄影室 香氛工作室 放松休闲室'.split(' '));
+// The ordering below is part of the save format. Append new rows at the end.
+const HouseExtra=`36 智能美容镜 调亮镜前灯 21 灯珠从两侧依次亮起
+36 吹风机 吹干头发 11 发尾迎风扬起又落下
+36 卷发棒 卷出发梢 11 一绺头发绕出卷儿
+36 美容仪 轻抚脸颊 11 两颊透出暖粉色
+36 蒸脸仪 蒸一会脸 11 细雾从额边飘过
+36 化妆刷清洗机 清洗刷具 11 水中浮起彩色小泡
+36 头皮按摩器 按摩头皮 11 发丝跟着滚珠起伏
+36 泡脚桶 温水泡脚 11 双脚轻晃出小水花
+36 智能毛巾柜 烘干浴巾 21 浴巾蓬松地弹开
+36 美甲工作台 配制甲油 21 甲油在调色盘上交汇
+3 首饰收纳盒 整理饰品 11 耳坠与手链在格中闪光
+3 包包展示柜 挑选提包 21 镜子里多了一只小方包
+3 落地穿衣镜 旋身看穿搭 11 从头到脚亮过一道细光
+3 香水展示架 试喷香水 21 淡香绕过衣领
+37 滚筒洗衣机 清洗衣物 21 泡沫跟着滚筒翻动
+37 烘干机 烘干衣物 21 热气在玻璃上起雾
+37 晾衣架 晾晒衣物 31 夹好的衣袖随风轻动
+37 挂烫机 熨平褶皱 11 裙摆从卷曲变得平整
+37 扫地机器人 清扫地板 11 绕开桌腿吸掉碎屑
+37 无线吸尘器 吸走浮尘 11 小颗粒飞入吸头
+37 智能垃圾桶 回收纸屑 11 桶盖自动感应掀起
+37 脏衣篮 分拣衣物 11 白袜和彩袜分成两叠
+37 折叠收纳箱 折好换季衣物 21 针织衫叠得方方正正
+25 鞋柜 擦亮皮鞋 21 鞋面亮出一弯月牙
+25 快递收纳柜 拆封包裹 21 牛皮纸角弹开
+0 空气净化器 净化空气 11 飞舞的灰尘慢慢散去
+0 空调 调整室温 21 出风叶片转动
+0 电风扇 送出凉风 11 衣摆被风吹开
+0 自动窗帘 开合窗帘 21 地上有了一束阳光
+0 智能音箱 听小镇播报 11 三颗提示灯轮流亮起
+38 掌上游戏机 接住苹果 11 果篮随着按钮左右移动
+38 街机 打鼓闯关 21 鼓面敲出一串花
+38 VR体验设备 漫游星空 11 眼前的星星从身边掠过
+38 卡拉OK设备 唱一段歌 21 乐谱跟着节拍亮起
+38 桌上足球机 转杆射门 32 小球滚进网里
+38 飞镖盘 瞄准靶心 11 飞镖插上圆靶
+38 拼装积木桌 搭积木塔 22 彩色积木一块块升高
+26 笔记本电脑 写旅行日记 11 键盘声里浮现一行字
+26 蓝牙耳机 听私人歌单 11 两侧耳机亮起小灯
+6 电子阅读器 翻阅电子书 11 页角轻轻翻动
+6 贴纸收纳册 整理贴纸 11 不同图案依次贴好
+6 阅读榻 躺着读画册 32 画册从封面翻到彩页
+39 拍立得相机 拍即时相片 11 相纸慢慢吐出
+39 数码相机 拍摄人像 11 镜头伸出后合焦
+39 直播补光灯 设置柔光 11 暖光均匀照在脸上
+39 手机拍摄支架 定时自拍 11 倒数三下定格笑容
+39 电子相框 轮播旅行照 11 旅行的画面逐张切换
+39 摄影背景架 选择背景布 31 云朵背景缓缓垂下
+39 黑胶唱片机 播放黑胶 21 唱针落下唱片旋转
+40 香水调制台 调制香水 21 两层花露融成一色
+40 蜡烛制作台 浇制香薰蜡烛 21 热蜡凝成一朵花
+40 手工皂模具 制作手工皂 11 肥皂从小模子弹出
+40 香薰加湿器 释放花雾 11 柔雾向上散开
+40 干花晾架 晾干花束 21 花瓣慢慢变成干燥的暖色
+41 懒人沙发 陷进软垫 22 坐下时整张椅子陷下去
+41 摇摇椅 轻摇小憩 22 身体缓慢地前后摆动
+41 吊篮椅 蜷坐看窗外 22 藤篮晃起一小段弧线
+41 按摩椅 放松肩背 22 靠背慢慢后仰
+41 暖脚垫 暖一暖脚 11 软垫边缘逐渐发红
+41 日式暖桌 围桌取暖 32 暖毯盖过膝盖
+41 室内喷泉 听流水声 22 水滴从石阶层层落下
+41 巨型毛绒玩偶 抱紧玩偶 12 玩偶的耳朵轻轻颤动
+1 电热毯 预热被窝 21 被角浮起暖色小波纹
+1 星空投影灯 投映星座 11 星点连成一只小鹿
+1 日落氛围灯 照亮晚霞 11 窗边出现一轮金橙色光晕
+1 水波纹灯 投映水纹 11 水光轻轻漫过地板
+1 毛绒抱枕 抱枕入怀 11 挤扁的枕角重新鼓起
+2 空气炸锅 空炸薯角 11 薯角边沿由浅变金
+2 微波炉 加热饭团 11 小盘在炉里旋转
+2 电饭煲 焖一锅饭 11 白汽从气孔中冒出
+2 电炖锅 慢炖南瓜 11 汤里翻着小泡
+2 早餐机 煎太阳蛋 11 蛋白从透明变成乳白
+2 三明治机 压烤三明治 11 合模后面包留下斜纹
+32 华夫饼机 烤华夫饼 11 面糊变成蜂巢方格
+2 破壁机 打坚果糊 11 果仁卷入旋涡
+33 榨汁机 榨鲜果汁 11 鲜果汁逐渐盛满玻璃杯
+33 奶茶机 摇制奶茶 11 茶色和奶色融在一起
+32 冰淇淋机 旋出冰淇淋 11 奶油堆成小山
+2 制冰机 制作冰块 11 小冰块滑进接冰盒
+33 气泡水机 制气泡水 11 气泡从杯底一串串上升
+32 酸奶机 发酵酸奶 11 乳白色表面慢慢凝固
+7 电热水壶 烧开热水 11 壶嘴飘出一串水汽
+2 洗碗机 洗净餐具 21 碗盘边缘闪出亮光
+2 水果保鲜柜 保鲜水果 21 玻璃上结出小水珠
+12 零食收纳车 分享零食 21 一包零食被轻轻拆开
+2 双门大冰箱 冷冻食材 31 冷气落在柜门两侧
+12 美食展示柜 展示点心 21 灯光扫过甜点外壳
+28 椭圆机 交替踏步 22 左右脚踏交替滑动
+28 跳绳 练习跳绳 11 绳圈从脚边掠过
+28 呼啦圈 转动呼啦圈 11 彩色圆环在腰间旋转
+28 拳击沙袋 练习出拳 11 沙袋轻轻摆向一侧
+28 运动饮水机 运动后补水 11 一口喝完清凉的水
+29 瑜伽球 练习平衡 11 大球随着重心晃动
+29 瑜伽砖 辅助下压 11 指尖轻触软砖
+29 弹力带 做拉伸训练 11 橡筋拉长后回弹
+29 筋膜枪 放松肌肉 11 按摩头轻轻震动
+30 舞蹈机 跟跳舞步 22 脚印从左到右亮起
+31 编织架 编织围巾 21 一排针脚连成柔软的织面
+31 毛线收纳架 绕毛线球 21 毛线球卷得越来越圆
+31 刺绣架 绣花 11 一朵花从布面浮现
+31 穿绳板 串起贝片 11 贝片在细绳上碰出轻响
+31 木工夹具 拼装木框 21 四个木角扣在一起
+2 手摇刨冰器 刨碎冰块 11 雪花冰从刀口慢慢落下
+5 苔藓小居 照料雨蜗牛 11 叶面留下一条银亮的印子
+34 折叠观察盒 临时照顾小虫 11 小小的触角从叶片探出来
+19 榉木工作台 制作工具 31 木屑随锤击跳起
+15 客用茶车 迎宾倒茶 21 热茶漂起两片叶子
+17 魔法研钵 研磨星粉 11 星点在钵里轻轻跳动
+21 矿石熔炉 加工矿石 21 矿石表面透出一层橙光`;
+for(const row of HouseExtra.split('\n')){
+  const [room,name,verb,dim,fx]=row.split(' ');
+  HouseBook.push([+room,name,verb,verb,fx,'',fx,dim]);
+}
+const HouseOrnaments=[
+'蕾丝枕 荞麦枕 爱心枕 星星枕 月牙枕 长条枕 猫爪枕 云团枕 向日葵枕 兔耳枕',
+'郁金香瓶 风信子瓶 芍药花束 玫瑰白瓷瓶 小雏菊瓶 薰衣草瓶 玫红牡丹 铃兰水瓶 鸢尾花瓶 铃铛花束',
+'白釉杯 玻璃高脚杯 兔子茶碗 木纹杯 旅行杯 咖啡杯 玫瑰茶盏 星星杯 布丁碗 格纹马克杯',
+'银色小猫 陶瓷兔 白熊玩偶 花栗鼠 小狗摆件 毛绒绵羊 熊猫公仔 小鹿木雕 柴犬玩偶 橘猫手办',
+'橡木相框 藤编相框 花瓣相框 金边画框 贝壳相框 格纹相框 柔粉相框 双人相框 雪景相框 纪念相架',
+'水培绿萝 龟背竹 仙人掌球 多肉拼盆 垂叶蕨 小松树 薄荷盆 薰衣草盆 芦荟盆 迷你椰树',
+'香草蜡烛 蜂蜡灯 橙花小烛 茉莉烛盏 雪松香烛 松果小灯 樱花烛罐 海盐烛杯 琥珀夜烛 萤火小烛',
+'手账本 花草图册 星图书 手写信封 食谱册 私人画集 旅行地图册 森林故事书 乐谱本 布面笔记',
+'水晶球 小雪屋玻璃球 粉晶簇 湖蓝晶柱 蛋白石摆件 珊瑚石雕 风化沙岩 彩虹矿簇 玉兔雕刻 星月晶球',
+'草莓干罐 奶糖罐 橘子果酱 蓝莓酱 玻璃茶罐 木盖豆罐 花蜜罐 栗子罐 坚果罐 桂花糖罐',
+'草编手袋 牛皮挎包 白色手提包 帆布袋 运动背包 化妆袋 小熊零钱包 蝴蝶手包 贝壳小包 针织小包',
+'藤编小篮 竹编果盘 方格点心篮 毛线筐 花瓣篮 海边贝壳篮 草莓篮 橘子筐 手工收纳篮 旧信篮',
+'小风车 纸鹤 彩色积木 迷你钢琴 森林小屋模型 双层小巴 木帆船 云朵音乐盒 迷你城堡 时光沙漏',
+'生日蛋糕模型 布丁摆件 草莓挞模型 蜜糖松饼模型 陶瓷小苹果 栗子蛋糕摆件 水蜜桃摆件 西瓜摆件 烘焙面包模型 奶油甜甜圈模型',
+'蝴蝶结 帽檐草帽 贝雷帽 冬日手套 手织围巾 丝带花结 珍珠手链 月亮发卡 珊瑚耳坠 水晶胸针',
+'四季花毯 月兔脚垫 玫瑰长毯 贝壳地垫 苔藓圆毯 雪绒地毯 棋盘地垫 波浪地毯 奶油方毯 秋叶地垫',
+'星河挂画 初雪照片墙 夕阳画框 田园壁画 编织挂毯 花朵壁钟 蝶翼壁饰 月相挂饰 春日海报 波光油画',
+'落樱纱帘 海盐卷帘 焦糖百叶 晨光窗纱 山茶布帘 水蓝垂帘 流苏帘 雪花短帘 蕾丝半帘 星光幕帘',
+'樱花枝 夏日贝串 枫叶花环 松枝彩灯 月兔挂灯 藤蔓灯串 羽毛捕梦网 玻璃风铃 金鱼挂旗 云朵挂灯',
+'小格桌布 碎花桌旗 针织披毯 流苏床尾毯 云朵被套 枫叶被面 小熊毛毯 蕾丝床幔 白纱床罩 补丁彩被'
+].flatMap(l=>l.split(' '));
+const Haven={
+ defs:new Map(), byName:new Map(), goods:[], group:[], extra:152,
+ sets:[
+ '暖炉叙旧 午后拼图 落日唱片','奶油晨曦 星河入梦 玫瑰梳妆','朝食工坊 一人食堂 周末烘焙','出门约会 试衣秀场 配饰陈列',
+ '窗边花市 小小菜园 晨间观鸟','蛙鸣浅池 秋千读书 林间野宴','深夜来信 私人图书馆 旅人手账','一人茶会 和风抹茶 窗下听雨',
+ '老物修复 童年放映 玩具之家','猫咪写生 陶艺小间 水彩花房','钢琴独奏 弦乐二重奏 鼓点排练','鲜切花店 阳光育苗 森林微景',
+ '小镇家宴 甜品下午茶 烛光晚餐','泡泡浴场 晨间护理 温泉休息','午睡猫屋 美容沙龙 攀爬乐园','远方来客 双人夜话 行囊驿站',
+ '星矿展厅 春日自然馆 远行档案','星尘试验 符文书斋 花色墨坊','星海观梦 雨夜白噪 月影薄纱','旅行补给 节日包礼 木作仓房',
+ '丰收果酿 玻璃瓶廊 微醺品尝','紫晶灯坊 宝石切磨 彩窗作坊','庭院寻星 许愿夜谈 天文笔记','海风吊床 炭火聚会 听风小坐',
+ '香草小园 屋顶听雨 蜂巢花径','归家换鞋 雨天门廊 邮件角落','电影剪辑 数字绘画 旅行印相','私人放映 爆米花派对 双人游戏夜',
+ '临窗晨跑 水岸划船 力量训练','清晨舒展 普拉提课 静心冥想','镜前独舞 扶杆练习 星光舞池','布艺裁缝 陶土作坊 首饰工坊',
+ '面包出炉 奶油蛋糕 周末甜点','清晨手冲 午后拉花 甜饮小站','花蝶温室 甲虫森林 水岸草丛','溪流漫游 海底世界 浅滩寻蟹',
+ '镜前美妆 蒸雾护理 温暖足浴','阳光晾晒 滚筒洗烘 收纳整理','街机挑战 双人欢唱 体感星空','旅行快照 柔光人像 生活记录',
+ '花露调香 流光烛坊 香皂手作','按摩放松 靠窗小憩 暖桌冬日'
+ ].map(a=>a.split(' ')),
+ category(id){const r=this.defs.get(id)?.[0];return [2,12,32,33].includes(r)?3:[34,35,14].includes(r)?7:[28,29,30,31,37,40,21,19].includes(r)?9:[1,3,18,36,41].includes(r)?1:[4,5,11,24].includes(r)?4:2},
+ id(n){return this.byName.get(n)??furnishing.findIndex(d=>d[1]===n)},
+ name(i){return furnishing[i]?.[1]||'家具'},
+ cost(i){return furnishing[i][4]},
+ habitats:['河流生态缸','月光水族箱','潮汐海缸','浅滩蟹居','蝶园网室','甲虫栖木箱','鸣虫草舍','水岸昆虫池','苔藓小居','折叠观察盒','鱼缸'],
+ stands:['玻璃展示柜','采集托盘','标本抽屉柜','旋转鉴赏台','旅行地图板'],
+ init(){
+   for(const d of HouseBook){
+     const [room,name,verb,,,,,size]=d;let id=this.id(name);
+     if(id<0){id=furnishing.length;const w=+size[0],h=+size[1];
+       furnishing.push(['ideal'+id,name,w,h,name==='采集托盘'||name==='随身手机'||name==='折叠观察盒'?0:['晶灯装配台','压花夹','蝶园网室','瑜伽垫'].includes(name)?9:6+w*h*4+(id*7%9),8,verb]);
+     }
+     this.byName.set(name,id);this.defs.set(id,d);(this.group[room]??=[]).push(id);this.goods.push(id)
+   }
+ }
+};
+Haven.init();
+
+</script>
+<script>
+// ideal-store.js
+'use strict';
+// Item instances use a permanent id. A host is the supporting furniture's uid,
+// -1 is the safe store. Indices in estate.items may change when an item sells.
+Object.defineProperties(Haven,Object.getOwnPropertyDescriptors({
+ fresh(){return {seq:0,things:[],saves:[],undo:null,album:[],film:[],recent:[],seed:0,view:0,work:[],moments:[],wear:[],journal:[],track:[],snail:0}},
+ get data(){return state.haven},
+ get list(){return state.estate.items},
+ get room(){return state.estate.room},
+ get role(){return Dream.role(this.room)},
+ get items(){return this.data.things},
+ hosted(f,s=state){return f?.uid?s.haven.things.filter(o=>o[2]===f.uid):[]},
+ kept(f){return !!f?.uid&&this.hosted(f).length>0},
+ ensureId(f){return f.uid||(f.uid=++this.data.seq)},
+ host(o){return o&&this.list.find(f=>f.uid===o[2])},
+ thing(uid){return this.items.find(o=>o[0]===uid)},
+ findHost(uid){return this.list.find(f=>f.uid===uid)},
+ type(k){return k>=600&&k<=648?'pet':k>=400?'made':k>=200?'raw':'dec'},
+ title(k){
+   if(k<200)return HouseOrnaments[k];
+   if(k<305)return HouseFinds[k-200][0];
+   if(k<505)return HouseFinds[k-400]?.[3];
+   if(k<649)return k===648?'雨蜗牛':HouseSpecies[k-600]?.[0];
+   if(k===700)return '旅行相片';
+   return this.outputs[this.name(k-800)]
+ },
+ add(k,f=null,slot=0,val=0,src=state.zone){
+   if(this.items.length>=480||!this.title(k))return null;
+   const o=[++this.data.seq,k,f?this.ensureId(f):-1,slot,val,state.day,src];
+   this.items.push(o);return o
+ },
+ take(o){const i=this.items.indexOf(o);if(i>=0)this.items.splice(i,1)},
+ cap(f){const n=this.name(f.id),h=this.habitats.indexOf(n);
+   if(h>=0)return [6,6,6,1,3,2,2,2,1,1,6][h];
+   if(this.stands.includes(n))return [6,3,12,1,3][this.stands.indexOf(n)];
+   return ['分类木箱','冰箱','复古冰柜','双门大冰箱'].includes(n)?12:Math.max(2,itemSize(f)[0]+1)
+ },
+ appropriate(k,f){
+   const n=this.name(f.id),h=this.habitats.indexOf(n);
+   if(k>=600&&k<=648)return k===648?h===8:h===10?k<624:h===9?k>=624:HouseSpecies[k-600][1]===n;
+   if(h>=0)return false;
+   if(k>=150&&k<200)return k>=190?/床|沙发|桌|茶几|榻|台|椅/.test(n):true;
+   if(k>=200&&k<=304)return this.stands.includes(n)||n==='分类木箱';
+   return /柜|架|台|几|床|桌|枕|榻|箱|沙发|盘|椅|座|车|托|炉|窗|垫|板|机|镜|琴|凳|橱|盒|茶|吧|瓶|指|篮|篷|帐|小屋|凉亭|花门|榴|门|地毯|屏风|灯/.test(n)
+ },
+ free(f,k){
+   if(!f||f.room<0||!this.appropriate(k,f))return -1;
+   const slots=this.hosted(f);for(let i=0;i<this.cap(f);i++)if(!slots.some(o=>o[3]===i))return i;
+   return -1
+ },
+ migrate(s){
+   const a=s.haven=this.fresh();
+   if(!Array.isArray(s.dream?.fish)||s.dream.fish.length>6||!s.dream.fish.length||!Array.isArray(s.estate?.items))return;
+   if(!s.dream.fish.every(v=>intRange(v,32,55)&&s.year.stock[v]+s.dream.fish.filter(x=>x===v).length<=s.year.found[v]))throw Error('旧鱼缸数据无效');
+   const tank=s.estate.items.find(f=>f.room>=0&&furnishing[f.id]?.[0]==='fish');
+   if(tank)tank.uid=++a.seq;
+   s.dream.fish.forEach((v,i)=>a.things.push([++a.seq,600+v-32,tank?.uid||-1,i,s.dream.fed,s.day,-1]));
+   s.dream.fish=[]
+ },
+ valid(s){
+   const a=s.haven,arr=(v,n,ok)=>Array.isArray(v)&&v.length<=n&&v.every(ok),nums=(v,n,top=999999999)=>arr(v,n,k=>intRange(k,-1,top)),row=(v,n)=>nums(v,n)&&v.length===n;
+   if(!Journey.fields(a,this.fresh())||!countValue(a.seq)||!countValue(a.seed)||!countValue(a.view)||!countValue(a.snail)||!Array.isArray(s.estate?.items))return false;
+   const inUse=new Set(),hosts=new Map(),slots=new Set(),used=Array(112).fill(0);
+   const unique=i=>intRange(i,1,a.seq)&&!inUse.has(i)&&!!inUse.add(i);
+   for(const f of s.estate.items)if(f?.uid!==undefined){if(!unique(f.uid)||!furnishing[f.id])return false;hosts.set(f.uid,f)}
+   const ok=arr(a.things,480,o=>{
+     if(!row(o,7)||o[1]===700&&!a.album?.[o[4]]||o[1]===406&&o[4]&&!a.album?.[o[4]-1]||o[1]>=476&&o[1]<600||!unique(o[0])||o[1]<0||!this.title(o[1])||!intRange(o[3],0,11)||!countValue(o[4])||!intRange(o[5],1,s.day)||!intRange(o[6],-1,11))return false;
+     const [id,k,u,z]=o;
+     if(k>=600&&k<648)used[k-600+32]++;
+     if(k>=212&&k<276)used[k<244?k-212:k-164]++;
+     if(u===-1)return true;
+     const f=hosts.get(u),key=u+'/'+z;
+     if(!f||slots.has(key)||z>=this.cap(f))return false;
+     if(k>=600&&k<=648&&!this.appropriate(k,f))return false;
+     if((k<600||k>648)&&this.habitats.includes(this.name(f.id)))return false;
+     slots.add(key);return true
+   });
+   const layout=q=>Array.isArray(q)&&q.length===5&&intRange(q[0],0,31)&&intRange(q[1],-1,41)&&intRange(q[2],0,5)&&intRange(q[3],0,5)&&arr(q[4],272,r=>row(r,6)&&intRange(r[0],1,a.seq)&&intRange(r[1],0,furnishing.length-1)&&intRange(r[2],0,17)&&intRange(r[3],0,11)&&intRange(r[4],0,3)&&intRange(r[5],0,5));
+   if(!ok||!s.year?.found||!s.year?.stock||used.some((n,i)=>n&&n+s.year.stock[i]+(s.dream.fish?.filter(x=>x===i).length||0)>s.year.found[i]))return false;
+   return arr(a.saves,12,layout)&&(!a.undo||layout(a.undo))&&arr(a.album,24,f=>row(f,8)&&intRange(f[0],0,11)&&intRange(f[2],0,23)&&intRange(f[4],-1,Town.people.length-1)&&intRange(f[5],-1,31)&&intRange(f[6],0,3)&&intRange(f[7],0,63))&&nums(a.film,3,a.album.length-1)&&a.film.every(i=>i>=0)&&nums(a.recent,16)&&arr(a.work,272,f=>row(f,3))&&arr(a.moments,12,f=>row(f,3)&&!!Town.people[f[0]]&&!!furnishing[f[1]]&&intRange(f[2],1,s.day))&&nums(a.wear,2)&&(!a.wear.length||a.wear.length===2&&intRange(a.wear[1],0,5))&&nums(a.journal,24)&&nums(a.track,12)
+ },
+ stamp(f){
+   const a=this.data,u=this.ensureId(f);let w=a.work.find(x=>x[0]===u);
+   if(!w){a.work=a.work.filter(x=>this.findHost(x[0]));a.work.push(w=[u,0,0])}
+   w[1]=state.day;w[2]=(w[2]+1)%1000000;return w
+ },
+ stock(i){
+   if(i<12)return [state.wilds.bag,i];
+   if(i<76)return [state.year.stock,i<44?i-12:i+36];
+   if(i<100)return [i%2?state.frontier.cores:state.frontier.ore,Math.floor((i-76)/2)];
+   return [state.wilds.trophies,i-100]
+ },
+ count(i){const [v,k]=this.stock(i);return v[k]},
+ dec(i,n=1){const [v,k]=this.stock(i);if(v[k]<n)return false;v[k]-=n;return true},
+ returnToBag(o){
+   const k=o[1];
+   if(k>=200&&k<=304){const [a,i]=this.stock(k-200);if(a[i]>=999999999)return false;a[i]++}
+   else if(k>=600&&k<648){state.year.stock[k-568]++}
+   else return false;
+   this.take(o);return true
+ },
+ report(text,redraw=false){
+   if(redraw){life.bgKey=null;House.scene=null;House.near=null;House.blank=null}
+   dirty=true;save();if(life.active){refreshEstate();drawEstate()}
+   if(menu==='ideal')paintPanel();if(text)note(text)
+ },
+ stockArt(i){return i<12?Wilds.art(i):i<76?Year.art(i<44?i-12:i+36):i<100?Herbarium.loot(Math.floor((i-76)/2),!!(i%2)):Wilds.art(92+i-100)},
+ location(f){return !f?'收纳中':(f.room===-1?'仓库':Dream.floors[Dream.pos(f.room)]+' · '+Dream.label(f.room))+' / '+this.name(f.id)},
+ outputs:{
+ '空气炸锅':'烤薯角','微波炉':'热饭团','电饭煲':'白米饭','电炖锅':'炖南瓜','早餐机':'太阳蛋','三明治机':'三明治','华夫饼机':'华夫饼','破壁机':'坚果糊','榨汁机':'果汁','奶茶机':'鲜奶茶','冰淇淋机':'冰淇淋','气泡水机':'气泡水','酸奶机':'酸奶','电热水壶':'热水','爆米花机':'一桶爆米花','厨师机':'细滑面糊','发酵篮':'发好的面团','裱花转台':'裱花蛋糕','手摇磨豆机':'咖啡粉','手冲架':'手冲咖啡','蒸汽奶泡机':'绵密奶泡','拉花台':'叶纹拿铁','果酿罐':'果酿','旋盖封瓶机':'瓶装果饮','户外烤架':'烤蘑菇','制冰机':'一盒冰块','红茶壶':'红茶','抹茶茶筅座':'抹茶','手摇刨冰器':'原味冰沙',
+ '陶艺拉坯机':'手捏陶坯','香水调制台':'花露香水','手工皂模具':'小花皂','蜡烛制作台':'花朵香烛','刺绣架':'绣花手帕','编织架':'绒线围巾','拼豆板':'像素小挂件','拼图茶几':'拼好的湖景','积木桌':'积木小屋','拼装积木桌':'星楼模型','手账桌':'旅途手账页','绘图平板':'手绘贴纸','缝纫机':'花布垫','水拓盘':'彩纹书封','星图描摹板':'星图','美甲工作台':'珠光甲油','香草种植槽':'一盆小薄荷','旧玩具修复桌':'补丁小熊','布景模型箱':'木屋模型','钢笔座':'明信片','餐巾折花架':'折花餐巾','炼金桌':'魔法墨水','符纸印台':'叶形符纸','干花晾架':'一枝干花','魔法研钵':'月光粉','砂轮抛光机':'抛光矿片','毛线收纳架':'毛线球','足迹观察板':'动物拓印','行囊架':'旅行行囊','笔记本电脑':'旅行日记','贴纸收纳册':'贴纸册'
+ }
+}));
+
+</script>
+<script>
+// ideal-art.js
+'use strict';
+Object.assign(Haven,{
+ dye:['#fb949f','#8eca8a','#87c8dd','#bc9ade','#f1b66d','#ee8a60'],
+ // Small, original pixel motifs. The ten silhouettes per shelf vary by trim and detail.
+ ornament(i){return cached('or29-'+i,()=>surface(20,20,({r,e,l,box,star})=>{
+   const j=i%10,b=Math.floor(i/10),c=this.dye[j%6],a=this.dye[(j+2)%6],z=j%3,d='#b56743',leaf='#438361';
+   const rect=(x,y,w,h,col=c)=>{box(x,y,w,h,2,ink);box(x+1,y+1,w-2,h-2,1,col);r(x+2,y+1,w-4,1,milk)};
+   const orb=(x,y,u,v,col=c)=>{e(x,y,u,v,ink);e(x,y,u-1,v-1,col);r(x-1,y-v+1,2,1,milk)};
+   if([0,19,15].includes(b)){
+     if(j%2)rect(1,6-z,18,11+z);else orb(10,11,9,5+z);
+     for(let n=5;n<16;n+=4)r(n,8+j%4,2,3,a);
+     if(b===15){
+       for(let x=4;x<=16;x+=3){r(x,4,1,3,d);r(x,15,1,4,d)}
+       for(let x=6;x<=14;x+=4){l(x-2,11,x,9,ink);l(x,9,x+2,11,ink);l(x+2,11,x,13,milk);l(x,13,x-2,11,milk)}
+     }
+     if(b===19)for(let x=3;x<18;x+=3)r(x,16,1,3,d)
+   }else if(b===1||b===5||b===18){
+     if(b!==18)rect(5,11,11,8,b===5?d:a);else orb(10,10,8,8,leaf);
+     for(let u=0;u<3;u++){let x=4+u*6,y=6+(u+j)%3*2;l(10,14,x,y,leaf,2);e(x+1,y+2,2+z,2,leaf);if(b!==5){e(x,y-1,3,3,ink);e(x,y-1,3,2,c);r(x-1,y-2,2,2,gold)}}
+   }else if([2,6,9,11,14].includes(b)){
+     if(b===2)orb(15,12,4,4,milk);
+     rect(3,7-z,12+j%3,11+z,b===9?a:c);
+     e(9,7-z,5,1,b===2?d:milk);star(9+j%2,12,a,2);
+     if(b===9)rect(3,4-z,13,4,d);
+     if(b===6){r(9,3,1,4,ink);e(9,3,1,2,gold)}
+     if(b===14){
+       // accessories sit on an ecru display card
+       rect(1,4,18,14,'#f9debd');
+       if(j===6||j===8){for(let u=0;u<10;u++)e(10+6*Math.cos(u*.628),11+4*Math.sin(u*.628),1,1,u%2?gold:milk)}
+       else if(j===1||j===2){e(10,10,6,5,c);e(10,13,9,2,c);r(5,11,11,1,ink)}
+       else {for(const q of [-1,1]){e(10+q*4,10,4,4,c);l(10,10,10+q*3,15,a,2)}orb(10,10,2,2,gold)}
+     }
+     if(b===11){for(let x=4;x<17;x+=3)e(x,7-x%2,2,2,x%2?c:a);r(2,9,16,2,d)}
+   }else if(b===3){
+     for(let x of [5,15])orb(x,5,3,3+z,c);orb(10,11,8,7,c);
+     for(let x of [7,13]){r(x,9,1,3,ink);r(x-1,12,3,1,'#f78a8b')}r(9,13,2,1,ink)
+   }else if([4,7,16,17].includes(b)){
+     rect(1,3,18,15,b===7?c:d);r(3,5,14,11,b===7?milk:a);
+     if(b===16){
+       r(3,5,14,11,'#444473');e(9,10,j===5?5:3,5,j===5?milk:gold);
+       if(j===5){l(9,10,12,11,ink);r(9,7,1,4,ink)}
+       else{e(11,9,3,4,'#444473');star(14,8,milk,2);r(6,14,8,1,c)}
+       l(3,3,9,0,ink);l(9,0,16,3,ink)
+     }
+     else if(b===17){for(let x=3;x<17;x+=3)r(x,5,2,10,c);r(3,6,14,1,milk)}
+     else if(b===7){r(6,5,1,11,c);for(let y=7;y<15;y+=3)r(9,y,6,1,d)}
+     else{e(7+z,9,2,2,milk);e(12,14,5,2,leaf);r(3,14,14,2,c)}
+   }else if(b===8){
+     orb(10,9,7,7,c);star(9,8,milk,3);r(4,16,13,2,ink);r(6,16,9,1,gold)
+   }else if(b===10){
+     orb(10,7,5,5,milk);rect(2,7,16,11);r(3,10,14,1,d);r(9,10,3,3,gold)
+   }else if(b===13){
+     orb(10,15,9,3,milk);rect(4,8,12,7,c);e(10,8,6,2,milk);e(9+z,5,2,2,pink29())
+   }else{
+     rect(3,14,14,5,d);r(9,4,2,11,ink);for(let k=0;k<j%4+3;k++)e(10+Math.cos(k*2)*4,7+Math.sin(k*2)*4,2,2,k%2?c:a);r(9,6,3,3,gold)
+   }
+   function pink29(){return '#e75068'}
+   r(3+j,16,1,1,a);r(3+(j*3)%12,15,1,1,milk)
+ }))},
+ objectArt(k){
+   if(k<200)return this.ornament(k);
+   if(k<305)return this.stockArt(k-200);
+   if(k>=600&&k<648)return Year.art(k-568);
+   if(k===648)return cached('snail29',()=>surface(20,20,({r,e})=>{e(10,15,9,2,ink);e(10,14,8,2,'#cfdc76');e(7,10,6,6,ink);e(7,10,5,5,'#da9448');e(7,10,3,3,'#9c4e36');r(7,8,2,3,gold);for(let x of [14,17]){r(x,8,1,7,'#8caa4d');r(x,7,2,2,ink)}}));
+   if(k===409)return cached('cup29',()=>surface(20,20,({r,e,l})=>{
+     e(15,11,4,5,ink);e(15,11,3,3,milk);r(2,6,13,11,ink);r(3,7,11,9,'#a3413d');e(8,6,7,3,ink);e(8,6,6,2,'#fece94');l(4,9,7,14,gold);l(7,14,12,9,gold);r(7,15,3,1,milk)
+   }));
+   if(k<412)return k===403?this.sprite(furniturePiece(this.id('星辉床头灯'),3)):k===405?this.sprite(furniturePiece(this.id('潮音风铃'),2)):this.ornament([71,133,12,81,50,185,40,84,134,23,1,81][k-400]);
+   if(k<444)return Year.art(k-300);
+   if(k<460)return this.ornament([70,55,10,12,123,51,91,56,74,132,134,185,81,11,55,192][k-444]);
+   if(k<476)return Year.art(k-364);
+   if(k===700)return this.ornament(42);
+   if(k>=800&&/热水|奶茶|咖啡|拿铁|抹茶|红茶|奶泡/.test(this.title(k)))return this.ornament(20+k%10);
+   if(k>=800)return this.ornament(this.food(k)?130+(k%10):[73,149,80,19,108,67,122,43,22][k%9]);
+   return this.ornament(80)
+ },
+ sprite(f,t=0){
+   const [W,D]=itemSize(f),w=W*18,d=D*18,n=this.name(f.id),c=this.dye[f.style],hi='#ffe4af',x=Math.floor(w/2),st=this.defs.get(f.id),a=this.dye[(f.id+1)%6],y=d+17;
+   return cached(['ih',f.id,f.style,f.rot,+f.on].join('-'),()=>surface(w,y+3,({g,r,e,l,box,star})=>{
+     const wood='#be7047',edge='#843d38',sage='#34785e',b='#447189',shade='#624272',p=this.dye[(f.id+f.style)%6];
+     const frame=(X,Y,V,H,color,rad=2)=>{box(X,Y,V,H,rad,ink);box(X+1,Y+1,V-2,H-2,Math.max(0,rad-1),color);r(X+2,Y+1,Math.max(1,V-4),1,milk)};
+     const roundel=(X,Y,V,H,color)=>{e(X,Y,V,H,ink);e(X,Y,V-1,H-1,color);r(X-1,Y-H+1,3,1,milk)};
+     const stand=()=>{frame(1,y-14,w-2,14,wood);frame(0,y-17,w,5,c);r(3,y-10,w-6,7,hi);r(x-2,y-9,4,2,edge)};
+     const dot=(u,v)=>{r(u,v,3,3,ink);r(u+1,v,2,2,a)};
+     if(f.rot===2||f.rot===3){g.translate(w,0);g.scale(-1,1)}
+     if(n==='晶灯装配台'){
+       stand();frame(2,y-33,w-4,16,wood);r(4,y-31,w-8,12,'#72455d');
+       for(let i=6;i<w-5;i+=7){r(i,y-30,1,6,milk);r(i-1,y-26,3,5,hi)}
+       frame(x-7,y-20,14,4,gold);roundel(x,y-25,5,6,'#9775dc');star(x-1,y-26,milk,2)
+     }else if(n==='椭圆机'){
+       frame(0,y-5,w,5,shade);roundel(x,y-10,8,8,b);r(x-1,y-11,3,3,gold);
+       for(let i of [-1,1]){l(x+i*4,y-8,x+i*7,y-30,ink,3);frame(x+i*7-2,y-33,5,9,c);frame(x+i*5-5,y-9+i*3,10,4,hi)}
+     }else if(/哑铃/.test(n)){
+       for(const u of [3,w-5])r(u,y-26,2,26,wood);
+       for(let i=0;i<3;i++){let Y=y-5-9*i;frame(0,Y,w,4,wood);r(2,Y-4,w-4,2,ink);
+         for(let u of [3,w-7])frame(u,Y-7,4,8,this.dye[(i+f.style)%6])}
+     }else if(/跑步机|普拉提床|划船机/.test(n)){
+       frame(1,y-d+5,w-2,d-5,shade,3);frame(3,y-d+7,w-6,d-10,n==='普拉提床'?c:b);r(5,y-6,w-10,2,hi);
+       if(n==='跑步机'){for(const i of [4,w-6]){l(i,y-12,i,y-d-4,ink,3);l(i,y-12,i,y-d-4,hi);r(i-1,y-d-5,4,9,edge)}
+         frame(2,y-d-12,w-4,13,c);r(6,y-d-9,w-12,6,ink);for(let i=7;i<w-7;i+=3)r(i,y-d-6-i%2,2,2,'#87efb5')
+       }else{frame(2,10,w-4,10,wood);frame(x-6,y-15,12,10,c);if(n==='划船机')roundel(x,18,6,6,b)}
+     }else if(/单车/.test(n)){
+       roundel(x-6,y-9,8,8,c);roundel(x+7,y-9,7,7,b);l(x,y-11,x+7,y-25,ink,3);l(x-7,y-7,x-7,y-21,ink,3);frame(x-13,y-24,11,5,wood);frame(x+4,y-29,9,5,c);l(x-6,y-15,x+6,y-18,c,2)
+     }else if(/瑜伽垫|踏板|舞蹈机|暖脚垫/.test(n)){
+       frame(1,y-d,w-2,d,c);frame(1,y-d-3,6,d+2,wood);r(9,y-d+3,w-14,d-7,p);star(x+2,y-d/2,milk,4);
+       if(/踏板|舞蹈/.test(n)){r(x,y-d,1,d,ink);r(6,y-d/2,w-7,1,ink)}
+     }else if(this.habitats.includes(n)||n==='浅水庭池'){
+       frame(0,y-29,w,29,wood);frame(1,y-26,w-2,22,st[0]===35?'#61bbcd':'#bce1a4');r(3,y-23,w-6,2,milk);r(3,y-7,w-6,2,'#d69761');
+       for(let i=0;i<W*3;i++){let X=5+i*(w-10)/(W*3);l(X,y-7,X+3,y-10-i%3*3,sage,2);e(X,y-10-i%3*3,2,1,i%2?'#81b348':c)}
+       if(n==='蝶园网室'){for(let i=5;i<w-3;i+=5)r(i,y-21,1,12,'#fffadf75');frame(0,y-33,w,6,c)}
+     }else if(/灯|风铃|铃球|铃$|雨水花链/.test(n)){
+       r(x-1,11,3,y-13,wood);frame(1,y-6,w-2,6,wood);const glass=n.includes('星辉')?'#ae8cf1':c;
+       if(n.includes('铃')){for(let i=-1;i<=1;i++){l(x,6,x+i*5,19+i*4,edge);r(x+i*5-1,19+i*4,3,6,gold)}frame(1,5,w-2,5,c)}
+       else{roundel(x,y-17,Math.min(9,x-1),11,glass);l(x-4,y-15,x,y-25,milk,2);star(x+2,y-16,milk,3);r(x-6,y-8,12,2,gold)}
+     }else if(/电脑|平板|打印机|投影仪|相机|手机|游戏机|掌机|电子相框|VR|阅读器/.test(n)){
+       stand();
+       if(/投影仪|相机|VR/.test(n)){
+         frame(0,y-28,w,11,c);roundel(w-6,y-23,5,5,b);e(w-6,y-23,2,2,ink);r(w-7,y-25,2,2,milk);r(2,y-25,3,3,gold)
+       }else if(/打印机/.test(n)){frame(1,7,w-2,11,c);r(4,16,w-8,6,milk);r(5,17,w-10,3,b)}
+       else{frame(1,2,w-2,15,c);r(3,5,w-6,9,b);r(4,6,w-9,1,milk);for(let i=0;i<3;i++)r(4+i*3,9,2,3,this.dye[(i+f.id)%6]);r(x-1,15,2,3,ink);r(2,19,w-4,2,hi)}
+     }else if(/镜|帘|背景架|挂|舞镜|板$|架$|柜$|窗|书橱/.test(n)){
+       frame(1,3,w-2,y-3,wood);r(3,5,w-6,y-9,shade);
+       if(n.includes('镜')){frame(2,5,w-4,y-9,'#99ccdf');l(5,15,w-6,8,milk,2);l(5,22,w-5,15,milk);star(x,24,hi,2)}
+       else if(/帘|背景架/.test(n)){for(let i=2;i<w-3;i+=4){r(i,6,4,y-9,c);r(i,6,1,y-10,hi)}r(0,3,w,3,edge)}
+       else for(let q=0;q<2;q++){const yy=y-4-q*12;r(2,yy,w-4,2,c);for(let i=4;i<w-6;i+=7){let col=this.dye[(f.id+i+q)%6];frame(i,yy-7-(i+q)%4,6,7+(i+q)%4,col);r(i+1,yy-3,4,1,hi)}}
+     }else if(/洗衣机|烘干机|微波炉|陶窑|熔制炉|洗碗机|烤架|炸锅|街机/.test(n)){
+       frame(1,7,w-2,y-7,c);r(3,11,w-6,4,hi);dot(4,11);dot(w-7,11);if(/洗衣机|烘干机/.test(n)){roundel(x,y-11,10,10,milk);roundel(x,y-11,8,8,b);e(x+1,y-9,6,3,p)}
+       else{frame(3,16,w-6,y-19,shade);r(6,y-10,w-12,3,f.on?gold:edge);r(4,20,2,5,milk)}
+     }else if(/床|沙发|椅|榻|吊床|抱枕|毛绒|暖桌/.test(n)){
+       frame(1,8,w-2,y-9,wood);frame(2,6,w-4,16,c,4);frame(1,19,w-2,y-21,c);frame(3,13,x-1,10,hi);r(2,y-8,w-4,2,milk);if(w>20)star(w-10,18,milk,3)
+     }else if(/托盘|垫子|草槽/.test(n)){frame(0,y-10,w,10,wood);r(2,y-8,w-4,5,hi);for(let q=0;q<3;q++)e(4+5*q,y-6,2,1,edge)}
+     else if(/球|泡沫轴|铃|拳击沙袋|鼓组|机器人/.test(n)){roundel(x,y-10,x-1,9,c);r(x-5,y-11,10,2,hi);star(x+1,y-9,milk,2)}
+     else{
+       stand();
+       if(/花|植物|香草|枝|雨伞|蜂|风/.test(n)){for(let i=-1;i<=1;i++){l(x,y-17,x+i*5,y-27+i*2,sage);e(x+i*5,y-27+i*2,3,3,i?c:a);r(x+i*5,y-28+i*2,2,2,hi)}}
+       else if(/茶|咖啡|果酿|杯|泡机|壶|磨豆|榨汁|破壁|拉花|饮水/.test(n)){
+         frame(2,y-31,w-4,15,c);r(4,y-28,w-8,7,shade);e(x,y-22,4,3,milk);e(x,y-24,4,1,edge);r(x-1,y-29,2,5,gold)
+       }else{let u=(f.id*7)%150;g.drawImage(this.ornament(u),x-8,y-33,16,16);if(w>25)for(let q of [3,w-7]){r(q,y-24,4,7,a);r(q+1,y-28,2,6,ink)}}
+     }
+     // A painted maker's mark is visible even when several devices share a stand.
+     for(let i=0;i<5;i++)r(x-5+2*i,y-3,2,1,(f.id>>i)&1?a:hi)
+   }))
+ },
+ glow(g,x,y,t,v=0){
+   const z=g.createRadialGradient(x,y,1,x,y,46);z.addColorStop(0,'#fff6c98c');z.addColorStop(1,'#cca3fa00');g.fillStyle=z;g.fillRect(x-46,y-46,92,92);
+   for(let i=0;i<12;i++){let a=i*2.41+t*.09+v,u=round(x+Math.cos(a)*(18+i*2)),w=round(y+Math.sin(a)*17-13);g.fillStyle=i%2?'#ebd3ff':'#fff6ba';g.fillRect(u-1,w,3,1);g.fillRect(u,w-2,1,5)}
+ },
+ detail(g,r,f,x,y,w,t,night){
+   const n=this.name(f.id),k=furnishing[f.id][0],pet=this.habitats.includes(n),stand=this.stands.includes(n),cx=x+w/2;
+   if(f.id>=152&&f.on&&/星辉床头灯|投影灯|波纹灯|日落氛围灯/.test(n))this.glow(g,cx,y-18,t,f.rot);
+   if(f.on&&/加湿器|扩散器|喷泉|净化器/.test(n))for(let j=0;j<5;j++){
+     const u=(t*9+4*j)%20;g.fillStyle='#fffcdf8f';g.fillRect(round(cx+Math.sin(u*.45+j)*5),round(y-21-u),2+j%2,2)
+   }
+   if(n==='电子相框'&&this.data.album.length)this.slide(g,this.data.album[Math.floor(t/3)%this.data.album.length],cx-6,y-30,12,8,t);
+   if(!f.uid)return;
+   const objects=this.hosted(f);
+   for(const o of objects){
+     const [uid,id,,slot,v]=o;
+     if(pet){
+       const fly=id>=624&&id!==648&&!/栖木|草舍/.test(n),s=t*(.75+id%5*.12)+uid*3.7;
+       const fed=v===state.day,land=fly&&fed&&Math.sin(t*.75+uid)>.05,ang=land?slot*2.4:s;
+       if(fed&&n==='蝶园网室'){
+          const X=round(cx+Math.cos(slot*2.4)*Math.max(2,w/2-8)),Y=y-9;
+          g.fillStyle='#408855';g.fillRect(X,Y,1,6);g.fillStyle=this.dye[id%6];g.fillRect(X-3,Y-1,7,3);g.fillRect(X-1,Y-3,3,6);g.fillStyle=gold;g.fillRect(X-1,Y-1,2,2)
+       }
+       const dx=cx+Math.cos(ang)*Math.max(2,w/2-8),dy=y-(id===648?6:land?11:14+(slot%3)*3)-(land?0:Math.sin(ang*2)*(fly?5:2));
+       g.save();g.translate(round(dx),round(dy));if(Math.sin(ang)<0)g.scale(-1,1);
+       if([611,635].includes(id)&&night)this.glow(g,0,-3,s);
+       spriteOf(g,this.objectArt(id),0,4,fly?8+Math.sin(s*6)*4:12,11);g.restore();continue
+     }
+     const cols=Math.max(1,Math.min(stand?3:4,objects.length)),row=Math.floor(slot/cols),sz=stand?Math.min(13,w/cols+2):Math.min(16,w/cols+5),
+       X=x+(slot%cols+.5)*w/cols,Y=y-(stand?n==='采集托盘'?7:9:k==='bed'||k==='sofa'?8:14)-row*(sz-2);
+     if(id>=150&&id<190)continue;
+     if(n==='旋转鉴赏台'){spriteOf(g,this.objectArt(id),X,Y-7+Math.sin(t*2),6+14*Math.abs(Math.cos(t*.88)),18);continue}
+     if(id===403&&v%2)this.glow(g,X,Y-6,t);
+     if(id===407||id===402&&night){g.fillStyle=id===407?'#ffd05765':'#bceffc4f';g.fillRect(round(X-8),Y+19,22,6)}
+     if(id===409&&v){
+       g.fillStyle='#ffce5c';g.fillRect(round(X-5),round(Y-6),9,2);
+       for(let j=0;j<3;j++){g.fillStyle='#fff9d5bc';g.fillRect(round(X-4+j*4+Math.sin(t*3+j)),round(Y-11-(t*6+j*5)%13),2,2)}
+     }
+     if(id===406&&v&&this.data.album[v-1]){
+       g.fillStyle='#673437';g.fillRect(round(X-9),round(Y-13),18,14);
+       this.slide(g,this.data.album[v-1],X-7,Y-11,14,10,0)
+     }
+     else if(id===700&&this.data.album[v])this.slide(g,this.data.album[v],X-7,Y-11,14,11,t);
+     else {const scale=this.food(id)&&v ? .7 : 1;spriteOf(g,this.objectArt(id),X,Y+(id===405?Math.sin(t*3):0),sz*scale,sz*scale)}
+   }
+ },
+ walls(g,r,t,layer='all'){
+   for(const {f} of r.items)if(f.uid)for(const o of this.hosted(f)){
+     const k=o[1];if(k<150||k>=190)continue;
+     const x=round((f.x+itemSize(f)[0]/2)*18);
+     if(k<160){if(layer==='wall')continue;g.drawImage(this.ornament(k),clamp(x-24,0,r.W-48),clamp((f.y+1)*18,0,r.H-24),48,24);continue}
+     if(layer==='floor')continue;
+     const u=k<180?28:18,top=layer==='wall'?0:r.T-r.y;
+     g.drawImage(this.ornament(k),clamp(x-u/2,0,r.W-u),round(top-48+(k>=180?Math.sin(t*2):0)),u,u)
+   }
+ }
+});
+
+</script>
+<script>
+// ideal-plans.js
+'use strict';
+Object.assign(Haven,{
+ // Focal furniture and a secondary pair for each layout, in Dream.names order.
+ anchors:`布艺沙发 小壁炉 茶几|拼图茶几 双人软椅 蓝牙音箱|黑胶唱片机 懒人沙发 日落氛围灯
+单人床 床头柜 护肤冰柜|藤花架子床 星空投影灯 睡前收音机|单人床 梳妆台 香氛扩散器
+早餐机 三明治机 冰箱|灶台 洗手池 电饭煲|砖砌烤箱 厨师机 冰箱
+衣柜 鞋柜 梳妆台|落地穿衣镜 包包展示柜 衣柜|首饰收纳盒 包包展示柜 香水展示架
+陶土花钵 压花夹 花艺台|香草种植槽 育苗匣 雨水花链|阳台喂鸟架 摇摇椅 陶土花钵
+浅水庭池 苔藓小居 足迹观察板|秋千 电子阅读器 庭院长椅|户外烤架 双人吊床 零食收纳车
+钢笔座 书架 手账桌|转角书橱 阅读榻 电子阅读器|手账桌 贴纸收纳册 口袋照片打印机
+红茶壶 闻香架 摇椅|抹茶茶筅座 日式暖桌 下午茶托|电热水壶 红茶壶 双人软椅
+旧玩具修复桌 缝纫机 毛线收纳架|回忆投片灯 小火车 懒人沙发|布景模型箱 拼装积木桌 木马
+画架 绘图平板 小猫窝|陶艺拉坯机 陶窑 榉木工作台|水拓盘 画架 花艺台
+花房钢琴 书架 落地灯|小提琴 竖琴 双人软椅|电子鼓组 蓝牙音箱 舞台灯球
+花艺台 陶土花钵 花瓶|育苗匣 香草种植槽 小花盆|微景玻璃瓶 松树盆景 苔藓小居
+家宴长桌 餐椅 甜点转盘|甜点转盘 茶几 红茶壶|餐桌 餐巾折花架 星串灯
+云朵浴缸 暖巾架 香薰加湿器|护肤冰柜 美容仪 智能美容镜|泡脚桶 云朵浴缸 摇摇椅
+小猫窝 双碗食盆 猫咪吊床|宠物梳毛台 兔兔窝 食盆|三层猫爬架 玩具球 星星宠物帐
+客用折叠床 留言板 行李架|双人床 睡前收音机 客用茶车|行李架 客用折叠床 雨伞架
+玻璃展示柜 旋转鉴赏台 晶灯装配台|采集托盘 标本抽屉柜 折叠观察盒|旅行地图板 玻璃展示柜 手账桌
+星尘摇瓶座 星空地球仪 玻璃展示柜|符纸印台 书架 钢笔座|炼金桌 魔法研钵 干花晾架
+星空投影灯 藤花架子床 望远镜|白噪声机 单人床 小台灯|落月遮光罩 双人床 水波纹灯
+行囊架 分类木箱 鞋柜|打包桌 折叠收纳箱 钢笔座|榉木工作台 木工夹具 分类木箱
+果酿罐 旋盖封瓶机 橡木酒桶|年份瓶架 果酿罐 玻璃展示柜|橡木酒桶 双人软椅 茶几
+晶灯装配台 矿石熔炉 采集托盘|砂轮抛光机 首饰钳台 旋转鉴赏台|玻璃熔制炉 榉木工作台 玻璃展示柜
+望远镜 望远镜 星空地球仪|流星许愿铃 双人吊床 望远镜|星图描摹板 望远镜 手账桌
+双人吊床 水波纹灯 阳台喂鸟架|户外烤架 餐桌 零食收纳车|摇摇椅 风铃 红茶壶
+香草种植槽 育苗匣 陶土花钵|雨水花链 庭院长椅 松树盆景|独栖蜂旅馆 陶土花钵 阳台喂鸟架
+换鞋凳 鞋柜 包包展示柜|雨伞架 智能毛巾柜 换鞋凳|明信片插架 快递收纳柜 留言板
+剪辑电脑 随身手机 蓝牙耳机|绘图平板 笔记本电脑 画架|口袋照片打印机 数码相机 电子相框
+投影仪 电动遮光帘 布艺沙发|爆米花机 投影仪 零食收纳车|双柄游戏机 电视柜 双人软椅
+跑步机 运动饮水机 椭圆机|划船机 水波纹灯 运动饮水机|小哑铃架 拳击沙袋 动感单车
+瑜伽垫 瑜伽砖 瑜伽球|普拉提床 弹力带 泡沫轴|冥想铃 瑜伽垫 香薰加湿器
+落地舞镜 舞蹈机 蓝牙音箱|舞蹈把杆 落地舞镜 泡沫轴|节拍踏板 舞台灯球 电子鼓组
+缝纫机 编织架 毛线收纳架|陶窑 陶艺拉坯机 陶土花钵|首饰钳台 首饰收纳盒 穿绳板
+发酵篮 砖砌烤箱 厨师机|裱花转台 厨师机 砖砌烤箱|华夫饼机 冰淇淋机 甜点转盘
+手摇磨豆机 手冲架 红茶壶|拉花台 蒸汽奶泡机 手冲架|榨汁机 奶茶机 气泡水机
+蝶园网室 育苗匣 采集托盘|甲虫栖木箱 足迹观察板 折叠观察盒|水岸昆虫池 鸣虫草舍 浅水庭池
+河流生态缸 鱼缸 采集托盘|潮汐海缸 水波纹灯 玻璃展示柜|浅滩蟹居 河流生态缸 旋转鉴赏台
+智能美容镜 美甲工作台 卷发棒|蒸脸仪 美容仪 护肤冰柜|泡脚桶 头皮按摩器 暖巾架
+晾衣架 脏衣篮 挂烫机|滚筒洗衣机 烘干机 折叠收纳箱|折叠收纳箱 扫地机器人 无线吸尘器
+街机 桌上足球机 掌上游戏机|卡拉OK设备 双柄游戏机 智能音箱|VR体验设备 双柄游戏机 星空投影灯
+拍立得相机 电子相框 手机拍摄支架|数码相机 直播补光灯 摄影背景架|手机拍摄支架 随身手机 口袋照片打印机
+香水调制台 干花晾架 香水展示架|蜡烛制作台 香薰加湿器 日落氛围灯|手工皂模具 香氛扩散器 干花晾架
+按摩椅 泡脚桶 暖脚垫|吊篮椅 电子阅读器 巨型毛绒玩偶|日式暖桌 懒人沙发 毛绒抱枕`.split('\n').map(s=>s.split('|').map(z=>z.split(' '))),
+ palette:['#efab8c','#accc8c','#a0d6e3','#d3b2dc','#f4cb84','#e19b67'],
+ dims(){return [Dream.width(this.room,state.villa,state.dream),Dream.depth()]},
+ quote(role,m,part='full',custom=[]){
+   const room=this.room,[w,h]=this.dims(),variant=(role+m*2)%6,cap=w*h>=200?24:w*h>=130?17:w*h>=100?13:9,
+     fork=this.anchors[role][m].map(n=>this.id(n)),help=[[2,17,21,9,27,6,15,7,26,24],[15,7,27,25,22,112,3,9,17,23],[20,6,14,103,17,25,112,7,26,24]][m],
+     want=[...new Set([...fork,...this.group[role].slice(m*2,m*2+2),...help.slice(1,3),...this.group[role],...help,...this.group[[6,4,0][m]],...this.group[[25,41,15][m]],...this.group[3]])].filter(i=>i>=0&&i<128||i>=152&&!this.onlyMade(i));
+   const items=[],touched=new Set(),missing=[],issues=[],skip=[],target=part==='base'?3:cap,base=part==='owned'?want.concat(this.list.filter(q=>q.room<0||q.room===room).map(q=>q.id)):want;
+   const drafts=custom.length?custom:base;
+   for(let j=0;j<drafts.length&&items.length<target;j++){
+     const id=drafts[j];if(id<0)continue;
+     const prev=this.available(id,touched),next=prev?{...prev}:furniturePiece(id,variant);
+     if(!prev&&part==='owned')continue;
+     if(!prev&&(this.onlyMade(id)||id>=128&&id<152||Dream.protected(id)))continue;
+     next.room=room;next.rot=0;next.style=variant;
+     const pref=j===0?[[.25,0],[.75,.1],[.5,.34]][m]:[[.9,0],[0,.8],[.9,.8],[.05,0],[.55,0],[.6,.58],[.08,.47],[.98,.46],[.32,.82],[.76,.9]][(j-1+m*3)%10];
+     const point=this.fit(items,next,pref[0]*(w-itemSize(next)[0]),pref[1]*(h-itemSize(next)[1]));
+     if(!point){skip.push(id);continue}
+     Object.assign(next,point);items.push(next);
+     if(prev)touched.add(prev);else missing.push(id)
+   }
+   if(!items.length)issues.push('仓库暂无合适家具');
+   if(!Dream.space(state,missing.length))issues.push('请先腾出仓库空间');
+   const price=missing.reduce((s,i)=>s+this.cost(i),0);
+   return {role,m,part,items,room,wall:variant,floor:(variant+m+4)%6,missing,price,issues,skip,touched}
+ },
+ onlyMade(id){return ['星辉床头灯','潮音风铃'].includes(this.name(id))},
+ available(id,used=new Set()){
+   const pick=room=>this.list.find(f=>f.id===id&&f.room===room&&!used.has(f));return pick(this.room)||pick(-1)
+ },
+ fits(items,f,w,h){
+   const a=items.concat(f),grid=roomGrid(a,f.room,w,h);
+   if(!grid||!allowedRoom(a,f.room,w,h))return false;
+   // Only the candidate must avoid the reserved passages. Some older homes
+   // have a shelf at the centre of the rear wall or a teddy by the side wall.
+   const prior=roomGrid(items,f.room,w,h);
+   const blocks=k=>grid[k]&&!prior[k];
+   for(const s of [4,5,Math.floor(w/2)])if(blocks(s)||blocks((h-1)*w+s))return false;
+   for(const y of [Math.floor(h/2)-1,Math.floor(h/2)])if(blocks(y*w)||blocks(y*w+w-1))return false;
+   const accessible=(q,grid)=>{
+     if(furnishing[q.id][0]==='rug')return true;
+     const [b,d]=itemSize(q);
+     for(let j=q.y;j<q.y+d;j++)if(q.x>0&&!grid[j*w+q.x-1]||q.x+b<w&&!grid[j*w+q.x+b])return true;
+     for(let i=q.x;i<q.x+b;i++)if(q.y>0&&!grid[(q.y-1)*w+i]||q.y+d<h&&!grid[(q.y+d)*w+i])return true;
+     return false
+   };
+   return accessible(f,grid)&&items.every(q=>accessible(q,grid)||!accessible(q,prior))
+ },
+ fit(items,f,u,v){
+   const [w,h]=this.dims(),[a,b]=itemSize(f),spots=[];
+   for(let y=0;y<=h-b;y++)for(let x=0;x<=w-a;x++)spots.push({x,y});
+   const rank=p=>Math.abs(p.x-u)+1.12*Math.abs(p.y-v);
+   return spots.sort((a,b)=>rank(a)-rank(b)).find(p=>this.fits(items,{...f,...p},w,h))
+ },
+ snapshot(){
+   const i=this.room,d=Villa.style(state.estate,i);
+   return [i,state.dream.rooms[i].role,d.wall,d.floor,this.list.filter(f=>f.room===i).map(f=>[this.ensureId(f),f.id,f.x,f.y,f.rot,f.style])]
+ },
+ customLayout(q){
+   if(!q||q[0]!==this.room)return;
+   const items=[],touched=new Set(),room=this.room;
+   for(const [u,id,x,y,rot,style] of q[4]){
+     const f=this.findHost(u);
+     if(!f||f.id!==id||touched.has(f)||f.room>=0&&f.room!==room)return;
+     items.push({...f,x,y,rot,style,room});touched.add(f)
+   }
+   if(!allowedRoom(items,room,...this.dims()))return;
+   return {items,touched,room,wall:q[2],floor:q[3],role:q[1],price:0,missing:[],issues:[]}
+ },
+ applyPlan(plan){
+   if(!plan||plan.room!==this.room||plan.issues.length||plan.price>state.gold||life.draft||Live.active||!saveAllowed||!Dream.space(state,plan.missing.length)||!allowedRoom(plan.items,this.room,...this.dims()))return false;
+   if([...plan.touched].some(f=>!this.list.includes(f)||f.room>=0&&f.room!==plan.room))return false;
+   const before=this.snapshot(),room=this.room,items=this.list.filter(f=>f.room===room||f.room===-1);
+   if(state.kitchen.table.some(i=>i>=0)&&items.some(f=>f.room===room&&furnishing[f.id][0]==='table'&&!plan.touched.has(f))){note('先收起餐桌上的料理');return false}
+   const old=[...plan.touched];let z=0;
+   for(const f of items)if(f.room===room)f.room=-1;
+   for(const v of plan.items){
+     const f=plan.missing.length?old.find(x=>x.id===v.id):old[z++];
+     if(f){Object.assign(f,{x:v.x,y:v.y,rot:v.rot,style:v.style,room});if(plan.missing.length)old.splice(old.indexOf(f),1)}
+     else{this.ensureId(v);this.list.push(v)}
+   }
+   state.gold-=plan.price;this.data.undo=before;
+   Object.assign(Villa.style(state.estate,room),{wall:plan.wall,floor:plan.floor});
+   state.dream.rooms[room].role=plan.role;
+   this.changed();return true
+ },
+ changed(){
+   life.bgKey=null;House.scene=null;House.selected=null;resetHomePosition();dirty=true;save();if(menu)closeMenu();refreshEstate();drawEstate()
+ },
+ preview(plan){
+   const [w,h]=this.dims(),W=w*18,H=h*18;
+   const pic=surface(W+8,H+74,({g,r,e})=>{
+     g.drawImage(roomFinish(this.room,plan,false,w,h,state.dream.rooms[this.room].trim),-4,0);
+     g.translate(4,69);
+     Haven.walls(g,{items:plan.items.map(f=>({f})),W,H,T:0,y:0},0);
+     const depth=f=>furnishing[f.id][0]==='rug'?-1:f.y+itemSize(f)[1];
+     for(const f of plan.items.slice().sort((a,b)=>depth(a)-depth(b))){
+       let img=furnishingArt(f),x=f.x*18,y=(f.y+itemSize(f)[1])*18;
+       e(x+img.width/2,y-2,img.width/2-1,3,'#682a3839');g.drawImage(img,x,y-img.height);
+       Haven.detail(g,null,f,x,y,img.width,0,false)
+     }
+     r(4*18,h*18-3,36,3,milk);
+
+   });
+   return '<img class="ihPreview" alt="房间试摆预览" src="'+pic.toDataURL()+'">'
+ }
+});
+
+</script>
+<script>
+// ideal-things.js
+'use strict';
+Object.assign(Haven,{
+ // Inventory changes are deferred to Live.settle. Movement and preview have no cost.
+ food(k){return k>=412&&k<444||[401,408,453,454].includes(k)||k>=800&&Object.keys(this.outputs).slice(0,29).includes(this.name(k-800))&&!['厨师机','发酵篮','手摇磨豆机','制冰机','蒸汽奶泡机'].includes(this.name(k-800))},
+ stockId(k){return k>=600?k-568:-1},
+ need(i){
+   if(i<12)return this.id(HouseFinds[i][4]);
+   if(i<44)return HouseFinds[i][4]==='砖砌烤箱'?this.id('砖砌烤箱'):11;
+   if(i<60)return this.id(HouseFinds[i][4]);
+   if(i<76)return this.id('首饰钳台');
+   return this.id('榉木工作台')
+ },
+ targets(id){
+   return this.list.filter(f=>f.room>=0&&f.id===id).sort((a,b)=>(a.room!==this.room)-(b.room!==this.room))
+ },
+ route(f,title,tool,art,apply,end,extra={}){
+   const index=this.list.indexOf(f);
+   if(!House.active||index<0||f.room<0||Live.active)return;
+   this.ensureId(f);
+   return Live.work({type:'home29',scene:'house',kinds:[furnishing[f.id][0]],havenExact:true,item:index,
+     title,tool,image:art,scale:1.8,span:128,height:88,caption:this.name(f.id),length:1.75,linger:1.15,
+     setup(a){a.target={x:a.station.x,y:a.station.y-14};a.center={x:(a.station.x+life.hero.x)/2,y:a.station.y};a.lift=15},
+     apply:a=>a.site===f&&this.list.includes(f)&&f.room>=0&&apply(a),
+     paint:(g,a,add)=>this.fx(g,a,add,f),
+     end:a=>{if(end)Live.close(()=>end(a));else Live.finish(a,a.result||title,a.msg||'',art)},
+     ...extra})
+ },
+ place(k,f,uid=0,source=-1){
+   const slot=this.free(f,k),o=this.thing(uid),pet=this.type(k)==='pet';
+   if(slot<0||o&&o[1]!==k||uid&&!o)return note('位置已变化，请重新选择');
+   const pay=k<200&&!o?this.decoPrice(k):0;
+   if(pay>state.gold)return note('金币不足');
+   const pic=this.objectArt(k),arrive=()=>this.route(f,(pet?'安置':'放下')+this.title(k),'offer',pic,a=>{
+     if(this.free(f,k)!==slot||state.gold<pay||!o&&this.items.length>=480||uid&&!this.thing(uid))return false;
+     if(!o){
+       if(k>=200&&k<305&&!this.dec(k-200))return false;
+       if(k>=600&&k<648){let id=k-568;if(!state.year.stock[id])return false;state.year.stock[id]--}
+       if(k===648){if(!this.data.snail)return false;this.data.snail--}
+       if(k>=305&&k<600||k>648)return false;
+       const v=this.add(k,f,slot,0,source<0&&k>=200&&k<212?k-200:source);if(!v)return false;
+       state.gold-=pay
+     }else{o[2]=this.ensureId(f);o[3]=slot}
+     a.result=this.title(k)+(pet?'住下了':'已摆好');a.gain=pet?'安家':'安置';a.words=pet?'慢慢来，我就在这儿。':'这里刚刚好。';
+     return pet?(HouseSpecies[k-600]?.[2]||'两只小触角慢慢伸出来了'):this.location(f)
+   },null,{carry:true,held:pic,heldSize:13,length:pet?2:1.15});
+   const from=this.host(o);
+   if(from&&from.room>=0&&from!==f)return this.route(from,'取下'+this.title(k),'carry',pic,()=>true,arrive,{length:.8,linger:.3});
+   return arrive()
+ },
+ decoPrice(k){return 2+Math.floor(k/10)%5+(k>=150?3:0)},
+ auxiliary(i){
+   if(i===3||i===6)return state.town.mats[0]>0?{wood:true}:null;
+   const id=[null,'发酵篮',null,null,null,null,null,null,'制冰机','陶艺拉坯机'][i];
+   const o=id&&this.items.find(q=>q[1]===800+this.id(id)&&q[2]===-1);
+   return o?{o}:null
+ },
+ bill(i,uid){
+   const f=this.thing(uid),stored=f&&f[1]===200+i;
+   const fee=i>=76?26:i<12&&!this.auxiliary(i)?2:i>=44&&i<76?1:0;
+   const have=v=>this.count(v)+(v===i&&stored?1:0);
+   let blocked='';
+   if(i>=100)blocked='遗物只供珍藏';
+   else if(i>=76){
+     const z=Math.floor((i-76)/2);
+     if(!state.frontier.wins[Realms.main(z)])blocked='尚未完成区域首胜';
+     else if(have(76+z*2)<3||have(77+z*2)<1)blocked='当地材料或珍宝不足'
+   }else if(!have(i))blocked='暂时没有这份材料';
+   if(!blocked&&state.gold<fee)blocked='金币还差 '+(fee-state.gold);
+   if(!blocked&&i<76&&this.items.length>=480&&!stored)blocked='请先腾出收藏空间';
+   if(!blocked&&i>=76&&!Dream.space(state))blocked='家具仓库已满';
+   return {blocked,fee,stored}
+ },
+ craft(i,uid,f){
+   const data=HouseFinds[i],o=this.thing(uid),from=this.host(o),pic=this.stockArt(i);
+   if(!f||f.id!==this.need(i)||this.bill(i,uid).blocked||uid&&!o)return note('请先检查所需材料和工位');
+   const produce=()=>this.route(f,'制作'+data[3],i<12?['touch','offer','gather','hammer','plant','carry','hammer','pour','season','hammer','touch','pour'][i]:i<44?'season':'hammer',pic,a=>{
+     const {blocked,fee,stored}=this.bill(i,uid);if(blocked||uid&&!this.thing(uid))return false;
+     if(i>=76){
+       const z=Math.floor((i-76)/2);
+       this.dec(76+2*z,3-(stored&&i%2===0?1:0));this.dec(77+2*z,1-(stored&&i%2===1?1:0));
+       const item=furniturePiece(128+z,z%6);this.ensureId(item);this.list.push(item);a.earned=item.uid;a.image=furnishingArt(item)
+     }else{
+       if(!stored&&!this.dec(i))return false;
+       const aux=i<12?this.auxiliary(i):null;
+       if(aux?.wood)state.town.mats[0]--;
+       if(aux?.o)this.take(aux.o)
+     }
+     if(stored)this.take(o);
+     state.gold-=fee;
+     if(i<76){const q=this.add(400+i,null,0,0,o?o[6]:i<12?i:-1);a.earned=q[0];a.image=this.objectArt(q[1])}
+     a.result=data[3]+'做好了';a.gain=data[3];a.fly=true;a.words='想好放在哪儿了吗？';
+     this.stamp(f);return data[7]
+   },a=>this.open(i>=76?'newf':'done',a.earned),{carry:true,held:pic,caption:data[6],length:2.65,linger:1.35,raw:i});
+   if(from&&from.room>=0&&from!==f)return this.route(from,'取出'+data[0],'carry',pic,()=>true,produce,{length:.8,linger:.3});
+   return produce()
+ },
+ touch(o){
+   const f=this.host(o);if(!f||f.room<0)return;
+   const [uid,k]=o,pet=this.type(k)==='pet',food=this.food(k),lamp=k===403;
+   if(k===406)return this.open('insert',uid);
+   const drink=k===409&&!o[4]&&this.items.find(q=>q[2]===-1&&!q[4]&&['手冲咖啡','叶纹拿铁','红茶','抹茶','鲜奶茶','热水'].includes(this.title(q[1])));
+   const wear=k>=460&&k<476||[140,141,142,143,144,145,146,147,148,149].includes(k)||/围巾|香水|甲油|手帕/.test(this.title(k));
+   const title=pet?['换一枝花','给住客喂食','放入新鲜叶片'][k===648?2:k>=624?0:1]:food?'尝一口':lamp?o[4]%2?'熄灭星光':'点亮星光':k===405?'轻拨风铃':k===411?'摇一摇':k===409?o[4]?'喝一口':'倒入'+(drink?this.title(drink[1]):'温水'):wear?'试一试':k===410?'抱住靠枕':k<200?'近看摆件':'拿起来看看';
+   this.route(f,title,food||k===409&&o[4]?'sip':pet?'season':k===409?'pour':'touch',this.objectArt(k),a=>{
+     if(!this.items.includes(o)||this.host(o)!==f)return false;
+     if(pet){o[4]=state.day;a.words='它认出你的脚步了。';a.result='照料好了';return HouseSpecies[k-600]?.[2]||'雨蜗牛把小小的触角探了出来'}
+     if(food){o[4]++;a.result=o[4]>=2?'吃完啦':'还留着一半';if(o[4]>=2){this.take(o);state.hp=Math.min(maxLife(state),state.hp+1)}return '慢慢咽下，嘴角还有一点香气。'}
+     if(k===409){
+       if(drink&&!this.items.includes(drink))return false;
+       if(!o[4]){if(drink)this.take(drink);o[4]=2;a.result=title;return '热气绕着杯口，赤金色的纹路亮了起来。'}
+       o[4]--;a.result=o[4]?'还剩半杯':'喝完了';return o[4]?'慢慢喝，杯子还是暖的。':'把空杯轻轻放回原来的位置。'
+     }
+     if(wear){this.data.wear=this.data.wear[0]===k?[]:[k,k%6];a.result=this.data.wear.length?'搭配好了':'换回原来的造型';return '在家里也可以有一点小小的仪式感。'}
+     if(k!==700)o[4]=(o[4]+1)%10000;
+     if(k>=200&&k<305){a.result=this.title(k);return HouseFinds[k-200][2]+' · '+HouseFinds[k-200][3]}
+     if(k===405||k===127||k===187)Dream.chime(3,0);
+     a.result=this.title(k);return k>=400&&k<476?HouseFinds[k-400][8]:k===700?'照片中是'+zones[this.data.album[o[4]]?.[0]||0][0]:'把它轻轻放回了原处。'
+   },null,{length:1.7,artifact:k})
+ },
+ takeBack(o,toBag=false){
+   const f=this.host(o),k=o[1];
+   const commit=()=>{if(!this.items.includes(o))return false;if(toBag)return this.returnToBag(o);o[2]=-1;o[3]=0;return '留在收纳里，随时可以重新摆放'};
+   if(f&&f.room>=0)return this.route(f,toBag?'取回背包':'先收好','carry',this.objectArt(k),commit);
+   if(commit()){this.report('已经取回');this.open('stored')}
+ },
+ release(o){
+   const f=this.host(o),k=o[1];
+   if(!f||f.room<0||k<600||k>648)return;
+   this.route(f,'带去放归','carry',this.objectArt(k),()=>true,()=>{
+     leaveEstate();
+     Live.work({scene:'forest',type:'return29',title:'回到林间',tool:'offer',image:this.objectArt(k),length:1.9,carry:true,held:this.objectArt(k),
+      setup(a){a.target={x:state.x+12,y:state.y}},
+      apply:a=>{if(!this.items.includes(o))return false;this.take(o);a.result='下次再见';return '相遇的记录会留在手账里'},
+      paint:(g,a,add)=>add(state.y+12,()=>spriteOf(g,a.image,state.x+40*a.progress,state.y-12-20*Math.sin(a.progress*2),14,14))})
+   })
+ }
+});
+
+</script>
+<script>
+// ideal-life.js
+'use strict';
+Object.assign(Haven,{
+ // All clips are compact scene parameters. No device camera or external media.
+ frame(){
+   const s=state,h=House.active,v=h?this.friend(this.room)?.id:s.fable.escort>=0?s.fable.escort:s.town.walk;
+   return [s.zone,s.day,Math.floor(s.minutes/60),Year.weather(s),v??-1,h?this.room:-1,Year.season(s),s.look.slice(0,3).reduce((z,k)=>z*4+k,0)]
+ },
+ friend(room){return House.active&&!House.private(room)?House.residents().guest.find(v=>v.room===room&&!v.hidden&&!v.tunnel):null},
+ slide(g,clip,x,y,w,h,t=0){
+   if(!clip)return;
+   const [zone,day,hour,weather,pal,room,season,hair]=clip;
+   g.save();g.translate(round(x),round(y));g.scale(w/80,h/43);
+   g.beginPath();g.rect(0,0,80,43);g.clip();
+   const r=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(round(x),round(y),w,h)},bright=hour>=6&&hour<18;
+   r(0,0,80,43,bright?['#8cdcf2','#98e3df','#ffbb88','#c4d9ec'][season]:'#454071');
+   r(53,5,8,7,bright?gold:milk);r(0,25,80,18,room>=0?'#ba785a':['#87c76b','#dcb753','#5ab5ce','#8168aa','#68875b','#559dba','#eb9050','#e4bf72','#cde4f2','#c66154','#96cf93','#63528b'][zone]);
+   for(let j=0;j<5;j++){
+     let u=(zone*7+j*19+3)%80;
+     if(room>=0){r(u,15,10,12,'#8d4f44');r(u+1,16,8,8,'#ffe2a6')}
+     else{r(u,16,3,12,ink);for(let i=0;i<3;i++)r(u-6+2*i,17-4*i,15-i*4,6,['#f597ac','#44805e','#d56b3c','#eaf8ff'][season])}
+   }
+   const look=[hair>>4&3,hair>>2&3,hair&3];
+   spriteOf(g,heroFrame(look,'right','walk',Math.floor(t*7)%8,false,false),32+Math.sin(t*2)*3,40,21,29);
+   if(pal>=0){spriteOf(g,Town.personSprite(pal,Math.floor(t*6)%4,0,weather>0,-1),52+Math.sin(t*2+1)*3,39,25,28)}
+   if(weather>0)for(let i=0;i<14;i++)r((i*13+round(t*5))%80,(i*19+round(t*16))%43,1,weather===6?1:3,'#ffffff9c');
+   g.restore()
+ },
+ filmCard(i){
+   const a=this.data.album[i];return surface(80,43,({g})=>this.slide(g,a,0,0,80,43))
+ },
+ snap(f){
+   if(Live.active||life.draft||!saveAllowed)return;
+   if(this.data.album.length>=24)return note('相册已满，先整理未使用的片段');
+   const s=this.frame(),house=House.active;
+   const pic=surface(80,43,({g})=>this.slide(g,s,0,0,80,43));
+   Live.work({...(house&&f?{kinds:[furnishing[f.id][0]],havenExact:true,item:this.list.indexOf(f)}:{}),scene:house?'house':'forest',title:'拍下这一刻',type:'capture29',tool:'offer',image:pic,held:furnishingArt(furniturePiece(this.id('随身手机'),0)),length:1.15,
+     setup(a){a.target=house?life.hero:{x:state.x,y:state.y}},
+     paint(g,a,add){const v=a.target;add(v.y+20,()=>{g.fillStyle=milk;g.fillRect(v.x-29,v.y-66,58,32);g.drawImage(pic,round(v.x-27),round(v.y-64),54,28)})},
+     apply:a=>{this.data.album.push(s);a.result='已拍下 · '+(house?Dream.label(s[5]):zones[s[0]][0]);return '回家在剪辑电脑上编排镜头，或直接打印照片。'}
+   })
+ },
+ handles(f){return f.id>=152||['炼金桌','小提琴','红茶壶'].includes(this.name(f.id))||this.habitats.includes(this.name(f.id))||this.stands.includes(this.name(f.id))||this.kept(f)},
+ action(f){
+   const n=this.name(f.id);
+   if(this.kept(f))return this.habitats.includes(n)?'观察住客':'看看'+this.title(this.hosted(f)[0][1]);
+   if(this.habitats.includes(n))return '安置住客';
+   if(this.stands.includes(n))return '摆放收藏';
+   return this.handles(f)?this.defs.get(f.id)?.[2]:null
+ },
+ use(i){
+   const f=this.list[i];if(!f||f.room<0)return;
+   this.ensureId(f);
+   const n=this.name(f.id);
+   if(this.habitats.includes(n)||this.stands.includes(n)||this.kept(f))return this.open('shelf',f.uid);
+   return this.perform(f)
+ },
+ supply(n){
+   const sources={'手冲架':['手摇磨豆机'],'拉花台':['手冲架','蒸汽奶泡机'],'发酵篮':['厨师机'],'华夫饼机':['厨师机'],'裱花转台':['发酵篮'],'旋盖封瓶机':['果酿罐'],'编织架':['毛线收纳架'],'蜡烛制作台':['干花晾架'],'贴纸收纳册':['绘图平板']};
+   const v=(sources[n]||[]).map(s=>this.items.find(o=>o[2]===-1&&o[1]===800+this.id(s)&&!o[4]));
+   return v.length&&v.every(Boolean)?v:[]
+ },
+ perform(f,mode=''){
+   if(!f||f.room<0)return;
+   const n=this.name(f.id),d=this.defs.get(f.id),id=f.id,i=this.list.indexOf(f);
+   if(n==='随身手机'||n==='数码相机'||n==='手机拍摄支架')return this.snap(f);
+   if(n==='剪辑电脑'&&!mode){this.cut=[];return this.open('cut',this.ensureId(f))}
+   if(n==='口袋照片打印机'&&!mode)return this.open('print',this.ensureId(f));
+   if(this.habitats.includes(n))return this.open('animals',this.ensureId(f));
+   if(this.stands.includes(n))return this.open('raw',this.ensureId(f));
+   if(!mode&&/装配台|压花夹|穿绳板|木工夹具|玻璃熔制炉|星尘摇瓶座|首饰钳台|花艺台|陶窑|微景玻璃瓶|手摇刨冰器|缝纫机/.test(n))return this.open('recipes',this.ensureId(f));
+   if(id<152&&n!=='炼金桌'&&n!=='小提琴'&&n!=='红茶壶')return House.use(i,true);
+   if(!d)return;
+   const cast=this.friend(f.room),media=n==='投影仪'||n==='电子相框'||n==='回忆投片灯',music=/音箱|耳机|唱|鼓|小提琴|冥想铃|收音机|唱片/.test(n);
+   const play=/游戏机|街机|飞镖|足球|舞蹈机|节拍|踏板/.test(n),move=/跑步|单车|跳绳|划船|哑铃|舞|瑜伽|拉伸|普拉提|沙袋|呼啦|椭圆|弹力带/.test(n);
+   const relax=/沙发|按摩|休闲|泡脚|暖|冥想|摇椅|吊篮|泡沫|洗发|护肤/.test(n);
+   const preview=this.data.film.length?this.data.film.slice():this.data.album.slice(0,3).map((_,i)=>i);
+   const pic=furnishingArt(f);
+   const paintTool=move?'walk':relax?'rest':music?'play':/机|台|架/.test(n)?'touch':'offer';
+   const toggle=/灯$|窗帘|遮光帘|空调|电风扇|净化器|加湿器|室内喷泉|扩散器/.test(n);
+   const print=n==='口袋照片打印机',instant=n==='拍立得相机';
+   const product=print||instant?700:this.outputs[n]?800+id:null;
+   const ingredients=product?this.supply(n):[];
+   if(product&&!mode&&ingredients.length)return this.open('supply',this.ensureId(f));
+   const reuse=mode==='reuse';
+   if(reuse&&!ingredients.length)return note('请先检查收纳里的用料');
+   const fee=product&&!reuse?1:0;
+   if(product&&(state.gold<fee||!reuse&&this.items.length>=480))return note(state.gold<fee?'需要 1 金购买基础耗材':'收纳已满');
+   const film=mode==='cut',clips=this.cut?.slice()||[];
+   if(film&&!clips.length)return note('请先选一个镜头');
+   const lens=instant?this.frame():null;
+   if(instant&&this.data.album.length>=24)return note('相册已满');
+   const companion=cast&&preview.some(j=>this.data.album[j]?.[4]===cast.id);
+   const interaction=play?{interactive:true,timed:true,strokes:3,verb:'跟拍',guide:'点三下跟着节拍练习'}:{};
+   return this.route(f,d[2],paintTool,pic,a=>{
+     if(product&&(state.gold<fee||!reuse&&this.items.length>=480))return false;
+     if(reuse&&ingredients.some(o=>!this.items.includes(o)||o[2]!==-1))return false;
+     const w=this.stamp(f);a.result=n+' · '+d[2];a.endPose=relax?'sit':'cheer';
+     if(move){this.data.track=[...this.data.track.slice(-11),id];a.gain='舒展开啦'}
+     if(film){this.data.film=clips;this.data.view=0;a.result='旅行短片 · '+clips.length+' 个镜头'}
+     if(toggle){f.on=!f.on;a.result=n+(f.on?'已开启':'已关闭')}
+     if(media)this.data.view=(this.data.view+1)%Math.max(preview.length,1);
+     if(music)Dream.chime(w[2]%7,0);
+     if(/梳|美甲|发型|美容|吹风|卷发|喷香|提包/.test(n))this.data.wear=[id,w[2]%6];
+     if(product){
+       const v=instant?this.data.album.push(lens)-1:print?Number(mode):0;
+       if(reuse)for(const o of ingredients)this.take(o);
+       state.gold-=fee;
+       const q=this.add(product,null,0,v);a.earned=q[0];a.image=this.objectArt(product);a.fly=true;
+       a.result=this.title(product)+'做好了'
+     }
+     if(cast&&this.friend(f.room)?.id===cast.id){
+       const msg=media&&companion?'原来那天我跑得这么急呀。':d[5]?.startsWith(Town.people[cast.id].name)?d[5].slice(Town.people[cast.id].name.length):move?'下一次我们还一起练吧。':media?'坐在这里看刚刚好。':music?'这个节拍我记住了。':'我也喜欢这里。';
+       a.words=msg;a.speaker=cast;this.data.moments.unshift([cast.id,id,state.day]);this.data.moments.length=Math.min(12,this.data.moments.length)
+     }
+     return film?'可在投影仪上放映':play?'连中三拍，脚下开出小花。':toggle&&!f.on?'房间又安静了下来。':d[4]
+   },product?a=>this.open('done',a.earned):null,{
+     ...interaction,clipList:media?preview:null,cutList:film?clips:null,media,music,move,relax,play,
+     caption:d[3]+(fee?' · 耗材 1 金':reuse?' · '+ingredients.map(o=>this.title(o[1])).join('、'):''),length:media?Math.max(4,preview.length*2.3):play?.75:move?4.6:relax?3:2.1,
+     update(a){
+       if(a.phase!=='working')return;
+       const t=a.motion,u=a.progress;
+       if(a.music&&!a.noteAt||a.music&&t>a.noteAt){Dream.chime((id+Math.floor(t*3))%7,0);a.noteAt=t+.37}
+       if(a.move){
+         const run=/跑步|单车|划船|椭圆/.test(n),yy=/瑜伽|普拉提|把杆/.test(n);
+         a.dirFixed=run?'right':'down';a.depth=a.station.y+3;
+         if(run||/瑜伽垫|舞蹈机|踏板|普拉提床/.test(n)){
+           const blend=Math.min(1,Math.min(u,1-u)*8);
+           a.shiftX=(a.station.x-life.hero.x)*blend;a.shiftY=(a.station.y-life.hero.y-12)*blend
+         }
+         a.pose=yy?Math.sin(t*3)>0?'offer':'rest':/哑铃|弹力带|沙袋/.test(n)?'hammer':'walk';
+         if(!run&&!/瑜伽垫|舞蹈机|踏板|普拉提床/.test(n))a.shiftX=Math.sin(t*4)*1.5;a.frame=Math.floor(t*(run?14:7))%8;
+         if(/跳绳|舞/.test(n))a.shiftY=-Math.abs(Math.sin(t*5))*6
+       }
+     },done(a){a.shiftX=a.shiftY=0;a.depth=undefined}
+   })
+ },
+ fx(g,a,add,f){
+   if(a.phase!=='working')return;
+   const z=a.station,u=a.progress||0,t=a.motion,n=this.name(f.id),x=z.x,y=z.y-16,v=life.hero;
+   add(z.y+2,()=>{
+     const {e,r,l,star}=Perform.brush(g),tone=this.dye[f.id%6];
+     if(a.media||a.cutList){
+       let ids=a.clipList||a.cutList,j=ids[Math.floor(u*ids.length*.999)%Math.max(1,ids.length)];
+       const clip=this.data.album[j]||[0,1,16,1,-1,-1,0,9],X=x-39,Y=y-54;
+       g.fillStyle='#fff8c733';g.beginPath();g.moveTo(x,y);g.lineTo(X,Y);g.lineTo(X+78,Y);g.fill();
+       r(X-2,Y-2,82,45,ink);this.slide(g,clip,X,Y,78,41,t);r(X,Y+40,78*u,1,gold);return
+     }
+     if(a.raw!==undefined||a.artifact!==undefined||a.earned){
+       const k=a.artifact??(u<.54?200+a.raw:400+a.raw);
+       if(k===409){
+         for(let j=0;j<3;j++){r(x-5+(j*4),y-14+u*5,2,2,'#ff994f');e(x-6+j*6+Math.sin(t*4+j),y-20-((t*8+j*3)%13),2,3,'#fff8da95')}
+       }
+       if(k===403&&u>.44)this.glow(g,x,y,t);
+       if(k===411||k===456)for(let i=0;i<12;i++)r(x-8+i*1.4,y-16+((i*11+t*14)%16),1,1,milk);
+       const art=k>=476&&k<500?furnishingArt(furniturePiece(128+Math.floor((k-476)/2),0)):this.objectArt(k);
+       spriteOf(g,art,x,y-Math.sin(u*3.14)*6,18,18);
+       if(u>.52)for(let k=0;k<5;k++)star(x+Math.cos(k*5)*16,y-8+Math.sin(k*5+t)*9,milk,1);
+     }else if(/磨豆|手冲架|奶泡|拉花|奶茶|冲泡|泡水|茶壶|咖啡/.test(n)){
+       r(x-6,y-7,12,9,ink);r(x-5,y-6,10,7,milk);e(x,y-6,5,2,'#97543f');
+       for(let j=0;j<8;j++){let u1=(t*2+j*.13)%1,X=x+Math.sin(t*5)*3;
+         if(n.includes('磨豆'))e(x+Math.sin(j)*4,y-17+10*u1,1,1,'#753a35');
+         else r(X,y-18+11*u1,2,2,/奶泡|拉花/.test(n)?milk:gold)
+       }
+       if(u>.6){for(let i=-2;i<3;i++)e(x+i,y-6+Math.sin(i*2),1,1,milk)}
+
+     }else if(a.move||a.play){
+       for(let j=0;j<6;j++){let q=(t*18+j*5)%30;r(x-15+q,y+10,3,1,j%2?milk:tone)}
+       if(/绳|呼啦/.test(n)){g.strokeStyle=tone;g.beginPath();g.ellipse(v.x,v.y-8,17,Math.abs(Math.cos(t*5))*12+1,0,0,Math.PI*2);g.stroke()}
+       if(/哑铃/.test(n))for(let d of [-1,1]){const X=v.x+d*11,Y=v.y-12+Math.sin(t*5)*5;r(X-5,Y,10,2,ink);for(let m of [-5,3])r(X+m,Y-2,3,6,tone)}
+       if(a.play)e(x-12+24*u,y-6-Math.sin(u*3.14)*12,3,3,gold)
+     }else if(a.music){
+       for(let i=0;i<3;i++){let X=x+Math.sin(i*2+t)*9,Y=y-((t*11+8*i)%27);e(X,Y,2,1,tone);r(X+2,Y-6,1,6,milk);r(X+2,Y-6,3,1,milk)}
+     }else if(a.relax||/雾|吹风|蒸|泡|香/.test(n)){
+       for(let i=0;i<7;i++)e(x+Math.sin(t*2+i*5)*11,y-((t*9+i*7)%26),1+i%3,2,'#fffce697')
+     }else if(/扫地机器人/.test(n)){
+       const R=House.rooms[f.room],a0=House.nearest(R,z.x,z.y),dest=R.free[Math.floor(R.free.length*.3)],route=roomPath(R.grid,a0,dest);
+       if(route.length){const pt=House.cell(R,route[Math.floor(Math.sin(Math.PI*u)*(route.length-1))]);e(pt.x,pt.y,7,4,ink);e(pt.x,pt.y-1,6,3,milk);r(pt.x-2,pt.y-2,4,1,tone)}
+     }else if(/洗衣|烘干|转|车/.test(n)){for(let j=0;j<8;j++)e(x+Math.sin(t*6+j)*6,y+Math.cos(j+t*6)*6,1,1,j%2?milk:tone)}
+     else if(this.outputs[n]){spriteOf(g,this.objectArt(800+f.id),x,y-5,8+u*12,8+u*12);star(x+7,y-9,milk,2)}
+     else{for(let j=0;j<4;j++)star(x+Math.cos(t*2+j*1.5)*12,y-6+Math.sin(t*2+j*1.5)*8,tone,1+(j%2))}
+   })
+ }
+});
+
+</script>
+<script>
+// ideal-panel.js
+'use strict';
+Object.assign(Haven,{
+ titles:{supply:'选用料',insert:'装进相框',main:'我家',rooms:'挑房间',sets:'选套装',preview:'试摆',swap:'换一件',saved:'我的布置',restore:'恢复布局',goods:'添置',piece:'选家具',spot:'选位置',decor:'挑软装',raw:'收藏室',rawOne:'看材料',build:'去制作',recipes:'选配方',newf:'做好的家具',done:'做好了',stored:'收纳',item:'看实物',mount:'放到哪儿',shelf:'身边物品',animals:'安置生物',pet:'看住客',release:'放归',book:'生活手账',cut:'剪辑',print:'印相片',all:'家具目录',swapList:'替换',confirm:'确认布置',move:'从别处搬来'},
+ open(key='main',...args){
+   if(life.draft||Live.active||!House.active)return note('请先进入家中，结束当前活动');
+   if(menu!=='ideal'||key==='main'){
+     this.stack=[['main']];this.custom=[];this.pending=null;this.focusHost=0;this.rawTab=0;this.browseRoom=this.role
+   }
+   if(key==='build'||key==='mount')this.pending=[key,...args];
+   if(key!=='main'){
+     const at=this.stack.findIndex(a=>a[0]===key);
+     if(at>=0)this.stack.splice(at);
+     this.stack.push([key,...args]);if(this.stack.length>4)this.stack.splice(1,1)
+   }
+   if(menu!=='ideal')openMenu('ideal');else paintPanel(true)
+ },
+ back(){if(this.stack.length>1){this.stack.pop();paintPanel(true)}else closeMenu()},
+ panelHead(){
+   $('#crumbs').hidden=true;$('#easeBack').hidden=true;
+   $('#panelTitle').innerHTML=ic('home')+'理想之家'
+ },
+ b:(text,cmd,main=false,off=false)=>act(text,'ih '+cmd,main?'primary':'',off),
+ bar:(...btn)=>'<div class="ihBar">'+btn.join('')+'</div>',
+ grid:(...btn)=>'<div class="ihGrid">'+btn.join('')+'</div>',
+ img:i=>illustration(furnishingArt(furniturePiece(i,1)),'objectArt'),
+ panel(){
+   const b=this.b,bar=this.bar,grid=this.grid,d=this.data,stack=this.stack,[key,x=0,y=0,z=0,q=0]=stack.at(-1),room=this.room,t=this.role,role=Dream.label(room);
+   const crumbs=stack.map(([k,i],j)=>b(k==='main'?'我家':k==='sets'?Dream.names[i]+'套装':this.titles[k], 'back '+j,j===stack.length-1)).join('<i>›</i>');
+   const go=(label,k,h=false,off=false)=>b(label,'show '+k,h,off);
+   const placeholder=msg=>box(msg);
+   const mount=(k,id=0)=>go(this.type(k)==='pet'?'选择住处':'拿去摆放','mount '+k+' '+id,true);
+   const entry=(i,j)=>{let v=this.count(i);return row(illustration(this.stockArt(i)),HouseFinds[i][0]+' ×'+v,HouseFinds[i][3],go('看用途','rawOne '+i,!!v))};
+   const showItem=o=>row(illustration(this.objectArt(o[1])),this.title(o[1]),this.location(this.host(o)),go('看看',(this.type(o[1])==='pet'?'pet ':'item ')+o[0]));
+   const catalog=i=>{const n=this.name(i),def=this.defs.get(i),f=this.available(i),at=this.targets(i)[0],cost=this.cost(i);
+     return row(this.img(i),n,def?.[2]||furnishing[i][6]||'布置房间',go(f?.room===room?'使用':f?'取出':at?'搬来':this.onlyMade(i)||i>=128&&i<152?'制作':cost?cost+' 金':'领取','piece '+i,!!f))};
+   const placeList=k=>this.list.filter(f=>this.free(f,k)>=0).sort((a,b)=>(a.room!==room)-(b.room!==room)||(b.uid===this.focusHost)-(a.uid===this.focusHost));
+   let html='';
+   if(key==='main'){
+     html=box('<b>'+Dream.floors[Dream.pos(room)]+' · '+role+'</b><small>　'+this.dims().join(' × ')+'</small>'+
+       bar(go('给'+role+'添置家具','goods '+t,true))+
+       grid(go('整套布置','sets '+t),go('换房间用途','rooms'),go('软装小物','decor'),go('我的布局','saved')))+
+       '<h3>这次带回了什么</h3>'+grid(go('实物收藏','raw'),go('安置小动物','animals'),go('物品收纳','stored'),go('生活手账','book'))+
+       bar(go('查看全部家具','all'),b('拍一段回忆','snap'))+
+       (state.day===1&&!this.items.length?box('第一件手作 · 清晨在花语森林收集晨露花瓣，用压花夹做一枚书签。'+bar(go('看晨光书签','rawOne 0'),go('领取采集托盘','piece '+this.id('采集托盘')))):'')+
+       (d.undo?.[0]===room?bar(go('预览上一次布局','restore -1')):'')
+   }else if(key==='rooms'||key==='all'){
+     html=box(key==='rooms'?'选择喜欢的用途，可先看三套布置。只换门牌会保留屋内物品。':'按房间看家具，也能把不同房间的家具摆在一起。')+
+       grid(...Dream.names.map((n,i)=>go(n,(key==='all'?'goods ':'sets ')+i,i===t)))
+   }else if(key==='sets'){
+     html=bar(go('更多房间','rooms'),x===t?go('单独添置','goods '+x):b('只换门牌','role '+x))+
+       this.sets[x].map((name,m)=>{
+         const p=this.quote(x,m);
+         return box('<b>'+name+'</b>'+this.preview(p)+'<small>'+this.anchors[x][m].join(' · ')+'</small>'+bar(b('试摆这套 · '+p.items.length+' 件','choose '+x+' '+m,true)))
+       }).join('')
+   }else if(key==='preview'){
+     const p=this.quote(x,y,this.part,this.custom);this.plan=p;
+     html=box('<b>'+this.sets[x][y]+'</b>　'+p.items.length+' 件'+this.preview(p)+
+       bar(...['完整','先买主件','只用已有'].map((l,j)=>b(l,'part '+j,this.part===['full','base','owned'][j])))+
+       '<p>复用 '+p.touched.size+' 件 · 缺 '+p.missing.length+' 件 · '+cost(p.price)+'</p>'+
+       '<small>'+(p.issues.join(' · ')||'旧家具和摆件都保留，多出的收回仓库。')+'</small>'+
+       (p.skip.length?'<p>空间不足，略过'+p.skip.map(i=>this.name(i)).join('、')+'</p>':'')+
+       bar(go('替换单件','swap'),go('确认清单','confirm',true,!!p.issues.length)))+
+       '<h3>放进房间的家具</h3><div class="ihTags">'+p.items.map(f=>'<span>'+this.name(f.id)+'</span>').join('')+'</div>'
+   }else if(key==='confirm'){
+     const p=this.plan;
+     html=box('<b>'+this.sets[p.role][p.m]+'</b>'+this.preview(p)+'<p>只购买缺少的 '+p.missing.length+' 件</p>'+p.missing.map(i=>this.name(i)+' '+this.cost(i)+'金').join('、')+
+       '<p>复用 '+p.touched.size+' 件，房间用途将改为'+Dream.names[p.role]+'。剩余家具连同摆件归仓。可恢复原布局，已购买的家具仍会保留。</p>'+
+       bar(b('返回修改','resumePlan'),b(p.price>state.gold?'还差 '+(p.price-state.gold)+' 金':p.price?'购买并布置 '+p.price+' 金':'直接布置','apply',true,p.price>state.gold)))
+   }else if(key==='swap'){
+     html=this.plan.items.map((f,i)=>row(this.img(f.id),this.name(f.id),'位置 '+(f.x+1)+' · '+(f.y+1),go('换一件','swapList '+i))).join('')
+   }else if(key==='swapList'){
+     const ids=[...new Set([...this.group[this.plan.role],...this.group[t],...this.list.filter(f=>f.room===room||f.room<0).map(f=>f.id),2,5,6,7,9,14,17,20,21,27,35])];
+     html=bar(b('这一件先不放','swap '+x+' -1'))+ids.filter(i=>!Dream.protected(i)&&!(i>=128&&i<152)&&!this.onlyMade(i)).map(i=>row(this.img(i),this.name(i),this.available(i)?'已有':this.cost(i)+' 金',b('换上','swap '+x+' '+i))).join('')
+   }else if(key==='saved'||key==='restore'){
+     if(key==='saved')html=bar(b('保存现在的布局','remember',true,d.saves.length>=12))+
+       (d.undo?.[0]===room?bar(go('上一次布局','restore -1')):'')+
+       d.saves.map((a,j)=>box('<b>布局 '+(j+1)+' · '+Dream.names[a[1]<0?Dream.role(a[0]):a[1]]+'</b><p>'+a[4].length+' 件 · '+Dream.floors[Dream.pos(a[0])]+'</p>'+bar(go('预览','restore '+j,false,a[0]!==room),b('移除记录','forget '+j)))).join('');
+     else{const plan=this.customLayout(x===-1?d.undo:d.saves[x]);html=plan?this.preview(plan)+bar(b('恢复这套布局','restore '+x,true)):box('先把已搬往其他房间的原家具收回仓库。若原家具已售出，请选择其他布局。')}
+   }else if(key==='goods'){
+     let ids=this.group[x].slice(),name=Dream.names[x];
+     const needed=[];for(let j=0;j<48;j++)if(state.year.stock[32+j]&&!placeList(j+600).length)needed.push(this.id(HouseSpecies[j][1]));
+     if(this.count(3))needed.push(this.id('晶灯装配台'));
+     const own=ids.filter(i=>this.available(i)?.room===-1).sort((i,j)=>this.list.lastIndexOf(this.available(j))-this.list.lastIndexOf(this.available(i)));
+     ids=[...new Set([...own,...needed.filter(i=>ids.includes(i)),...ids])];
+     html=bar(go('换分类','all'),go('整套布置','sets '+x))+'<h3>'+name+' · 优先推荐</h3>'+ids.slice(0,3).map(catalog).join('')+
+       (ids.length>3?'<h3>更多选择</h3>'+ids.slice(3).map(catalog).join(''):'')+
+       (x===t&&needed.some(i=>!ids.includes(i))?'<h3>为收获找个位置</h3>'+[...new Set(needed.filter(i=>!ids.includes(i)))].slice(0,2).map(catalog).join(''):'')
+   }else if(key==='piece'||key==='newf'){
+     const id=key==='newf'?this.findHost(x)?.id:x,n=this.name(id),def=this.defs.get(id),stock=this.list.find(f=>f.room===-1&&f.id===id),at=this.targets(id),locked=this.onlyMade(id)||id>=128&&id<152;
+     this.pickId=id;
+     html=box(row(this.img(id),n,furnishing[id].slice(2,4).join(' × ')+' 格 · '+(def?.[2]||'摆放'))+
+       '<p>'+(def?.[3]||'按选好的位置摆放')+'</p><small>'+(def?.[4]||'')+'</small>')+
+       at.map(f=>bar(b('去'+Dream.label(f.room)+'使用','visit '+this.ensureId(f),true),f.room!==room?go('搬到这里','spot '+id+' '+f.uid):'')).join('')+
+       (stock?bar(go('取出已有 · 试摆','spot '+id+' '+this.ensureId(stock),true)):'')+
+       (locked?bar(go('看制作材料','rawOne '+(this.onlyMade(id)?id===this.id('星辉床头灯')?3:5:76+(id-128)*2))):this.cost(id)||!at.length&&!stock?bar(go((this.cost(id)?this.cost(id)+' 金':'免费领取')+' · 先试摆','spot '+id,true)):'')+
+       (key==='newf'?bar(b('先收好','close')):'')
+   }else if(key==='spot'){
+     const old=this.findHost(y),fee=old?0:this.cost(x),items=this.list.filter(f=>f.room===room&&f!==old),v=old?{...old}:furniturePiece(x,0);
+     v.room=room;v.rot=z;const [w,h]=this.dims(),pos=this.fit(items,v,[[1,0],[w-1,0],[w/2,h/2],[1,h-1],[w-1,h-1]][q][0],[[1,0],[w-1,0],[w/2,h/2],[1,h-1],[w-1,h-1]][q][1]);
+     this.spot=pos?{v:Object.assign(v,pos),fee,old}:null;
+     html=box('<b>'+this.name(x)+'</b>　'+(old?'已有':cost(fee))+
+       (pos?this.preview({items:items.concat(v),...Villa.style(state.estate,room)}):'<p>这里没有足够空位，试试旋转或在装修中腾出空间。</p>')+
+       bar(b('换位置','cycle 1'),b('旋转','cycle 2'))+bar(b('取消','prev'),b(fee>state.gold?'还差 '+(fee-state.gold)+' 金':fee?'购买并放下':'放在这里','install',true,!pos||state.gold<fee)))+
+       '<small>确定以后还可以在装修里拖到任意空位。</small>'
+   }else if(key==='decor'){
+     const tags='抱枕 花卉 杯碗 玩偶 相框 绿植 香烛 书信 晶石 小罐 提包 编篮 模型 甜品 配饰 地毯 挂画 窗帘 悬饰 织物'.split(' ');
+     html='<div class="ihCats">'+tags.map((n,i)=>go(n,'decor '+i,i===x)).join('')+'</div><div class="ihTiles">'+HouseOrnaments.slice(x*10,x*10+10).map((name,j)=>{const k=x*10+j;return go(illustration(this.ornament(k))+'<small>'+name+' · '+this.decoPrice(k)+' 金</small>','mount '+k)}).join('')+'</div>'
+   }else if(key==='raw'){
+     const tags=['地图特产','四季作物','野外采集','季节矿石','区域材料','区域珍宝','寻宝遗物'];
+     this.focusHost=x;const list=HouseFinds.map((a,i)=>i).filter(i=>HouseFinds[i][1]===tags[this.rawTab]).sort((a,b)=>+!!this.count(b)-+!!this.count(a));
+     html=bar(go('我的藏品','stored'),go('添置展柜','goods 16'))+'<div class="ihCats">'+tags.map((n,i)=>b(n,'rawtab '+i,i===this.rawTab)).join('')+'</div>'+list.map(entry).join('')
+   }else if(key==='rawOne'||key==='build'){
+     const a=HouseFinds[x],o=this.thing(y),bill=this.bill(x,y),need=this.need(x),st=this.targets(need),have=this.count(x);
+     html=box(row(illustration(this.stockArt(x)),a[0],a[2])+'<small>背包 '+have+' · 收藏 '+this.items.filter(o=>o[1]===200+x).length+'</small><p><b>'+a[3]+'</b>　'+a[5]+'</p>'+a[8]+
+      (x<100?'<small>工位 · '+this.name(need)+(bill.fee&&x<76?'　补齐辅料 '+bill.fee+' 金':'')+'</small>':'')+(bill.blocked?'<p>'+bill.blocked+'</p>':''));
+     if(key==='rawOne')html+=(x<100?bar(go(o?'取下这一件来做':'去制作','build '+x+' '+y,true,!!bill.blocked)): '')+
+       (o?'':bar(go('放进收藏室','mount '+(200+x),false,!have)))+box(a[9]+(x<12?bar(b('兑换两份','exchange '+x,false,have<2)):'')+'<small>'+a[10]+'</small>');
+     else html=(html+(!st.length?bar(go('添置'+this.name(need),'piece '+need,true)):st.map(f=>bar(b('去'+Dream.label(f.room)+' · '+this.name(need)+'制作','craft '+x+' '+y+' '+this.ensureId(f),true,!!bill.blocked))).join('')))
+   }else if(key==='supply'){
+     const f=this.findHost(x),n=this.name(f.id),supplies=this.supply(n);
+     html=box(row(this.img(f.id),this.outputs[n],'收纳里正好有可用的材料。')+
+       supplies.map(o=>row(illustration(this.objectArt(o[1])),this.title(o[1]),'消耗 1 份')).join('')+
+       bar(b('用这些制作','supply '+x+' 1',true,!supplies.length),b('另买原料 · 1 金','supply '+x+' 0')))
+   }else if(key==='insert'){
+     html=d.album.map((v,i)=>row(illustration(this.filmCard(i)),zones[v[0]][0],'第 '+v[1]+' 天',b('放这张','insert '+x+' '+i,true))).join('')||box('还没有相片。'+bar(b('现在拍一段','snap')));
+     if(this.thing(x)?.[4])html+=bar(b('取出相片','insert '+x+' -1'))
+   }else if(key==='recipes'){
+     const f=this.findHost(x),ids=HouseFinds.map((_,i)=>i).filter(i=>this.need(i)===f.id&&i<100);
+     html=(this.outputs[this.name(f.id)]?bar(b(this.defs.get(f.id)[2]+' · 1金','baseuse '+x)):'')+ids.map(entry).join('')
+   }else if(key==='stored'){
+     html=bar(go('收集材料','raw'),go('安置生物','animals'))+(this.items.length?this.items.slice().reverse().sort((a,b)=>(a[2]!==-1)-(b[2]!==-1)).map(showItem).join(''):box('收好或摆出的东西都会记在这里。先去看看材料吧。'))
+   }else if(key==='mount'){
+     const o=this.thing(y),f=this.host(o),a=placeList(x).filter(q=>q!==f),pet=this.type(x)==='pet';
+     const name=pet?(x===648?'苔藓小居':HouseSpecies[x-600][1]):'采集托盘',id=this.id(name);
+     html=box(row(illustration(this.objectArt(x)),this.title(x),x<200&&!y?'确认摆放扣 '+this.decoPrice(x)+' 金':pet?'推荐 · '+name:'点选家具后，角色会走过去放好。')+
+       (x>=150&&x<190?'<small>地毯铺在家具前方，墙饰和窗帘挂在对应墙面。搬动家具时会一起移动。</small>':''))+
+       a.map(f=>row(this.img(f.id),this.location(f),'位置 '+(f.x+1)+' · '+(f.y+1),b('放这里','place '+x+' '+y+' '+this.ensureId(f),true))).join('')+
+       (a.length?'':box('暂时没有适合的空位。添置后可继续。'))+
+       bar(go('添置'+(id===130?'鱼缸':name),'piece '+(id===130?29:id)),pet&&x>=624&&x<648?go('观察盒','piece '+this.id('折叠观察盒')):'')
+   }else if(key==='shelf'){
+     const f=this.findHost(x),n=this.name(f.id),pet=this.habitats.includes(n),stand=this.stands.includes(n);
+     html=(furnishing[f.id][0]==='collect'&&(state.dream.display>=0||state.wilds.display>=0)&&!this.kept(f)?box('旧展品 · 回忆图像，不占用库存。可从背包选择材料，换成实物。'):'')+box(row(this.img(f.id),n,this.hosted(f).length+' / '+this.cap(f)+' 个位置')+
+       (pet||stand?bar(go(pet?'迎接住客':'选择材料',(pet?'animals ':'raw ')+x,true)):(this.defs.has(f.id)||House.activities[furnishing[f.id][0]]||furnishing[f.id][5]===4||['tv','fan','lamp'].includes(furnishing[f.id][0])?bar(b(this.defs.get(f.id)?.[2]||House.activities[furnishing[f.id][0]]||'使用'+n,'baseuse '+x,true)):bar(go('再放一件','stored')))))+
+       this.hosted(f).sort((a,b)=>a[3]-b[3]).map(showItem).join('')+(stand?bar(go('从收纳中取出','stored')):'')
+   }else if(key==='done'||key==='item'||key==='pet'||key==='release'){
+     const o=this.thing(x);if(!o)return '<div class="ih">'+crumbs+box('已经取回。')+'</div>';
+     const k=o[1],f=this.host(o),here=f&&f.room>=0,pet=this.type(k)==='pet',raw=this.type(k)==='raw',s=HouseSpecies[k-600];
+     html=box(row(illustration(this.objectArt(k)),this.title(k)+(key==='done'?' · 完成':''),this.location(f))+
+       '<small>第 '+o[5]+' 天'+(o[6]!==-1?' · '+zones[o[6]][0]:'')+'</small>'+
+       (s?'<p>'+s[1]+' · '+s[3]+'</p>'+s[2]+(o[4]===state.day?' · 今天已照料':''):k===648?'看触角探出叶尖。':raw?HouseFinds[k-200][8]:k>=400&&k<476?HouseFinds[k-400][8]:''));
+     if(key==='release')html+=box('放归后会离开家，无法撤销。'+bar(b('先留下','prev'),b('带出去放归','release '+x,true)));
+     else if(key==='done')html+=bar(mount(k,x),b('先收好','close'));
+     else html+=(raw?bar(go('查看用途','rawOne '+(k-200)+' '+x,true),here?b('拿起来看','touch '+x):''):here?bar(b(pet?'照料它':k===406?'更换照片':k===409?o[4]?'喝一口':'倒入热饮':k>=460&&k<476?'试戴首饰':this.food(k)?'吃一口':k===403?o[4]%2?'熄灭星光':'点亮星光':'亲手用一用','touch '+x,true)):'')+
+       bar(mount(k,x),f?b(pet?'暂时托管':'收好','store '+x):'')+
+       bar(raw||pet&&k<648?b('取回背包','bag '+x):'',pet&&here?go('放归','release '+x):'')
+   }else if(key==='animals'){
+     this.focusHost=x;const f=this.findHost(x);
+     html=bar(go('昆虫房','goods 34'),go('水族室','goods 35'),go('我的住客','stored'))+
+       (d.snail?row(illustration(this.objectArt(648)),'雨蜗牛','苔藓小居',mount(648)):'')+
+       HouseSpecies.map((s,i)=>i).filter(i=>!f||this.appropriate(600+i,f)).sort((i,j)=>+!!state.year.stock[j+32]-+!!state.year.stock[i+32]).map(i=>{
+         const a=HouseSpecies[i],count=state.year.stock[i+32];
+         return row(illustration(Year.art(i+32)),a[0]+' ×'+count,a[5]+' · '+a[1]+' · '+a[2],go('安置','mount '+(600+i),!!count,!count))
+       }).join('')
+   }else if(['cut','book','print'].includes(key)){
+     const cut=key==='cut';html=bar(b('拍一段','snap'),go('数字创作室','goods 26'))+
+       box('相册 · '+d.album.length+' / 24　成片 · '+d.film.length+' 个镜头'+(cut?'<p>按想播放的顺序选一到三个镜头。</p>'+bar(b('完成剪辑','film '+x,true,!this.cut.length)):''));
+     html+=d.album.map((v,i)=>row(illustration(this.filmCard(i)),(v[5]===-1?zones[v[0]][0]:Dream.label(v[5]))+' · 第'+v[1]+'天',v[2]+' 时 · '+(v[4]<0?'自己':Town.people[v[4]].name),cut?b(this.cut.includes(i)?'第 '+(this.cut.indexOf(i)+1)+' 幕':'选中','clip '+i,this.cut.includes(i)):key==='print'?b('印出 · 1金','print '+x+' '+i):b('移除','erase '+i,false,d.film.includes(i)||this.items.some(o=>o[1]===700&&o[4]===i||o[1]===406&&o[4]===i+1)))).join('');
+     if(key==='book')html+=d.moments.map(([person,id,day])=>box('第 '+day+' 天，和'+Town.people[person].name+'一起 · '+this.name(id))).join('')+
+       (d.track.length?box('运动记录　'+d.track.slice(-4).map(i=>this.name(i)).join(' · ')):'')
+   }
+   return '<div class="ih"><nav>'+crumbs+'</nav>'+html+'</div>'
+ }
+});
+
+</script>
+<script>
+// ideal-commands.js
+'use strict';
+Object.assign(Haven,{
+ command(cmd){
+   const [op,...a]=cmd.split(' '),[x,y,z]=a.map(Number),s=state,h=this.data,i=this.room;
+   if(op==='snap')return this.snap();
+   if(menu!=='ideal'||!House.active||Live.active)return;
+   const redraw=()=>paintPanel(),prev=()=>this.stack.at(-1),go=(...args)=>this.open(...args);
+   const o=this.thing(x),f=this.findHost(x);
+   if(!saveAllowed&&!['prev','back','show','close'].includes(op))return note('保存已停用，请先处理存档');
+   switch(op){
+     case 'close':return closeMenu();
+     case 'back':this.stack.length=x+1;return paintPanel(true);
+     case 'prev':return this.back();
+     case 'show':return go(a[0],...a.slice(1).map(Number));
+     case 'rawtab':this.rawTab=x;return paintPanel(true);
+     case 'role':s.dream.rooms[i].role=x;this.report('门牌换好了',true);return go('main');
+     case 'choose':this.part='full';this.custom=[];return go('preview',x,y);
+     case 'part':this.part=['full','base','owned'][x];this.custom=[];return redraw();
+     case 'swap':{
+       const plan=this.plan;this.custom=plan.items.map(q=>q.id);this.custom[x]=y;
+       return go('preview',plan.role,plan.m)
+     }
+     case 'resumePlan':return go('preview',this.plan.role,this.plan.m);
+     case 'apply':{
+       if(prev()[0]!=='confirm')return;
+       const p=this.plan,q=this.quote(p.role,p.m,p.part,this.custom);
+       if(JSON.stringify([q.price,q.items])!==JSON.stringify([p.price,p.items])){note('清单有变化，请重新确认');return go('preview',p.role,p.m)}
+       if(this.applyPlan(q))note('已布置 · '+this.sets[p.role][p.m]);else note('请检查余额、在用餐桌和通道');
+       return
+     }
+     case 'remember':if(h.saves.length<12){h.saves.unshift(this.snapshot());this.report('已记下当前房间布局')}return;
+     case 'forget':h.saves.splice(x,1);return this.report('已移除布局记录');
+     case 'restore':if(this.applyPlan(this.customLayout(x===-1?h.undo:h.saves[x])))note('房间恢复好了');else note('请先收回原家具');return;
+     case 'visit':if(f?.room>=0){closeMenu();House.visit(this.list.indexOf(f))}return;
+     case 'cycle':{const [,id,uid=0,rot=0,q=0]=prev();return go('spot',id,uid,x===1?rot:(rot+1)%4,x===2?q:(q+1)%5)}
+     case 'install':{
+       if(!this.spot||prev()[0]!=='spot')return;
+       const {v,old,fee}=this.spot;
+       if(v.room!==i||fee>s.gold||!old&&!Dream.space(s)||old&&!this.list.includes(old)||!allowedRoom(this.list.filter(f=>f!==old).concat(v),i,...this.dims()))return note('请检查空间与金币');
+       if(old?.room>=0&&furnishing[old.id][0]==='table'&&state.kitchen.table.some(k=>k>=0))return note('请先收起料理');
+       if(old)Object.assign(old,v);else{this.ensureId(v);this.list.push(v)}
+       s.gold-=fee;this.spot=null;
+       const next=this.pending;this.pending=null;this.changed();
+       if(next?.[0]==='build'&&this.need(next[1])===v.id||next?.[0]==='mount'&&this.appropriate(next[1],v))this.open(...next);
+       else note(this.name(v.id)+'已放好，点家具或走近互动');
+       return
+     }
+     case 'exchange':{const r=Wilds.exchange(s,x);if(r)this.report('已兑换 '+r);return}
+     case 'craft':return this.craft(x,y,this.findHost(z));
+     case 'place':return this.place(x,this.findHost(z),y);
+     case 'touch':if(o)return this.touch(o);return;
+     case 'store':if(o)return this.takeBack(o);return;
+     case 'bag':if(o)return this.takeBack(o,true);return;
+     case 'release':if(o&&prev()[0]==='release')return this.release(o);return;
+     case 'supply':if(f&&prev()[0]==='supply')return this.perform(f,y?'reuse':'base');return;
+     case 'insert':if(o&&o[1]===406&&this.host(o)?.room>=0&&(y===-1||h.album[y]))return this.route(this.host(o),y<0?'取下相片':'把照片放进相框','offer',y<0?this.objectArt(406):this.filmCard(y),()=>{o[4]=y+1;return y<0?'相框留在原处。':'回忆留在了家里。'});return;
+     case 'baseuse':if(f){const recipes=prev()[0]==='recipes';closeMenu();return this.perform(f,recipes?'base':'')}return;
+     case 'clip':if(this.cut.includes(x))this.cut.splice(this.cut.indexOf(x),1);else if(this.cut.length<3)this.cut.push(x);else note('一段短片最多三个镜头');return redraw();
+     case 'film':if(f)return this.perform(f,'cut');return;
+     case 'print':if(f&&h.album[y])return this.perform(f,String(y));return;
+     case 'erase':{
+       if(h.film.includes(x)||this.items.some(q=>q[1]===700&&q[4]===x||q[1]===406&&q[4]===x+1))return;
+       h.album.splice(x,1);h.film=h.film.map(j=>j>x?j-1:j);for(const q of this.items)if(q[1]===700&&q[4]>x||q[1]===406&&q[4]>x+1)q[4]--;return this.report('已移除片段')
+     }
+   }
+ }
+});
+
+</script>
+<script>
 // ui.js
 'use strict';
 const $=q=>document.querySelector(q), $$=q=>document.querySelectorAll(q);
@@ -34617,6 +36203,7 @@ const box=(html,cls='')=>'<div class="box '+cls+'">'+html+'</div>';
 const go=(z,label='前往'+zones[z][0])=>act(label,'go '+z,'full primary');
 function meter(a,b){return '<div class="meter"><span style="width:'+a*100/b+'%"></span></div>';}
 const sections={
+  ideal:['理想之家','home'],
   intent:['随心生活','flower'],
   journal:['冒险手帐','book',['主线','委托','居民','事件','记录']],
   supper:['好友餐桌','home'],
@@ -34637,6 +36224,7 @@ const sections={
   settings:['设置与帮助','gear',['玩法','视听','操作','存档']],ending:['古树的新芽','starflower']
 };
 function pageBody(){
+  if(menu==='ideal')return Haven.panel();
   const s=state,q=currentQuest(s);
   switch(menu){
     case 'intent':return Ease.body();
@@ -34792,6 +36380,7 @@ function closeMenu(){
   save();resetInputs();renderHud();if(life.active)refreshEstate();if(Town.active)Town.refresh();
 }
 function doAction(command){
+  if(command.startsWith('ih '))return Haven.command(command.slice(3));
   const [name,a,b]=command.split(' '),i=Number(a),j=Number(b);
   if(name==='fb'||menu==='journal'&&name==='page')return Fable.command(name==='fb'?command.slice(3):'tab '+i);
   if(name==='kb'||menu==='cookhouse'&&name==='page')return Kitchen.command(name==='kb'?command.slice(3):'tab '+i);
@@ -34860,6 +36449,7 @@ function resetInputs(){
 for(const ev of ['pointerdown','pointerup','touchend'])document.addEventListener(ev,()=>audioBox.unlock(),{passive:true,capture:true});
 document.addEventListener('click',e=>{
   const button=e.target.closest('button');
+  if(button?.dataset.ideal!==undefined&&!menu&&!Live.active)return Haven.open(button.dataset.ideal||'main');
   if(button?.dataset.current&&menu)return Tree.click('current');
   if(button?.dataset.jump!==undefined&&menu)return Tree.click(button.dataset.jump);
   if(Ease.on&&button?.dataset.open==='bag')return Tree.start('bag');
@@ -34975,7 +36565,7 @@ addEventListener('keydown',e=>{
     return
   }
   if(hiddenHud){if(e.code==='Escape')toggleHud(true);return;}
-  if(e.code==='Escape'&&!e.repeat){if(menu)Ease.on?Tree.back():closeMenu();else if(Town.active)Town.command('exit');else if(life.active)runLifeCommand(life.draft?'cancel':'exit');else if(Ease.on)Tree.start('settings');else openMenu('settings');return;}
+  if(e.code==='Escape'&&!e.repeat){if(menu)menu==='ideal'?Haven.back():Ease.on?Tree.back():closeMenu();else if(Town.active)Town.command('exit');else if(life.active)runLifeCommand(life.draft?'cancel':'exit');else if(Ease.on)Tree.start('settings');else openMenu('settings');return;}
   if(menu)return;
   if(['Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault();
   if(e.repeat)return;
