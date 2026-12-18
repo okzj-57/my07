@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
   <meta name="theme-color" content="#7ebf64">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <title>花语森林 · 田园与小镇生活 V1.30</title>
+  <title>花语森林 · 花园里的家 V1.31</title>
   <link rel="icon" href="data:,">
   <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -1588,6 +1588,17 @@ small,.sub{font-size:13px;line-height:1.45;color:#8a5139}
 @container forest (max-width:370px) and (orientation:portrait){#viewport:not(.calm) #orGate{top:max(204px,28%)}}
 #orGate{top:28%;background:#f7e4a0;pointer-events:auto;font-weight:bold;color:#763e36;min-height:35px}
 @container (orientation:landscape){#orPanel{max-height:94%;width:min(78%,600px)}#orGate{top:max(52px,18%)}#orPad{width:80px;height:80px}}
+.sixWays{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:6px}
+.sixWays button{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:7px;min-width:0;min-height:108px;padding:10px 2px;background:#fff1c4;color:#65372d;font:inherit}
+.sixWays button:nth-child(2),.sixWays button:nth-child(5){background:#e3edb7;border-image-source:var(--green)}
+.sixWays button:nth-child(3),.sixWays button:nth-child(6){background:#ffdcc2}
+.sixWays img.preview{height:47px;width:60px;object-fit:contain;image-rendering:pixelated}
+.sixWays b{font-size:17px;display:block}
+.sixWays small{display:block;font-size:13px;color:#805039;margin-top:3px}
+@container forest (orientation:landscape){.sixWays{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;padding:2px}.sixWays button{min-height:70px;flex-direction:row;padding:5px;gap:5px}.sixWays img.preview{width:40px;height:39px}.sixWays b{font-size:15px}.sixWays small{font-size:12px}}
+@container forest (max-height:570px) and (orientation:portrait){.sixWays button{min-height:85px;padding:4px}.sixWays img.preview{height:35px}}
+
+.calm #panel .purse [data-ease=more]{min-width:60px;height:40px;padding:0 8px;font-size:14px}
 
 </style>
   <style>
@@ -2302,7 +2313,7 @@ const produceList=[
   ['鸡蛋',0,0,9],['鸭蛋',0,0,11],['牛奶',0,0,14],['羊毛',0,0,18],['兔毛',0,0,14],['蜂蜜',0,0,16]
 ];
 const seedRanges=[[0,4],[4,9],[9,11],[11,16],[16,19],[19,22]];
-const stockKinds=[['小鸡',16,35],['小鸭',28,46],['奶牛',55,70],['绵羊',66,86],['兔子',38,65],['蜜蜂',48,75]];
+const stockKinds=[['小鸡',16,35],['小鸭',28,46],['奶牛',55,70],['绵羊',66,86],['兔子',38,65],['蜜蜂',48,75],['奶山羊',75,88],['鹌鹑',42,55]];
 const menuBook=[
   ['草莓蛋糕',[0,9,22,24],61,4,'power'],['蜂蜜曲奇',[27,9,22],48,2,'gold'],
   ['苹果派',[19,9,24],50,3,'power'],['草莓果酱',[0,27],37,2,'speed'],
@@ -2441,7 +2452,7 @@ function validEstate(h,villa=Villa.fresh(),dream=Dream.fresh()){
   if(!arr(h.seeds,22,countValue)||!arr(h.stock,28,countValue)||h.stock[0]!==0||!arr(h.fridge,28,countValue)||!arr(h.meals,10,countValue))return false;
   if(!Array.isArray(h.fields)||![6,9,12,15,18].includes(h.fields.length)||!h.fields.every(p=>p===null||
     (obj(p,5)&&num(p.id,21)&&stamp(p.start)&&stamp(p.end)&&p.end>=p.start&&typeof p.wet==='boolean'&&typeof p.fed==='boolean')))return false;
-  if(!Array.isArray(h.animals)||!h.animals.length||h.animals.length>12||!h.animals.every(a=>obj(a,4)&&num(a.type,5)&&num(a.bond,99)&&stamp(a.ready)&&stamp(a.petAt)))return false;
+  if(!Array.isArray(h.animals)||!h.animals.length||h.animals.length>12||!h.animals.every(a=>obj(a,4)&&num(a.type,7)&&num(a.bond,99)&&stamp(a.ready)&&stamp(a.petAt)))return false;
   return h.buff===null||obj(h.buff,2)&&num(h.buff.id,9)&&stamp(h.buff.end);
 }
 function heldGoods(s,i){return i===0?s.berries:s.estate.stock[i];}
@@ -2470,7 +2481,7 @@ function reap(s,i){
 }
 function collectAnimal(s,a){
   if(!a||!a.ready||stockLeft(a))return 0;
-  a.ready=0;const n=a.bond>=5?2:1;addGoods(s,a.type+22,n);return n;
+  a.ready=0;const n=a.bond>=5?2:1;if(a.type<6)addGoods(s,a.type+22,n);else GardenTable.give(s,a.type,n);return n;
 }
 function homeAction(game,type,i,j){
   const s=game.s,h=s.estate,fail=msg=>game.note(msg);
@@ -2537,7 +2548,7 @@ function homeAction(game,type,i,j){
       if(!a||a.petAt>nowSec())return false;
       a.petAt=nowSec()+20;a.bond=Math.min(99,a.bond+1);msg='好感度 +1';break;
     case 'animalGet':{
-      const n=collectAnimal(s,a);if(!n)return false;msg=produceList[a.type+22][0]+' +'+n;break;
+      const n=collectAnimal(s,a);if(!n)return false;msg=GardenTable.product(a.type)+' +'+n;break;
     }
     case 'feedAll':{
       let n=0;for(const a of h.animals)if(!a.ready){a.ready=nowSec()+stockKinds[a.type][2];a.bond=Math.min(99,a.bond+1);n++;}
@@ -3848,7 +3859,7 @@ function duetCard(id){
 // newKeys follows the schema revisions. V1.25 adds the exploration journal.
 // V1.22 to V1.24 each have their own key. Read newest first.
 const legacyKey='huayu-forest-v1',previousKey='huayu-forest-v1.1',estateKey='huayu-forest-v1.2',palKey='huayu-forest-v1.3',bloomKey='huayu-forest-v1.4',townKey='huayu-forest-v1.5',yearKey='huayu-forest-v1.6',newKeys=['huayu-forest-v1.7','huayu-forest-v1.8','huayu-forest-v1.9','huayu-forest-v1.9.1','huayu-forest-v1.10','huayu-forest-v1.11','huayu-forest-v1.12','huayu-forest-v1.13','huayu-forest-v1.14','huayu-forest-v1.15','huayu-forest-v1.16','huayu-forest-v1.17','huayu-forest-v1.19','huayu-forest-v1.20','huayu-forest-v1.21','huayu-forest-v1.25'],
-  slotPrefix='huayu-forest-v1.30',slotID=(()=>{try{return Number(localStorage.getItem(slotPrefix+'.active'))||1}catch{return 1}})(),
+  slotPrefix='huayu-forest-v1.31',slotID=(()=>{try{return Number(localStorage.getItem(slotPrefix+'.active')||localStorage.getItem('huayu-forest-v1.30.active'))||1}catch{return 1}})(),
   slotKey=i=>slotPrefix+(i===1?'':'.slot'+i),saveKey=slotKey(slotID),archiveKey=saveKey+'.snapshots',undoKey=saveKey+'.before-import';
 const limits=[.8,5.01,13.01];
 const intRange=(v,a,b)=>Number.isSafeInteger(v)&&v>=a&&v<=b;
@@ -3893,6 +3904,11 @@ function parseSave(raw){
   if(data?.version===Journey.version&&!Object.hasOwn(data,'outings'))data.outings=Road.fresh();
   if(data?.version===Journey.version&&!Object.hasOwn(data,"haven"))Haven.migrate(data);
   if(data?.version===Journey.version&&!Object.hasOwn(data,"orchard"))data.orchard=Orchard.fresh();
+  if(data?.kitchen?.known?.length===120&&data.kitchen.made?.length===120&&data.kitchen.best?.length===120&&data.kitchen.stock?.length===600){
+    const k=data.kitchen,extra=Kitchen.book.length-120;
+    k.known.push(...Array(extra).fill(1));k.made.push(...Array(extra).fill(0));k.best.push(...Array(extra).fill(0));k.stock.push(...Array(extra*5).fill(0))
+  }
+  if(data?.ease?.cold?.length===600)data.ease.cold.push(...Array((Kitchen.book.length-120)*5).fill(0));
   if(classic&&data.calendar)data.calendar.legacyThrough=data.day;
   if(frontierUpgrade&&data?.realms?.clues)for(let i=0;i<5;i++)if(data.frontier.seen[i]&4)data.realms.clues[i]=1;
   if(!validateSave(data))throw Error('无法识别这个存档');
@@ -3900,10 +3916,14 @@ function parseSave(raw){
   return data;
 }
 let lastStored=null,checkpointTime=0,migrated=false,backupError=false;
+function migrateSnapshot(v){
+  if(!v||!intRange(v.date,1,86393216000000000))return null;
+  try{return {date:v.date,data:parseSave(JSON.stringify(v.data))}}catch{return null}
+}
 function snapshotList(){
   try{
     const list=JSON.parse(localStorage.getItem(archiveKey)||'[]');
-    return list.filter(v=>v&&intRange(v.date,1,86393216000000000)&&validateSave(v.data)).slice(0,3);
+    return list.map(migrateSnapshot).filter(Boolean).slice(0,3);
   }catch{return [];}
 }
 function checkpoint(data){
@@ -3924,11 +3944,30 @@ function priorEdition(suffix=''){
 }
 function loadGame(){
   try{
+    // Migrate each V1.30 slot independently. Deleted slots cannot come back from an earlier release.
+    let imported=false;
+    if(!localStorage.getItem(slotPrefix+'.imported')){
+      const prev='huayu-forest-v1.30';
+      for(let i=1;i<=4;i++){
+        const k=slotKey(i),from=k.replace(slotPrefix,prev);
+        if(localStorage.getItem(k)!==null||localStorage.getItem(k+'.reset'))continue;
+        const v=localStorage.getItem(from);
+        if(v!==null){
+          localStorage.setItem(k,v);if(i===slotID)imported=true;
+          for(const suffix of ['.dining','.photos','.snapshots','.before-import','.reset']){
+            const x=localStorage.getItem(from+suffix);
+            if(x!==null)try{localStorage.setItem(k+suffix,x)}catch{backupError=true}
+          }
+        }
+      }
+      if(localStorage.getItem(prev+'.started'))localStorage.setItem(slotPrefix+'.started','1');
+      localStorage.setItem(slotPrefix+'.imported','1')
+    }
     lastStored=localStorage.getItem(saveKey);
     const raw=lastStored??(localStorage.getItem(slotPrefix+'.started')||slotID!==1?null:priorEdition()??localStorage.getItem(townKey)??localStorage.getItem(bloomKey)??localStorage.getItem(palKey)??localStorage.getItem(estateKey)??localStorage.getItem(previousKey)??localStorage.getItem(legacyKey));
     if(raw===null){const s=newSave();s.wilds.seed=1+Math.floor(Math.random()*999999);return [s,true]}
     const data=parseSave(raw);
-    migrated=lastStored===null;
+    migrated=imported||lastStored===null;
     try{checkpoint(data);}catch{backupError=true;}
     return [data,true];
   }catch{return [newSave(),false];}
@@ -3947,7 +3986,7 @@ function storeGame(data){
 function readUndo(){
   try{
     const raw=localStorage.getItem(undoKey);
-    if(raw){const o=JSON.parse(raw);if(validateSave(o.data)&&intRange(o.date,1,86393216000000000))return o;}
+    if(raw)return migrateSnapshot(JSON.parse(raw));
   }catch{}
   return null;
 }
@@ -7320,6 +7359,7 @@ function dishArt(id){
   }));
 }
 function animalArt(id,frame=0){
+  if(id>=6)return GardenTable.animal(id,frame);
   return cached('ranch'+id+'.'+frame%4,()=>surface(34,32,({r,e,l,box,flower})=>{
     const wool=id===3,bee=id===5,bird=id<2,cow=id===2;
     const blush='#ff9194',light='#fff9dd',c=[light,'#ffe45c',light,'#fff1ce','#ffe4df',gold][id];
@@ -7640,7 +7680,7 @@ function drawPasture(g,area,t,night){
       const bee=a.type===5?5+Math.sin(t*5)*3:0;
       shade(g,x,y,14,3);g.save();g.translate(x,y);if(Math.cos(v)<0)g.scale(-1,1);
       spriteOf(g,animalArt(a.type,Math.floor(t*3+i)),0,-bee);g.restore();
-      const iconImg=!a.ready?goodsArt(9):stockLeft(a)?icon('heart'):goodsArt(22+a.type);
+      const iconImg=!a.ready?goodsArt(9):stockLeft(a)?icon('heart'):GardenTable.badge(a.type);
       spriteOf(g,iconImg,x,y-29-bee+Math.sin(t*3),15,15);
       life.hits.push({x:x-21,y:y-46-bee,w:42,h:50+bee,i});
     }
@@ -7757,7 +7797,13 @@ function enterEstate(area='house',room=state.estate.room){
   resetInputs();game.stopWalking();game.lock=null;
   life.active=true;life.calendarGarden=false;life.area=area;life.drag=null;life.sel=-1;
   state.estate.room=room;resetHomePosition();
-  if(House.active&&arguments.length<2)House.comeIn();
+  if(House.active&&arguments.length<2){
+    // Leave designed floor plans intact. A starter cottage gets both walk-in wings.
+    if(saveAllowed&&!Live.active&&Dream.ids().length===1&&!state.orchard.gifts){
+      GardenRooms.target('farm');GardenRooms.target('ranch')
+    }
+    House.comeIn()
+  }
   $('#hud').hidden=true;$('#life').hidden=false;$('#toast').hidden=true;
   refreshEstate();drawEstate();save();
 }
@@ -7894,7 +7940,7 @@ function estateBody(){
           b('收获 2 份'+(p.id>=19?'，保留果树':''),'reap '+i,'full primary')+
           (p.id>=19?b('收获并收回树苗','clearTree '+i,'full'):''));
     case 'adoption':
-      return box('<p>牧场还可以住 '+(12-h.animals.length)+' 只动物。饲料免费，不喂也不会生病或离开。</p>')+stockKinds.map(([name,price,sec],k)=>row(illustration(animalArt(k)),name,sec+' 秒 · '+produceList[k+22][0],b(cost(price)+' 领养','adopt '+k,'',h.animals.length>=12))).join('');
+      return box('<p>牧场还可以住 '+(12-h.animals.length)+' 只动物。饲料免费，不喂也不会生病或离开。</p>')+stockKinds.map(([name,price,sec],k)=>row(illustration(animalArt(k)),name,sec+' 秒 · '+GardenTable.product(k),b(cost(price)+' 领养','adopt '+k,'',h.animals.length>=12))).join('');
     case 'herd':
       return h.animals.map((v,k)=>row(illustration(animalArt(v.type)),stockKinds[v.type][0]+' · 好感 '+v.bond,!v.ready?'可以喂食':stockLeft(v)?duration(v.ready):'可收取'+produceList[v.type+22][0],b('照料','animal '+k))).join('');
     case 'animal':
@@ -18871,19 +18917,19 @@ const Kitchen={
     });
   },
   fresh(){
-    const z=n=>Array(n).fill(0), supply=this.foods.map(f=>['番茄','鸡蛋','水稻','草莓','牛奶','糖'].includes(f.label)?(f.label==='鸡蛋'?3:1):0);
-    return {supply,gear:this.costs.map(v=>+!v),xp:0,known:this.book.map(r=>+([0,1,2,18,19,30,45,55,57,61,65,76,90,91].includes(r.id)||r.id===102)),
-      made:z(120),best:z(120),stock:z(600),sold:0,market:0,compost:0,failed:0,
+    const z=n=>Array(n).fill(0), supply=this.foods.slice(0,84).map(f=>['番茄','鸡蛋','水稻','草莓','牛奶','糖'].includes(f.label)?(f.label==='鸡蛋'?3:1):0);
+    return {supply,gear:this.costs.map(v=>+!v),xp:0,known:this.book.map(r=>+([0,1,2,18,19,30,45,55,57,61,65,76,90,91].includes(r.id)||r.id===102||r.id>=120)),
+      made:z(this.book.length),best:z(this.book.length),stock:z(this.book.length*5),sold:0,market:0,compost:0,failed:0,
       buffs:[null,null,null],job:null,served:z(20),declined:z(20),parties:z(7),lastParty:0,
       table:Array(6).fill(-1),icing:Array(3).fill(0),helpers:z(20),friendGift:z(20),luck:0,highlight:-1};
   },
   valid(s){
-    const k=s.kitchen,A=Journey.array,bit=v=>v===1||v===0,day=v=>intRange(v,0,s.day),dish=i=>intRange(i,0,119);
-    if(!Journey.fields(k,this.fresh())||!A(k.supply,this.foods.length)||!A(k.gear,15,bit)||!k.gear.every((v,i)=>v||this.costs[i])||
-      !A(k.known,120,bit)||!A(k.made,120)||!A(k.best,120,v=>intRange(v,0,4))||!A(k.stock,600)||!A(k.parties,7)||
+    const k=s.kitchen,A=Journey.array,bit=v=>v===1||v===0,day=v=>intRange(v,0,s.day),dish=i=>intRange(i,0,this.book.length-1);
+    if(!Journey.fields(k,this.fresh())||!A(k.supply,84)||!A(k.gear,15,bit)||!k.gear.every((v,i)=>v||this.costs[i])||
+      !A(k.known,this.book.length,bit)||!A(k.made,this.book.length)||!A(k.best,this.book.length,v=>intRange(v,0,4))||!A(k.stock,this.book.length*5)||!A(k.parties,7)||
       ![k.sold,k.xp,k.compost,k.failed].every(countValue)||![k.market,k.luck,k.lastParty].every(day)||
       !A(k.buffs,3,(b,i)=>b===null||Array.isArray(b)&&b.length===3&&dish(b[0])&&this.book[b[0]].slot===i&&intRange(b[1],0,4)&&day(b[2]))||
-      !A(k.icing,3,n=>intRange(n,0,24))||!A(k.table,6,n=>intRange(n,-1,599))||!intRange(k.highlight,-1,119)||
+      !A(k.icing,3,n=>intRange(n,0,24))||!A(k.table,6,n=>intRange(n,-1,this.book.length*5-1))||!intRange(k.highlight,-1,this.book.length-1)||
       ![k.declined,k.served,k.helpers].every(a=>A(a,20,day))||!A(k.friendGift,20,bit))return false;
     const j=k.job;
     return j===null||Array.isArray(j)&&j.length===4&&intRange(j[0],0,19)&&dish(j[1])&&bit(j[2])&&countValue(j[3])&&this.preferences[j[0]].includes(j[1]);
@@ -18909,6 +18955,7 @@ Object.assign(Kitchen,{
     s.kitchen.gear[i]=1;return true;
   },
   count(s,i){
+    if(i>=84)return Orchard.amount(i,s);
     const {source,id}=this.foods[i],v=s.kitchen.supply[i];
     if(Orchard.protectedFood(i))return v;
     if(source==='farm')return v+heldGoods(s,id)+s.estate.fridge[id]+(s.year.stock[Orchard.groceries[i].season]||0);
@@ -18917,6 +18964,7 @@ Object.assign(Kitchen,{
     return v;
   },
   use(s,i,n){
+    if(i>=84)return Orchard.spend(i,n,s);
     const {source,id}=this.foods[i],k=s.kitchen;
     if(this.count(s,i)<n)return false;
     const from=Math.min(k.supply[i],n);k.supply[i]-=from;n-=from;
@@ -18929,7 +18977,7 @@ Object.assign(Kitchen,{
 
   },
   buy(s,i,n=1){
-    const f=this.foods[i],k=s.kitchen;if(Orchard.protectedFood(i)||!f?.cost||!intRange(n,1,5)||s.gold<f.cost*n||!countValue(k.supply[i]+n))return false;
+    const f=this.foods[i],k=s.kitchen;if(i>=84||Orchard.protectedFood(i)||!f?.cost||!intRange(n,1,5)||s.gold<f.cost*n||!countValue(k.supply[i]+n))return false;
     s.gold-=f.cost*n;k.supply[i]+=n;return true;
   },
   match(ids,method){return this.book.find(d=>d.method===method&&ids.length===d.ids.length&&d.ids.every(i=>ids.includes(i)))},
@@ -19065,7 +19113,7 @@ Object.assign(Kitchen,{
   },
   plate(s,index,pos){
     const k=s.kitchen;
-    if(!intRange(index,-1,599)||!intRange(pos,0,5)||index!==-1&&!k.stock[index])return false;
+    if(!intRange(index,-1,Kitchen.book.length*5-1)||!intRange(pos,0,5)||index!==-1&&!k.stock[index])return false;
     if(k.table[pos]!==-1)k.stock[k.table[pos]]++;if(index!==-1){k.stock[index]--;Fable.used(s,index)}k.table[pos]=index;return true;
   },
   guests(s){
@@ -19107,6 +19155,7 @@ Object.assign(Kitchen,{
     return a.find(p=>p[0].test(name))?.[1]||'#ffcb51';
   },
   pic(id){
+    if(id>=120)return GardenTable.pic(id);
     return cached('kbDish'+id,()=>surface(36,32,({g,r,e,l,box,star,flower,sparkle,poly})=>{
       const d=this.book[id],n=d.name,colors=d.ids.map(i=>this.tint(this.foods[i].label)),cream='#fffbed',red='#ed4955',leaf='#66a047',dark='#904c36',tan='#e49a4b',c=colors[0];
       const rng=randomSeed(817+id*311),bits=(x,y,w,h,a,b=2)=>{for(let j=0;j<a;j++){
@@ -19187,6 +19236,7 @@ Object.assign(Kitchen,{
     }))
   },
   ingredient(i){
+    if(i>=84)return Orchard.foodPic(i);
     const {label,source,id}=this.foods[i];
     if(source==='farm')return goodsArt(id);
     if(source==='year')return Year.art(id);
@@ -19472,7 +19522,7 @@ Object.assign(Kitchen,{
   B:(label,cmd,cls='',disabled=false)=>act(label,'kb '+cmd,cls,disabled),
   bar:(...parts)=>'<div class="kbBar">'+parts.join('')+'</div>',
   canvas(){return '<canvas id="kbCanvas" class="'+(this.play?'kbPlaying':'')+'" width="256" height="130" aria-label="像素厨房"></canvas>'},
-  link(tab=0){return this.B(['治愈厨房 · 120 道食谱','','厨具铺 · 购买与制作','','治愈厨房 · 点菜与摆盘'][tab],'open '+tab,'full primary')},
+  link(tab=0){return this.B(['治愈厨房 · 156 道食谱','','厨具铺 · 购买与制作','','治愈厨房 · 点菜与摆盘'][tab],'open '+tab,'full primary')},
   talk(i){return this.B('聊聊想吃的菜','person '+i,'full')},
   end(){this.ice=false;this.play=this.feast=this.result=this.pointer=null;this.focus=null;this.research=false;this.message=''},
   init(index){
@@ -19483,7 +19533,7 @@ Object.assign(Kitchen,{
   effect(r,q=0){return this.slots[r.slot]+' · '+this.effects[r.effect][0]+' +'+this.strength(r,q)},
   title(s){
     const k=s.kitchen,level=this.level(s),n=this.book.filter(d=>this.known(s,d.id)).length;
-    return '<div class="kbRank"><b>'+this.rank(s)+' Lv.'+level+'</b><small>已学 '+n+'/120 · 做过 '+k.made.filter(Boolean).length+' 道</small></div>'+
+    return '<div class="kbRank"><b>'+this.rank(s)+' Lv.'+level+'</b><small>已学 '+n+'/156 · 做过 '+k.made.filter(Boolean).length+' 道</small></div>'+
       (level<50?meter(k.xp-4*(level-1)**2,4*(2*level-1)):'')
   },
   dishRow(s,id){
@@ -20708,26 +20758,27 @@ const Ease={
  hints:['战斗与装备','线索与采集','备菜与请客','扩建与装修','农场与牧场','照料与进化','聊天与委托','钓鱼与换装'],
  titles:{nature:'山野手记',watch:'观察生灵',stall:'小镇餐摊',rest:'回家休息',hub:'想干什么',more:'更多',materials:'稀有材料',ready:'现在能做',recipes:'挑选食谱',orders:'帮朋友做菜',cold:'我的冰箱',tools:'添置厨具',give:'送给朋友',snack:'出发前的补给',result:'料理完成',places:'选择目的地',pantry:'厨房用具',foodBag:'已有食材'},
  trail:[],on:true,clock:0,elapsed:0,
- fresh(){return {mode:-1,dish:-1,need:-1,mat:-1,matStart:0,who:-1,fold:false,quiet:false,cold:Array(600).fill(0),gifts:Array(20).fill(0)}},
+ fresh(){return {mode:-1,dish:-1,need:-1,mat:-1,matStart:0,who:-1,fold:false,quiet:false,cold:Array(Kitchen.book.length*5).fill(0),gifts:Array(20).fill(0)}},
  valid(s){
   const a=s.ease;
-  return Journey.fields(a,this.fresh())&&intRange(a.mode,-1,7)&&intRange(a.dish,-1,119)&&intRange(a.need,-1,Kitchen.foods.length-1)&&
+  return Journey.fields(a,this.fresh())&&intRange(a.mode,-1,7)&&intRange(a.dish,-1,Kitchen.book.length-1)&&intRange(a.need,-1,Kitchen.foods.length-1)&&
     (a.need===-1||a.dish>=0&&Kitchen.book[a.dish].ids.includes(a.need))&&intRange(a.mat,-1,11)&&countValue(a.matStart)&&
-    intRange(a.who,-1,19)&&typeof a.fold==='boolean'&&typeof a.quiet==='boolean'&&Journey.array(a.cold,600)&&Journey.array(a.gifts,20,v=>intRange(v,0,s.day))
+    intRange(a.who,-1,19)&&typeof a.fold==='boolean'&&typeof a.quiet==='boolean'&&Journey.array(a.cold,Kitchen.book.length*5)&&Journey.array(a.gifts,20,v=>intRange(v,0,s.day))
  },
  init(){
    $('#viewport').classList.add('calm');this.install()
  },
  help(){
-   return box('<h2>花语森林 · 田园与小镇生活 V1.30</h2><p>点「想干什么」选一件事。顶部绿色是当前位置，点前面的名字返回，点「…」找更早的层级。左上角的目标可以接着做。选「自由闲逛」就能安心散步。</p><p>回到家，长按左下方向键或按 WASD、方向键走路。靠近家具后点右侧动作，或用 Q 切换、E 互动。双指缩放看细节，点「跟随」回到身边。</p>')+
-     row(illustration(Kitchen.pic(0)),'做美食','从「自己做饭 → 现在能做」试试番茄炒蛋。缺食材就点「寻找」，拿到以后点绿色提示回厨房。成品可以吃、送人、冷藏或出售。')+
-     row(ic('heart'),'一起吃饭','先邀请，再做菜，出锅后端上餐桌。确认开席才会吃掉桌上的菜。中途退出可从「做美食 → 继续聚餐」回来。')+
+   return box('<h2>花语森林 · 花园里的家 V1.31</h2><p>点「想干什么」选一件事。顶部绿色是当前位置，点前面的名字返回，点「…」找更早的层级。左上角的目标可以接着做。选「自由闲逛」就能安心散步。</p><p>回到家，长按左下方向键或按 WASD、方向键走路。靠近家具后点右侧动作，或用 Q 切换、E 互动。双指缩放看细节，点「跟随」回到身边。</p>')+
+     row(illustration(Kitchen.pic(0)),'做美食','从「做饭 → 现在能做」试试番茄炒蛋。缺食材就点「寻找」，拿到以后点绿色提示回厨房。成品可以吃、送人、冷藏或出售。')+
+     row(ic('heart'),'一起吃饭','先邀请，再做菜，出锅后端上餐桌。确认开席才会吃掉桌上的菜。中途退出可从「做饭 → 继续聚餐」回来。')+
      row(ic('tree'),'去冒险与寻宝','摇杆或点地面移动。选「去冒险」进入战斗。其他活动和自由闲逛都能安心探索。点小地图旅行，点左侧减号可折叠。')+
      row(ic('home'),'一起住进小屋','点右上角「全景」查看整层。点地板走动，点家具会自动走过去。双指缩放或拖动画面可自由看，点「跟随」回到主角身边。')+
      row(ic('lamp'),'房间与门','从「户型」选择房间，点「通道」装门或拆门。手动门需要点开门，设为私人房后，客人会绕开这里。')+
-     row(ic('home'),'布置家园与种田','点小屋或从「布置家园」进门。靠近家具就能使用，装修完请点保存。到农场播种，到牧场收取产物。')+
-     row(ic('heart'),'拜访朋友','见见朋友、接委托、读来信。点「更多 → 冒险手帐」查看完整进度，点「森林心愿」帮助小兔。')+
-     row(ic('gear'),'屏幕与存档','点「更多 → 设置与存档」，可以调整屏幕方向、修改操作方式，或导出进度。')
+     row(ic('home'),'种田养动物','从客厅走到田边，点空田播种，再点幼苗浇水。去牧场点动物喂食和收取产物。点「种田养动物」也能自动带路。')+
+     row(ic('lamp'),'布置家','「回小屋」后可以自由走动。「添置家具」能按房间挑选单件或整套。装修完记得点保存。')+
+     row(ic('heart'),'拜访朋友','见见朋友、接委托、读来信。点「更多 → 手帐和图鉴 → 冒险手帐」查看完整进度，点「森林心愿」帮助小兔。')+
+     row(ic('gear'),'屏幕与存档','在「更多」点「保存或重新开始」管理进度。屏幕方向和操作方式在「设置」里。')
  },
  button:(txt,cmd,kind='',off=false)=>'<button class="plate act '+kind+'" data-ease="'+cmd+'" '+(off?'disabled':'')+'>'+txt+'</button>',
  bar:(...v)=>'<div class="easyRow">'+v.join('')+'</div>',
@@ -20826,15 +20877,6 @@ const Ease={
    g.restore()
  },
  banner(){return '<canvas id="easyView" width="336" height="'+(this.current().id==='mode'&&this.current().n===2?156:94)+'" aria-label="花语森林"></canvas>'},
- hub(){
-   const a=state.ease;
-   const cards=this.names.map((name,i)=>this.chip(name,'mode '+i,this.icon(i),a.mode===i?'正在进行':this.hints[i],a.mode===i)).join('');
-   return this.banner()+this.grid(cards,'easyWishes')+
-     this.bar(this.button('逛街购物','branch shops'),this.button('最近收获','orchard recent'))+
-     (!life.active&&!Town.active?this.bar(act('手机 · 拍一段回忆','ih snap')):'')+
-     (a.mode>=0?this.bar(this.button('继续 · '+this.names[a.mode],'resume','primary'),this.button('自由闲逛','free')):'')+
-     (Town.active||life.active?this.bar(this.button('背包','bag'),this.button('更多','more')):'')
- },
  body(){
    const {id,n}=this.current(),s=state,a=s.ease,b=this.button;
    if(id==='road')return Road.page(n);
@@ -20867,6 +20909,7 @@ const Ease={
    if(cmd)Town.open(cmd);else if(menu)closeMenu()
  },
  area(name){
+   if(name==='farm'||name==='ranch')return GardenRooms.enter(name);
    if(Town.active)Town.leave();
    enterEstate(name)
  },
@@ -20911,6 +20954,7 @@ const Ease={
     case 'roster':case 'duet':case 'option':case 'estate':case 'foodBag':case 'portion':case 'order':case 'memories':
     case 'kb':case 'manage':case 'foodShop':case 'fridge':return Tree.open(raw);
     case 'mode':return this.choose(i);
+    case 'snapshot':return Haven.snap();
     case 'resume':return this.resume();
     case 'free':return Leisure.rest(()=>{a.mode=-1;a.quiet=true;this.commit();if(menu)closeMenu();note('自由闲逛 · 怪物不会攻击你')});
     case 'mini':a.fold=!a.fold;this.commit();return this.hud();
@@ -20925,8 +20969,8 @@ const Ease={
     case 'area':return x==='house'?this.area(x):Orchard.open(x);
     case 'edit':this.area('house');return runLifeCommand('edit');
     case 'store':this.area('house');return showLifePanel('warehouse');
-    case 'seeds':this.area('farm');return showLifePanel('seeds');
-    case 'market':this.area('farm');return showLifePanel('market');
+    case 'seeds':return GardenRooms.enter('farm',-1,'seed');
+    case 'market':this.area('house');return showLifePanel('market');
     case 'journal':return openMenu('journal',i);
     case 'friend':return Fable.show(2,{kind:'friend',person:i});
     case 'wilds':return Wilds.open(i);
@@ -20977,8 +21021,11 @@ Object.assign(Ease,{
    if(m===6&&a.who>=0)return [Town.people[a.who].name+' · '+Town.where(a.who),false];
    if(m===3)return ['家园 · '+Villa.label(s.estate.room),false];
    if(m===4){
-     const plants=s.estate.fields.filter(p=>p&&!farmLeft(p)).length,animals=s.estate.animals.filter(p=>p.ready&&!stockLeft(p)).length;
-     if(plants||animals)return [(plants?'农场 '+plants+' 可收':'')+(plants&&animals?' · ':'')+(animals?'牧场 '+animals+' 可取':''),true]
+     let plants=0;
+     for(let j=0;j<Orchard.bedCount();j++){const p=Orchard.bed(Orchard.indexBed(j));if(p&&!p.wait)plants++}
+     const animals=s.estate.animals.filter(p=>p.ready&&!stockLeft(p)).length;
+     if(animals&&(!plants||House.active&&Haven.role===43))return ['牧场 '+animals+' 可取',true,'orchard moreRanch'];
+     if(plants)return ['农场 '+plants+' 可收',true,'orchard moreFarm'];
    }
    if(m===5)return [palName(s)+' · 陪伴',false];
    if(m===-1)return null;
@@ -21331,7 +21378,7 @@ Object.assign(Ease,{
     }return;
     case 'chill':if(Live.on)return Cold.start('meal',i);
     if(k.stock[i]&&countValue(a.cold[i]+1)){
-     k.stock[i]--;Fable.used(s,i);a.cold[i]++;this.finishFood('放进冰箱了。在「做美食 → 存放料理 → 冷藏料理」里可以取回。')
+     k.stock[i]--;Fable.used(s,i);a.cold[i]++;this.finishFood('放进冰箱了。在「做饭 → 餐盒和冰箱 → 冷藏料理」里可以取回。')
     }return;
     case 'eat':if(Live.on)return Moments.eat(i);if(Moments.eat(i))this.finishFood('享用了'+b.book[Math.floor(i/5)].name+'，料理效果持续到明早。');return;
     case 'sell':{const v=b.sell(s,i);if(v)this.finishFood('卖出一份，收到 '+v+' 金。');return}
@@ -21362,9 +21409,9 @@ const Leisure={
      v.slice(3,6).every(n=>intRange(n,0,3))&&v.slice(6,14).every((n,i)=>n===-1||intRange(n,60,149)&&itemSlot(n)===i+2)&&
      v.slice(14,20).every(n=>intRange(n,-1,15))&&intRange(v[20],-1,3);
    const party=m=>m&&Journey.fields(m,{day:0,event:0,guests:0,food:0,love:0,xp:0,photo:0,look:0,bond:0})&&day(m.day)&&intRange(m.event,0,7)&&
-     outfit(m.look)&&guests(m.guests)&&(m.guests.length>0||m.event===6)&&ids(m.food,599,6)&&m.food.length>0&&Journey.array(m.love,m.guests.length,v=>intRange(v,0,20))&&intRange(m.xp,0,10)&&intRange(m.bond,0,10)&&typeof m.photo==='boolean';
+     outfit(m.look)&&guests(m.guests)&&(m.guests.length>0||m.event===6)&&ids(m.food,Kitchen.book.length*5-1,6)&&m.food.length>0&&Journey.array(m.love,m.guests.length,v=>intRange(v,0,20))&&intRange(m.xp,0,10)&&intRange(m.bond,0,10)&&typeof m.photo==='boolean';
    if(!a||!Journey.fields(a,this.fresh())||!Journey.array(a.lengths,12,v=>intRange(v,0,300))||!intRange(a.lastFish,-1,11)||!countValue(a.casts)||
-      typeof a.relaxed!=='boolean'||typeof a.hosting!=='boolean'||!guests(a.invited)||!!a.invited.length!==a.hosting||!ids(a.menu,119,6)||
+      typeof a.relaxed!=='boolean'||typeof a.hosting!=='boolean'||!guests(a.invited)||!!a.invited.length!==a.hosting||!ids(a.menu,Kitchen.book.length-1,6)||
       !Array.isArray(a.memories)||a.memories.length>12||!a.memories.every((r,i)=>party(r)&&(!i||r.day<a.memories[i-1].day)))return false;
    const m=a.session;
    return m===null||!!(Journey.fields(m,{day:0,phase:0,choice:0})&&day(m.day)&&intRange(m.phase,0,3)&&intRange(m.choice,0,31)&&
@@ -22086,7 +22133,7 @@ const Tree={
   crops:['田园手册','m4',[
    ['播种和收获','orchard farm','flower'],['四季寻物','garden 1','tree'],['四季图鉴','year 3','book'],['查看日历','date','sun']]],
   market:['市集出售','m4',[
-   ['出售物产','estate market farm 0','berry'],['出售家常菜','estate market farm 1','home'],['出售成品菜','kb 3','bag']]],
+   ['出售物产','estate market house 0','berry'],['出售家常菜','estate market house 1','home'],['出售成品菜','kb 3','bag']]],
   m5:['陪伴宠物','hub',[
    ['喂养和玩耍','native pets','paw','照料伙伴'],['选择同行','roster','tree','更换或邀请'],
    ['培养与进化','native pets 2','heart','成长路线'],['伙伴图鉴','native pets 1','book','遇见新伙伴'],
@@ -22209,6 +22256,9 @@ const Tree={
    'kb 4':()=>Kitchen.pic(20),'orders':()=>Motifs.order(s.kitchen.job?.[0]??0),'ready':()=>Kitchen.pic(0),
    'foodBag':()=>goodsArt(4),'field':()=>Ease.icon(0),'branch gear':()=>toolBadge(s.bloom.rack[1-s.bloom.side]),'branch foes':()=>spirit(1),
    'native pets':()=>Ease.icon(5),
+   'orchard farm':()=>goodsArt(4),'orchard ranch':()=>animalArt(2),'orchard process':()=>furnishingArt(furniturePiece(Haven.id('小型磨粉机'),0)),
+   'orchard market':()=>furnishingArt(furniturePiece(330,0)),'orchard showroom':()=>furnishingArt(furniturePiece(303,0)),
+   'orchard dishes':()=>Kitchen.pic(124),'orchard phone':()=>furnishingArt(furniturePiece(210,0)),
    'area house':cottage,'branch farm':()=>goodsArt(5),'branch ranch':()=>animalArt(2),'branch crops':()=>Year.art(8*Year.season(s)),
    'native pets 1':()=>petSprite(1),
    'journal 2':()=>Ease.icon(6),'dream visit':()=>Town.personSprite(1)
@@ -22225,11 +22275,11 @@ const Tree={
    if(cmd==='ready')tip=Kitchen.book.filter(d=>Ease.canCook(d)).length+' 道食材齐全';
    if(cmd==='recipes')tip='全部 '+Kitchen.book.length+' 道';
    if(cmd==='memories'&&!a.memories.length)return '';
-   const tile=Ease.chip(name,cmd,Motifs.action(cmd)||img[cmd]?.()||art,tip,active||(!goal&&j===0&&m>=0&&!(m===2&&(a.hosting||a.session))));
+   const tile=Ease.chip(name,cmd,(cmd.startsWith('orchard ')&&img[cmd]?.())||Motifs.action(cmd)||img[cmd]?.()||art,tip,active||(!goal&&j===0&&m>=0&&!(m===2&&(a.hosting||a.session))));
    return cmd.startsWith('branch ')?tile.replace('data-ease=', 'data-branch="'+cmd.split(' ')[1]+'" data-ease='):tile
   }).join('');
   const grid=Ease.grid(choices);
-  if(m<0)return grid;
+  if(m<0||[0,2,3,4,6,7].includes(m))return (m===2?goal:'')+grid;
   return '<div class="treeMode"><div>'+Ease.banner()+goal+'</div><div>'+grid+'</div></div>'
  },
  // Open native panels with the intended tab selected. Some initializers close the map when travelling.
@@ -22238,6 +22288,7 @@ const Tree={
   Ease.markScroll();
   const keep=()=>{if(!Ease.trail.length)Ease.trail=prior};
   if(op==='orchard')return y===undefined?Orchard.open(x):Orchard.open(x,+y);
+  if(op==='branch'&&x==='shops'&&state.ease.mode===0){state.ease.mode=-1;state.ease.quiet=true;Ease.commit()}
   if(op==='branch')return this.branch(x);
   if(op==='game'||op==='foodBag'||op==='order'||op==='portion')return Ease.push(op,+x||0);
   if(op==='memories'){Supper.index=0;return Supper.show('history')}
@@ -24663,7 +24714,7 @@ const Live={
   valid(s){
     const d=s.living;
     return Journey.fields(d,this.fresh())&&intRange(d.wood,0,s.day)&&intRange(d.ore,0,s.day)&&
-      countValue(d.customers)&&Array.isArray(d.stall)&&d.stall.length<=6&&d.stall.every(i=>intRange(i,0,599))
+      countValue(d.customers)&&Array.isArray(d.stall)&&d.stall.length<=6&&d.stall.every(i=>intRange(i,0,Kitchen.book.length*5-1))
   },
   get rate(){return [ .76,1,2.1 ][options.activitySpeed]},
   get scene(){return life.active?life.area:Town.active?'town':'forest'},
@@ -27264,6 +27315,7 @@ Object.assign(House,{
     this.obstacle=null;
     const pair=a.paired||a.goal?.pair;
     if(a.type==='talk')return this.meet(a);
+    if(a.plot){const p=a.plot,r=this.rooms[p.room];return {at:GardenRooms.dest(r,p),station:{room:p.room,x:p.x,y:p.y,w:p.w,h:18,kind:'garden'}}}
     if(!keys.length)return {at:{...life.hero},station:{room:h.room,x:life.hero.x+18,y:life.hero.y+6}};
     const direct=h.items[a.item],wish=direct?null:Hearth.preferred(keys);
     const placed=keys.includes('table')&&state.kitchen.table.some(n=>n>=0)?this.servedAt:null;
@@ -28145,6 +28197,7 @@ Object.assign(House,{
         }
         Wilds.chime(g,t,r.id,r.W,night,false);
         Haven.walls(g,r,t,r.noBack?'floor':'all');
+        GardenRooms.ground(g,r,t,add);
         for(const {f,i} of r.items){
           const k=furnishing[f.id][0];
           if(k==='rug')this.piece(g,r,f,i,t,night);
@@ -28590,6 +28643,7 @@ Object.assign(House,{
       if(hit)return this.room(hit.id)
     }
     if(Orchard.packTap(q))return;
+    if(GardenRooms.tap(q))return;
     if(this.companyTap(q))return;
     for(const e of this.floor.edges)if(e.detour&&[e.p,e.q].some(p=>distance(q,this.world(p))<=8))return this.touchDoor(e);
     for(const e of this.floor.edges)if(!e.detour&&e.style>1&&Math.abs(q.x-e.gate.x)<(e.side?7:16)&&q.y>e.gate.y-30&&q.y<e.gate.y+6)return this.touchDoor(e);
@@ -28858,6 +28912,7 @@ Object.assign(House,{
       items.push({i,f,action,name:def[1],score:dist-(facing?5:0)})
     };
     for(const {f,i} of r.items)offer(f,i);
+    GardenRooms.nearby(r,v,items);
     for(const d of r.doors)if(d.edge.detour&&distance(v,d.out)<17)
       items.push({i:-10-d.to,door:d,name:Dream.label(d.to),action:'走地下通道',score:distance(v,d.out)+10});
     return items.sort((a,b)=>a.score-b.score||a.i-b.i)
@@ -28870,7 +28925,7 @@ Object.assign(House,{
     const prev=this.near;
     if(this.blank?.r===this.here&&v.x===this.blank.x&&v.y===this.blank.y)return;
     this.blank=null;
-    if(!cycle&&prev&&prev.r===this.here&&prev.x===v.x&&prev.y===v.y&&prev.dir===v.dir&&prev.on===SunPath.on(prev.f))return;
+    if(!cycle&&prev&&(!prev.plot||GardenRooms.spots(this.here).includes(prev.plot)&&prev.action===GardenRooms.label(prev.plot)[1])&&prev.r===this.here&&prev.x===v.x&&prev.y===v.y&&prev.dir===v.dir&&prev.on===SunPath.on(prev.f))return;
     const options=this.nearby();
     if(!options.length){this.blank={r:this.here,x:v.x,y:v.y};tray.hidden=true;this.choice=null;this.near=null;return}
     let i=options.findIndex(q=>q.i===prev?.i&&q.f===prev.f);
@@ -28885,7 +28940,7 @@ Object.assign(House,{
     }
     if(!prev||prev.i!==q.i||prev.f!==q.f||prev.action!==q.action||tray.hidden){
       $('#homeUse small').textContent=q.name;$('#homeUse b').textContent=q.action;
-      const src=q.door?icon('home'):furnishingArt(q.f);
+      const src=q.plot?q.pic:q.door?icon('home'):furnishingArt(q.f);
       const g=$('#homeUse canvas').getContext('2d'),z=Math.min(36/src.width,36/src.height);
       g.clearRect(0,0,36,36);g.imageSmoothingEnabled=false;
       g.drawImage(src,round(18-src.width*z/2),round(18-src.height*z/2),round(src.width*z),round(src.height*z))
@@ -28899,6 +28954,7 @@ Object.assign(House,{
     const q=this.near;
     if(cycle||!q||prev?.i!==q.i||prev.f!==q.f)return;
     this.releaseInput();
+    if(q.plot)return GardenRooms.visit(q.plot);
     if(q.door)return this.go(q.door.in,null,Dream.label(q.door.to));
     if(this.list[q.i]===q.f)this.visit(q.i)
   }
@@ -29135,7 +29191,7 @@ Object.assign(House,{
 const Cold={
   food(type,i){
     const s=state,h=s.estate,d=s.dream;
-    if(type==='meal'&&intRange(i,0,599)){
+    if(type==='meal'&&intRange(i,0,Kitchen.book.length*5-1)){
       const meal=Supper.food(i);
       return {type,i,name:meal.name,pic:Kitchen.pic(meal.id),quality:Kitchen.quality[i%5],stock:s.kitchen.stock,store:s.ease.cold,id:i}
     }
@@ -32538,7 +32594,7 @@ const Hearth={
   empty(){return Array(6).fill(null)},
   valid(s){
     return Array.isArray(s.homeAlbum)&&s.homeAlbum.length===6&&s.homeAlbum.every((x,i)=>x===null||
-      Array.isArray(x)&&x.length===2&&intRange(x[0],1,999999999)&&intRange(x[1],0,[19,119,119,0,0,11][i]))
+      Array.isArray(x)&&x.length===2&&intRange(x[0],1,999999999)&&intRange(x[1],0,[19,Kitchen.book.length-1,Kitchen.book.length-1,0,0,11][i]))
   },
   mark(i,value=0,s=state,day=s.day){
     if(!s.homeAlbum||s.homeAlbum[i])return;
@@ -33340,7 +33396,7 @@ const Road={
    ticket=t=>t&&eq(t,this.ticket())&&range(t.key,0,71)&&person(t.who)&&person(t.from)&&
     t.who!==t.from&&range(t.day,1,s.day)&&range(t.until,t.day,1000000010)&&range(t.seed,0,999999999)&&
     range(t.agreed,0,t.until)&&range(t.step,0,this.maxStep(t)-1)&&range(t.count,0,99)&&range(t.site,0,3)&&range(t.route,0,6)&&
-    range(t.variant,0,5)&&range(t.side,0,4095)&&range(t.food,0,120)&&range(t.sky,0,9)&&ids(t.join,3)&&
+    range(t.variant,0,5)&&range(t.side,0,4095)&&range(t.food,0,Kitchen.book.length)&&range(t.sky,0,9)&&ids(t.join,3)&&
     countValue(t.extra)&&range(t.flag,0,65535)&&range(t.photo,0,1)&&range(t.night,0,1),
    rec=v=>Array.isArray(v)&&v.length===10&&countValue(v[9])&&range(v[0],1,s.day)&&range(v[1],0,71)&&person(v[2])&&person(v[3])&&
     range(v[4],0,9)&&ids(v[5],5)&&range(v[6],0,3)&&range(v[7],0,1)&&range(v[8],0,5);
@@ -35267,6 +35323,7 @@ Object.assign(Haven,{
  },
  sprite(f,t=0){
    if(f.id>=Orchard.newBase)return Orchard.fixture(f);
+   if(f.id>=152)return Atelier.art(f);
    const [W,D]=itemSize(f),w=W*18,d=D*18,n=this.name(f.id),c=this.dye[f.style],hi='#ffe4af',x=Math.floor(w/2),st=this.defs.get(f.id),a=this.dye[(f.id+1)%6],y=d+17;
    return cached(['ih',f.id,f.style,f.rot,+f.on].join('-'),()=>surface(w,y+3,({g,r,e,l,box,star})=>{
      const wood='#be7047',edge='#843d38',sage='#34785e',b='#447189',shade='#624272',p=this.dye[(f.id+f.style)%6];
@@ -36148,9 +36205,9 @@ const Orchard={
  valid(d,s){
    const arr=(a,n,fn)=>Array.isArray(a)&&a.length<=n&&a.every(fn),u=(a,n)=>arr(a,n,countValue),rec=(x,n)=>u(x,n)&&x.length===n;
    const goods=v=>arr(v,240,p=>rec(p,2)&&this.product(p[0])&&p[1]>0&&p[1]<=999);
-   if(!d||!Array.isArray(d.beds)||!Array.isArray(d.packs)||Object.keys(d).length!==Object.keys(this.fresh()).length||!rec(d.styles,2)||d.styles.some(x=>x>5)||!u([d.carry,d.seq,d.plot,d.pen,d.grown],5)||
+   if(!d||!Array.isArray(d.beds)||!Array.isArray(d.packs)||Object.keys(d).length!==Object.keys(this.fresh()).length+(d.gifts===undefined?0:1)||d.gifts!==undefined&&(!rec(d.gifts,2)||d.gifts.some(v=>v>1))||!rec(d.styles,2)||d.styles.some(x=>x>5)||!u([d.carry,d.seq,d.plot,d.pen,d.grown],5)||
      !arr(d.beds,24,x=>x===null||Array.isArray(x)&&x.length===4&&intRange(x[0],0,this.crops.length-1)&&intRange(x[1],1,9999999999)&&intRange(x[2],0,1)&&intRange(x[3],0,1))||d.beds.length!==24||
-     !arr(d.petNames,12,x=>typeof x==='string'&&x.length<=12&&/^[\p{L}\p{N} ]*$/u.test(x))||!goods(d.basket)||!goods(d.list)||!arr(d.plans,120,i=>intRange(i,0,119))||
+     !arr(d.petNames,12,x=>typeof x==='string'&&x.length<=12&&/^[\p{L}\p{N} ]*$/u.test(x))||!goods(d.basket)||!goods(d.list)||!arr(d.plans,Kitchen.book.length,i=>intRange(i,0,Kitchen.book.length-1))||
      !arr(d.recent,36,r=>rec(r,3)&&r[1]<1000&&r[0]<10)||!u(d.pending,100)||!u(d.devices,32)||!u(d.ingredients,100)||
      !arr(d.locations,128,r=>rec(r,4)&&r[0]<32&&r[1]<18&&r[2]<12&&this.product(r[3]))||
      !arr(d.packs,32,p=>Array.isArray(p)&&p.length===8&&intRange(p[0],1,d.seq)&&intRange(p[1],1,9999999999)&&intRange(p[2],0,31)&&intRange(p[3],0,17)&&intRange(p[4],0,11)&&goods(p[5])&&p[5].length&&intRange(p[6],0,1)&&intRange(p[7],0,1)))return false;
@@ -36253,11 +36310,7 @@ const Orchard={
    if(!saveAllowed&&k!=='recent')return note('请先在设置里恢复存档');
    if(Live.active||life.draft)return note('先结束当前活动或保存装修');
    if(!this.active){this.parentName=menu?$('#panelTitle').innerText.trim():House.active?Dream.label(Haven.room):Town.active?'花开小镇':'原地';this.active=true;this.root.hidden=false;resetInputs();game.stopWalking();this.stack=[];this.scene=null;this.action=null;$('#orToast').hidden=true}
-   if(['moreFarm','moreRanch','pets','seeds'].includes(k)){
-     this.enter(k==='moreFarm'||k==='seeds'?'farm':'ranch');
-     if(k==='seeds'){const o=this.scene.objects.find(a=>a.type==='bed'&&!this.bed(a.i));if(o)return this.open('seed',o)}
-     return this.open(k==='pets'?'adopt':'farmTools')
-   }
+   if(['moreFarm','moreRanch','pets','seeds'].includes(k))return GardenRooms.enter(k==='moreFarm'||k==='seeds'?'farm':'ranch',-1,k==='pets'?'adopt':k==='seeds'?'seed':'manage');
    if(['market','showroom','farm','ranch'].includes(k))return this.enter(k,...args);
    const j=this.stack.findIndex(p=>p.k===k);
    if(j>=0)this.stack.splice(j);
@@ -36315,16 +36368,18 @@ Object.assign(Orchard,{
  foodPic(i){
    const p=this.product(i);
    if(i>=1000)return furnishingArt(furniturePiece(i-1000,0),0);
+   if(i>=116)return GardenTable.crop(i);
    if(p.name==='森林榛果')return Year.art(89);
    if(p.field>=0)return goodsArt(p.field);
    if(p.season>=0)return Year.art(p.season);
-   if(i<Kitchen.foods.length)return Kitchen.ingredient(i);
+   if(i<84)return Kitchen.ingredient(i);
    return this.extraArt(i)
  },
  origin(i){
    const p=this.groceries[i],n=p?.name;
    if(!p)return '备料箱';
    if(this.protectedFood(i))return '只用超市或配送的食材 · 保护所有活体';
+   if(i>=130)return '牧场 · '+stockKinds[i-124][0];
    if(p.field>=22)return '牧场 · '+stockKinds[p.field-22][0];
    const m=this.mills.find(q=>q[1]===n);
    if(m)return m.slice(2).join('和')+' → '+m[0];
@@ -36348,20 +36403,20 @@ Object.assign(Orchard,{
  },
  amount(i,s=state){
    const p=this.groceries[i];if(!p)return 0;
-   if(i<Kitchen.foods.length)return Kitchen.count(s,i);
+   if(i<84)return Kitchen.count(s,i);
    if(p.name==='森林榛果')return s.year.stock[89];
    if(p.field>=0)return heldGoods(s,p.field)+s.estate.fridge[p.field]+(s.year.stock[p.season]||0);
    if(p.season>=0)return s.year.stock[p.season];
-   return s.orchard.ingredients[i-Kitchen.foods.length]||0
+   return s.orchard.ingredients[i-84]||0
  },
  spend(i,n=1,s=state){
    if(this.amount(i,s)<n)return false;
    const p=this.groceries[i];
    if(p.name==='森林榛果')s.year.stock[89]-=n;
-   else if(i<Kitchen.foods.length)Kitchen.use(s,i,n);
+   else if(i<84)Kitchen.use(s,i,n);
    else if(p.season>=0)this.useSeason(p.season,n,s);
    else if(p.field>=0){const a=Math.min(heldGoods(s,p.field),n);addGoods(s,p.field,-a);s.estate.fridge[p.field]-=n-a}
-   else s.orchard.ingredients[i-Kitchen.foods.length]-=n;
+   else s.orchard.ingredients[i-84]-=n;
    return true
  },
  earn(i,n,fridge=false){
@@ -36370,14 +36425,15 @@ Object.assign(Orchard,{
      if(fridge)state.estate.fridge[p.field]+=n;else addGoods(state,p.field,n);
    }else if(p.name==='森林榛果')Year.acquire(state,89,n);
    else if(p.season>=0)Year.acquire(state,p.season,n);
-   else if(i<Kitchen.foods.length)state.kitchen.supply[i]+=n;
-   else{const a=this.data.ingredients,j= i-Kitchen.foods.length;while(a.length<=j)a.push(0);a[j]+=n}
+   else if(i<84)state.kitchen.supply[i]+=n;
+   else{const a=this.data.ingredients,j= i-84;while(a.length<=j)a.push(0);a[j]+=n}
  },
  choices(i){
    const n=this.labels[i],m=this.mills.findIndex(x=>x[1]===n),p=this.groceries[i],f=Kitchen.foods[i];
    const go=(s,k,x)=>this.btn(s,()=>this.open(k,x),'primary');
+   if(i>=130)return go('去牧场','ranch',i-124);
    if(n==='面团'||n==='冰块'){const v=n==='面团'?'发酵篮':'制冰机';return this.btn('去找'+v,()=>this.home('piece',Haven.id(v)))}
-   return this.protectedFood(i)?'':m>=0?go('去加工','process',m):p.field>=22?go('去牧场','ranch',p.field-22):this.crops.includes(n)?go('去种植','farm',this.crops.indexOf(n)):n==='清水'?go('去水井','farm'):f?.source==='wild'?this.btn('查看寻物',()=>{this.close();Ease.seek(f.id)}):this.btn('看采集条件',()=>{this.close();openMenu('year');Almanac.command('garden 1')})
+   return this.protectedFood(i)?'':m>=0?go('去加工','process',m):p.field>=22?go('去牧场','ranch',p.field-22):this.crops.includes(n)?go('去种植','farm',this.crops.indexOf(n)):n==='清水'?go('去水井','moreFarm'):f?.source==='wild'?this.btn('查看寻物',()=>{this.close();Ease.seek(f.id)}):this.btn('看采集条件',()=>{this.close();openMenu('year');Almanac.command('garden 1')})
  },
  required(){
    const all=new Map();
@@ -36402,13 +36458,13 @@ Orchard.setupFoods();
 Object.assign(Orchard.pages,{
  dishes(){
    return ['今天想吃什么',this.btn('采购清单 · 缺 '+this.required().length+' 种食材',()=>this.open('list'),'primary full')+
-   this.filter(Kitchen.book,r=>r.name+r.ids.map(i=>this.labels[i]).join(''),r=>this.row(Kitchen.pic(r.id),r.name,r.ids.map(i=>this.labels[i]).join(' · '),this.btn('选这道',()=>this.open('dish',r.id))))]
+   this.filter([...Kitchen.book.slice(120),...Kitchen.book.slice(0,120)],r=>r.name+r.ids.map(i=>this.labels[i]).join(''),r=>this.row(Kitchen.pic(r.id),r.name,r.ids.map(i=>this.labels[i]).join(' · '),this.btn('选这道',()=>this.open('dish',r.id))))]
  },
  dish(id){
    const r=Kitchen.book[id],a=this.data.plans,at=a.indexOf(id);
    return [r.name,r.ids.map(i=>this.ingredientRow(i)).join('')+
      this.group(this.btn(at<0?'加入采购清单':'移出清单',()=>{if(at<0)a.push(id);else a.splice(at,1);this.commit();this.open('list')},'primary'),
-     this.btn('回到食谱',()=>{this.close();if(menu)closeMenu();Ease.push('dish',id)}))]
+     this.btn('去做这道菜',()=>{this.close();if(menu)closeMenu();state.ease.mode=2;Ease.trail=Tree.pathTo('m2');Ease.command('dish '+id)}))]
  },
  ingredient(i){
    i=+i;const p=this.groceries[i],artisans=Object.keys(Haven.baking).map(Number).filter(x=>[HouseFinds[x][0],Haven.baking[x]].includes(p.name)),recipes=Kitchen.book.filter(r=>r.ids.includes(i));
@@ -36640,7 +36696,7 @@ Object.assign(Orchard,{
    if(j===11)return Haven.open('animals');
    const kind=j<6?'farm':'ranch';
    return Haven.route(f,j===4?'汲取清水':j<6?'走进农场':'走进牧场','touch',furnishingArt(f),()=>{if(j===4)this.earn(this.id('清水'),1);return true},
-     ()=>{if(j===4)note('清水 +1');else this.open(kind)},{length:.6,linger:.35})
+     ()=>{if(j===4)note('清水 +1');else if(Haven.role===(j<6?42:43))this.open('farmTools');else this.open(kind)},{length:.6,linger:.35})
  },
  process(j,f){
    const [tool,n,...raw]=this.mills[j],ids=raw.map(v=>this.id(v)),id=this.id(n);
@@ -36695,18 +36751,19 @@ Object.assign(Orchard,{
    this.record(3,id);return a.name+' ×'+(a.legacy===2?3:2)+' · 已收进食材篮'
  },
  task(o,label,pic,fn,end){
+   if(o.room!==undefined)return GardenRooms.task(o,label,pic,fn,end);
    if(!this.scene||this.action)return;
    this.stack=[];this.render();this.keys.clear();this.held=null;
    this.go(o.x,o.y+16,()=>{this.person.dir='up';this.action={o,label,pic,t:0,fn,end}})
  },
  animalAction(o,op){
    const a=state.estate.animals[o.i],k=a.type;
-   const label=op==='fond'?'摸摸头':op==='feed'?'撒下饲料':['捡鸡蛋','捡鸭蛋','挤牛奶','梳理羊毛','梳理兔毛','收蜂蜜'][k];
-   this.task(o,label,goodsArt(op==='get'?22+k:9),()=>{
+   const label=op==='fond'?'摸摸头':op==='feed'?'撒下饲料':['捡鸡蛋','捡鸭蛋','挤牛奶','梳理羊毛','梳理兔毛','收蜂蜜','挤羊奶','捡鹌鹑蛋'][k];
+   this.task(o,label,op==='get'?GardenTable.badge(k):goodsArt(9),()=>{
      if(op==='get'){
        const n=collectAnimal(state,a);if(!n)return false;
-       const id=this.id(produceList[22+k][0]);if(id>=0)this.record(3,id);
-       return produceList[22+k][0]+' ×'+n+' · 收好了'
+       const id=this.id(GardenTable.product(k));if(id>=0)this.record(3,id);
+       return GardenTable.product(k)+' ×'+n+' · 收好了'
      }
      if(op==='fond'){
        if(a.petAt>nowSec())return '让它歇一会儿吧';
@@ -36737,37 +36794,49 @@ Object.assign(Orchard,{
  careName(i){return this.data.petNames[i]||stockKinds[state.estate.animals[i].type][0]},
  homeChip(head){
    const r=Haven.role,carried=this.data.carry;
-   const k=carried?'orders':r===42?'farm':r===43?'ranch':this.data.packs.length?'orders':'garden';
+   const k=carried?'orders':r===42||r===43?'farmTools':this.data.packs.length?'orders':'garden';
    head.querySelector('button:last-child')?.setAttribute('data-orchard',k);
    const btn=head.lastElementChild;
-   if(btn){btn.dataset.orchard=k;btn.textContent=carried?'放下包裹':k==='farm'?'去耕作':k==='ranch'?'去照料':k==='orders'?'包裹 '+this.data.packs.length:'农牧 · 购'}
+   if(btn){btn.dataset.orchard=k;btn.textContent=carried?'放下包裹':k==='farmTools'?(r===42?'管农田':'管牧场'):k==='orders'?'包裹 '+this.data.packs.length:'农牧 · 购'}
  }
 });
 Object.assign(Orchard.pages,{
  garden(){
    const d=this.data;
    return ['家中生活','<h3>农场与牧场</h3>'+this.group(this.btn('私人农场',()=>this.enter('farm'),'primary'),this.btn('私人牧场',()=>this.enter('ranch'),'primary'),this.btn('食材加工',()=>this.open('process')),this.btn('给房间添置',()=>this.open('add')))+
-   '<p>可在户型规划中建造农场或牧场房间，也可以直接使用小屋的农牧空间。不同入口共用同一批土地和动物。</p>'+
+   '<p>直接走进农场点田地，走进牧场点动物。户型里可以调整两个房间的位置。</p>'+
    this.group(this.btn('房间规划',()=>this.legacy('dream plan')),this.btn('农牧套装',()=>this.open('sets',42)),this.btn('最近收获',()=>this.open('recent')),this.btn('随身手机',()=>this.open('phone')))+
    '<h3>门前配送 · '+d.packs.length+' 件</h3>'+this.group(this.btn('订单与搬运',()=>this.open('orders')),this.btn('去超市',()=>this.enter('market')),this.btn('家具店',()=>this.enter('showroom')),this.btn('买卖家具',()=>this.open('furniture')))]
  },
  seed(o){
-   const d=this.scene,priority=d.prefer;
+   const priority=GardenRooms.prefer;
    const ids=this.crops.map((_,i)=>i).sort((i,j)=>+(j===priority)-+(i===priority));
    return ['全年种子 · '+state.gold+' 金',this.filter(ids,j=>this.crops[j],j=>{
      const {old,n,p,cost,sec}=this.seedInfo(j);
      return this.row(this.foodPic(p.id),n,sec+' 秒 · '+(old?'有种子 '+old:cost?cost+' 金':'免费种子'),this.btn('播种',()=>this.task(o,'播种'+n,this.foodPic(p.id),()=>this.plant(o.i,j)),'primary',state.gold<cost))
    })]
  },
+ growth(o){
+   const p=this.bed(o.i);
+   return [p.name,this.row(this.foodPic(this.id(p.name)),p.name,!p.wait?'可以收获':'刚喝饱水，还要 '+p.wait+(p.legacy===2?' 天':' 秒'))+this.btn('回到田边',()=>this.close(),'full primary')]
+ },
  farmTools(){
-   const r=this.scene.kind==='ranch',h=state.estate;
-   return [r?'我的牧场':'我的农场',this.group(r?this.btn('领养动物',()=>this.open('adopt')):this.btn('开垦三块 · '+landCost(h)+' 金',()=>{if(h.fields.length>=18||state.gold<landCost(h))return this.tip('金币不足或已开垦全部土地');state.gold-=landCost(h);h.fields.push(null,null,null);this.commit('多了三块新田');this.enter('farm')},'',h.fields.length>=18),
-   this.btn('取用加工设备',()=>this.open('process')),this.btn('更换布置',()=>this.open('looks',+r)),this.btn('最近收获',()=>this.open('recent')),
-   this.btn(r?'去农场':'去牧场',()=>this.enter(r?'farm':'ranch')),this.btn('回到小屋',()=>this.home()))+
-   this.scene.objects.filter(o=>['animal','bed'].includes(o.type)).map(o=>{
-     const b=!r&&this.bed(o.i),a=r&&h.animals[o.i];
-     return this.row(r?animalArt(a.type):b?this.foodPic(this.id(b.name)):icon('flower'),r?this.careName(o.i):b?.name||'空田',r?'好感 '+a.bond:b?b.wait?'还有 '+b.wait+(b.legacy===2?' 天':' 秒'):'可以收获':'全年都可种',
-     this.btn('走过去',()=>{this.stack=[];this.render();this.go(o.x,o.y+16,()=>this.useHere(o))}))
+   const r=House.here,ranch=Haven.role===43,h=state.estate,items=GardenRooms.spots(r);
+   const n=ranch?h.animals.length:this.bedCount();
+   return [(ranch?'牧场':'农田')+' · '+n+(ranch?' 只':' 块'),this.group(
+     ranch?this.btn('领养动物',()=>this.open('adopt'),'primary'):this.btn('开垦三块 · '+landCost(h)+' 金',()=>{
+       if(h.fields.length>=18||state.gold<landCost(h))return this.tip('金币不足或已开垦全部土地');
+       state.gold-=landCost(h);h.fields.push(null,null,null);this.commit('多了三块新田')
+     },'primary',h.fields.length>=18),
+     ranch?this.btn('去农场',()=>this.enter('farm')):this.btn('去牧场',()=>this.enter('ranch')),
+     this.btn('更换布置',()=>this.open('looks',+ranch)),
+     this.btn('回客厅',()=>{this.close();House.room(0)}),
+     this.btn('食材加工',()=>this.open('process')),
+     this.btn('取一桶水',()=>{this.close();const f=Haven.targets(Haven.id('田园小水井'))[0];if(f)return this.useFarmFurniture(f);this.home('piece',Haven.id('田园小水井'))})
+   )+(items.length<n?'<p>家具占用了部分空间，腾出地面就能看到全部田地和伙伴。原有进度都在。</p>':'')+
+   items.map(o=>{
+     const [name,cmd,pic]=GardenRooms.label(o),b=!ranch&&this.bed(o.i);
+     return this.row(pic,name,ranch?'好感 '+h.animals[o.i].bond:b?b.wait?'还需 '+b.wait+(b.legacy===2?' 天':' 秒'):'已成熟':'全年可种',this.btn(cmd,()=>{this.close();GardenRooms.visit(o)}))
    }).join('')]
  },
  looks(r){
@@ -36775,14 +36844,14 @@ Object.assign(Orchard.pages,{
    this.btn('给房间选实体家具套装',()=>this.open('sets',42+r),'full primary')]
  },
  adopt(){
-   return ['领养伙伴',stockKinds.map(([name,cost,t],k)=>this.row(animalArt(k),name+' · '+cost+' 金',t+' 秒 · '+produceList[22+k][0],this.btn('领养',()=>{
+   return ['领养伙伴',stockKinds.map(([name,cost,t],k)=>this.row(animalArt(k),name+' · '+cost+' 金',t+' 秒 · '+GardenTable.product(k),this.btn('领养',()=>{
      if(state.gold<cost||state.estate.animals.length>=12)return;
-     state.gold-=cost;state.estate.animals.push({type:k,bond:0,ready:0,petAt:0});this.commit('欢迎'+name+'住进牧场');this.enter('ranch')
+     state.gold-=cost;state.estate.animals.push({type:k,bond:0,ready:0,petAt:0});this.commit('',false);this.close();refreshEstate();note('欢迎'+name+'住进牧场')
    },'primary',state.gold<cost||state.estate.animals.length>=12))).join('')]
  },
  animal(o){
    const a=state.estate.animals[o.i],left=stockLeft(a),name=this.careName(o.i);
-   return [name,this.row(animalArt(a.type),name+' · 好感 '+a.bond,!a.ready?'可以喂食':left?'还需 '+left+' 秒':'可以收取'+produceList[22+a.type][0])+
+   return [name,this.row(animalArt(a.type),name+' · 好感 '+a.bond,!a.ready?'可以喂食':left?'还需 '+left+' 秒':'可以收取'+GardenTable.product(a.type))+
      this.group(this.btn(a.ready?'收取产物':'免费喂食',()=>this.animalAction(o,a.ready?'get':'feed'),'primary',!!left),this.btn('摸摸头',()=>this.animalAction(o,'fond')))+
      '<input maxlength="8" placeholder="给伙伴起个名字" aria-label="伙伴名字">'+this.btn('记住名字',()=>{
        const v=this.body.querySelector('input').value.trim();if(!/^[\p{L}\p{N} ]{1,8}$/u.test(v))return this.tip('用八字以内的文字和数字起名');
@@ -37007,6 +37076,7 @@ Object.assign(Orchard,{
    }))
  },
  enter(kind,prefer=-1){
+   if(kind==='farm'||kind==='ranch')return GardenRooms.enter(kind,prefer);
    if(!this.active)return this.open(kind,prefer);
    this.keys.clear();this.action=null;this.held=null;this.stack=[];this.path=[];this.afterWalk=null;
    const farm=kind==='farm',ranch=kind==='ranch',show=kind==='showroom',shop=!farm&&!ranch;
@@ -37326,6 +37396,619 @@ Orchard.storefront=function(j,lit){
 
 </script>
 <script>
+// table-garden.js
+'use strict';
+// Keep the original 84 pantry and 116 grocery indices intact, including items in transit.
+const GardenTable={
+ names:'芦笋 莲藕 茭白 菠菜 芋头 贝贝南瓜 山药豆 紫苏 橙子 芒果 荔枝 桂圆 抹茶芽 桑葚 羊奶 鹌鹑蛋'.split(' '),
+ tint:['#91bc4d','#e2b987','#cbdd76','#328144','#b08bc1','#e19231','#b78364','#985595','#f9852f','#ffa536','#e75259','#cc8847','#75ab49','#6a4386','#fff5db','#edd798'],
+ rows:[
+  '0 炒 芦笋炒虾仁 芦笋 虾仁 蒜','0 炒 荷塘小炒 莲藕 胡萝卜 蘑菇','0 炒 油焖茭白 茭白 酱油 葱','0 炒 菠菜炒蛋 菠菜 鸡蛋','0 煎 紫苏煎豆腐 紫苏 豆腐','0 煎 橙香煎鱼 橙子 鲜鱼 姜',
+  '1 煮 莲藕花生汤 莲藕 花生','1 煮 羊奶南瓜浓汤 羊奶 贝贝南瓜','1 煮 翡翠鹌鹑蛋汤 菠菜 鹌鹑蛋','1 煮 芋头蘑菇汤 芋头 蘑菇 葱','1 煮 桂圆红枣羹 桂圆 红枣 银耳','1 煮 紫苏鱼汤 紫苏 鲜鱼 姜',
+  '2 焖 芦笋蘑菇饭 芦笋 蘑菇 水稻','2 焖 香芋焖饭 芋头 水稻 猪肉','2 焖 山药豆小米粥 山药豆 小米','2 焖 贝贝南瓜饭 贝贝南瓜 糯米','2 煮 溏心鹌鹑蛋面 鹌鹑蛋 面粉 青菜','2 炒 茭白牛肉炒饭 茭白 牛肉 水稻',
+  '3 蒸 桂花糯米藕 莲藕 糯米 桂花','3 蒸 抹茶奶糕 抹茶芽 羊奶 糖','3 蒸 芋泥南瓜盅 贝贝南瓜 芋头','3 蒸 鹌鹑蛋虾饺 鹌鹑蛋 虾仁 面粉',
+  '4 炸 香酥藕盒 莲藕 猪肉 面粉','4 炸 脆皮山药豆 山药豆 芝麻','5 烤 桑葚奶酥 桑葚 奶油 面粉','5 烤 香橙小蛋糕 橙子 鸡蛋 面粉','5 烤 芒果挞 芒果 奶油 鸡蛋','5 烤 芋泥面包 芋头 面团 牛奶',
+  '6 蒸 菠菜青团 菠菜 糯米 红豆','6 煮 酒酿桂圆小圆子 桂圆 糯米 糖','6 冰 荔枝奶冻 荔枝 羊奶','6 冰 芒果糯米糍 芒果 糯米 牛奶',
+  '7 调 桑葚柠檬茶 桑葚 柠檬 茶叶','7 冰 荔枝玫瑰饮 荔枝 玫瑰 冰块','7 调 抹茶羊奶 抹茶芽 羊奶 蜂蜜','7 咖 香橙冰咖啡 橙子 咖啡豆 冰块'
+ ],
+ product(k){return k<6?produceList[k+22][0]:this.names[k+8]},
+ badge(k){return k<6?goodsArt(22+k):this.crop(k+124)},
+ give(s,k,n){const a=s.orchard.ingredients,j=k+40;while(a.length<=j)a.push(0);a[j]+=n},
+ init(){
+   if(Orchard.labels.length!==116)throw Error('Unexpected grocery id');
+   Orchard.crops.push(...this.names.slice(0,14));
+   this.names.forEach((name,j)=>{
+     const id=Orchard.labels.push(name)-1;
+     Orchard.groceries.push({name,id,group:j>=14?3:j===12?2:0,field:-1,season:-1,cost:[8,10,7,5,9,12,7,5,8,11,10,9,10,10,21,13][j]})
+   });
+   for(const p of Orchard.groceries.slice(84))Kitchen.foods.push({label:p.name,source:'garden',id:p.id,cost:0});
+   this.rows.forEach(row=>{
+     const [g,method,name,...list]=row.split(' '),group=+g,id=Kitchen.book.length,ids=list.map(n=>Orchard.id(n));
+     const tool=Kitchen.toolFor[Kitchen.methods.indexOf(method)],gear=method==='烤'?[8,tool]:[tool];
+     if(ids.includes(-1)||tool===undefined||Kitchen.book.some(d=>d.name===name))throw Error('Bad recipe '+name);
+     Kitchen.book.push({id,group,method,name,ids,gear,slot:group===7?1:group>=5?2:0,effect:['power','life','speed','regen','guard','pet','luck','regen'][group],base:ids.reduce((n,i)=>n+Orchard.product(i).cost,0)})
+   })
+ },
+ animal(id,t){
+   return cached('animal31'+id+'-'+t%4,()=>surface(34,32,({e,r,l,box})=>{
+     const dot=(x,y,w,h,c)=>{e(x,y,w,h,ink);e(x,y,w-1,h-1,c)},h=t%4===1?1:0;
+     if(id===6){
+       for(let a of [8,21]){r(a+h,21,4,10,ink);r(a+1+h,21,2,7,milk)}
+       l(6,16,2,11,ink,3);dot(14,19,12,8,'#eee1ce');dot(10,18,5,5,'#b08461');
+       for(const x of [17,26]){l(x,10,x-3,2,ink,3);r(x-3,3,2,5,'#e5b774')}
+       dot(15,11,5,3,'#de997a');dot(28,11,5,3,'#eeaa88');
+       r(21,20+h,4,5,milk);dot(22,14+h,9,9,'#fff3cf');dot(22,18+h,5,3,'#efa588');
+       for(const x of [18,25])r(x,12+h,2,3,ink)
+     }else{
+       r(13+h,26,2,5,ink);r(20-h,26,2,5,ink);
+       dot(16,21+h,12,8,'#e4b580');dot(12,21+h,7,5,'#a8694b');dot(22,14+h,8,7,'#c48858');
+       r(16,12+h,13,3,'#fff4ce');r(24,13+h,3,3,ink);r(29,16+h,4,2,gold);
+       for(let x of [8,12,16])r(x,19+h+x%3,2,3,milk);l(21,7,17,3,ink,2);dot(15,4,3,2,'#ac6242')
+     }
+   }))
+ },
+ crop(i){
+   const j=i-116,c=this.tint[j];
+   return cached('garden31-'+i,()=>surface(24,24,({e,r,l,box,flower})=>{
+     const dot=(x,y,w,h,k)=>{e(x,y,w,h,ink);e(x,y,w-1,h-1,k)},leaf='#548139';
+     if(j===14){box(5,6,14,17,3,ink);box(6,7,12,15,2,milk);r(8,2,8,5,ink);r(9,3,6,2,'#93c8ca');r(7,11,10,7,'#7fbbca');r(11,12,3,5,milk)}
+     else if(j===1){dot(14,11,9,8,c);dot(9,14,8,8,'#ffe8b9');for(let u=0;u<6;u++)e(9+Math.cos(u*1.05)*4,14+Math.sin(u*1.05)*4,1,1,ink)}
+     else if([0,2,3,7,12].includes(j)){
+       for(let a=-1;a<=1;a++){const x=12+a*6;l(10+a*2,21,x,7,ink,4);l(10+a*2,20,x,7,j===2?'#fff4c3':leaf,2);
+       dot(x,8+Math.abs(a)*2,j===0?2:4,j===12?4:6,c);r(x-1,7,1,5,'#d2ef80')}
+       r(7,16,9,3,j===3?'#f19964':j===2?'#fce2a0':'#ffe293')
+     }else if([6,10,11,13,15].includes(j)){
+       for(const [x,y] of [[8,9],[17,10],[12,17]]){dot(x,y,j===13?4:5,j===15?6:5,c);r(x-2,y-2,2,2,'#fff4c8');if(j===15||j===13){r(x,y+2,2,1,ink);r(x+2,y-1,1,2,ink)}}
+       if(j!==15)e(14,3,5,2,leaf)
+     }else{
+       dot(12,13,9,j===8?9:8,c);if(j===5){dot(12,13,5,8,'#f79a35');r(11,3,3,4,leaf)}
+       if(j===4)for(let y of [10,14,18])r(7,y,9,1,'#714966');
+       if(j===8||j===9){e(16,4,5,2,leaf);r(6,10,2,5,'#ffdf84')}
+       r(8,7,4,2,milk)
+     }
+   }))
+ },
+ pic(id){
+   const d=Kitchen.book[id],j=id-120,c=this.tint[d.ids[0]-116]||'#e7964d';
+   return cached('plate31-'+id,()=>surface(36,32,({g,e,r,l,box,flower})=>{
+     const cream='#fff2cd',mint='#70baa3',hot='#cb7654',accent=[mint,'#e28d9a','#7daac6','#c891d5'][j%4];
+     if(d.group===7){
+       box(8,7,20,24,4,ink);box(9,8,18,22,3,'#dbf5ed');r(11,12,14,16,j===35?'#92533f':c);r(12,13,2,12,'#fffceb99');
+       l(19,20,25,1,ink,3);l(19,20,25,1,milk,1);e(18,9,8,3,cream);g.drawImage(this.crop(d.ids[0]),2,1,13,13);r(19,16,4,4,cream)
+     }else{
+       const bowl=[1,2].includes(d.group)||j===29;
+       e(18,23,16,7,ink);e(18,22,15,7,accent);e(18,21,15,6,milk);
+       if(bowl){e(18,21,13,10,ink);e(18,20,12,10,accent);r(14,28,8,2,cream);e(18,17,14,7,ink);e(18,16,13,7,milk);e(18,16,12,5,d.group===2?cream:hot)}
+       if(j>=24&&j<=28||j===30||j===31){
+         for(let x of j===25?[18]:[12,23]){box(x-6,11,13,12,3,ink);box(x-5,12,11,10,2,j===28?'#91bc52':cream);e(x,12,6,4,c);r(x-3,11,5,1,milk)}
+       }else for(let i=0;i<11;i++){
+         const x=17+Math.cos(i*2.4)*Math.sqrt(i)*3.2,y=(bowl?16:17)+Math.sin(i*2.4)*Math.sqrt(i)*1.65;
+         e(x,y,j===18?4:3,2,i%3===0?c:i%2===0?'#71964a':j===8?milk:'#f4c169');r(x,y-1,2,1,milk)
+       }
+       const pic=Orchard.foodPic(d.ids[0]);g.drawImage(pic,j%2?6:15,3,14,14);
+       if(j%3===0)flower(25,14,cream,hot,2);else l(17,10,20,7,'#4a8245',2)
+     }
+   }))
+ }
+};
+GardenTable.init();
+
+</script>
+<script>
+// garden-rooms.js
+'use strict';
+// A garden is a real house room. Its raised beds and animal positions derive from the
+// same free cells that the house pathfinder uses. They are not a second inventory.
+const GardenRooms={
+ role(r){return r&&Dream.role(r.id)},
+ is(r){return [42,43].includes(this.role(r))},
+ target(kind){
+   const role=kind==='ranch'?43:42,all=Dream.ids(),d=state.dream;
+   const find=all.filter(id=>Dream.role(id)===role);
+   if(find.length)return find.includes(Haven.room)?Haven.room:find.sort((a,b)=>Math.abs(Dream.pos(a)-Dream.pos(Haven.room))-Math.abs(Dream.pos(b)-Dream.pos(Haven.room)))[0];
+   const key=role-42,m=Dream.map(1),id=d.rooms.findLastIndex((v,i)=>i>=12&&!v.open),center=m.indexOf(0);
+   if(id<0||state.orchard.gifts?.[key])return -1;
+   const choices=m.map((r,i)=>i).filter(i=>m[i]===-1&&m.some((v,c)=>v>=0&&Dream.near(c,i)));
+   const dist=c=>Math.abs(c%5-center%5)+Math.abs(Math.floor(c/5)-Math.floor(center/5));
+   const score=c=>dist(c)*12+(c===center+(key?1:-1)?0:c===center+(key?-1:1)?1:5);
+   const cell=choices.sort((a,b)=>score(a)-score(b))[0];if(cell==null)return -1;
+   const old=d.rooms.map(r=>({...r}));Dream.freeze(1,m);
+   Object.assign(d.rooms[id],{open:1,role,level:1,cell,wide:1,deep:1,wall:key?2:3,floor:3});
+   if(!validateSave(state)){d.rooms=old;return -1}
+   (state.orchard.gifts??=[0,0])[key]=1;
+   House.scene=null;save();return id
+ },
+ enter(kind,prefer=-1,then=''){
+   if(life.draft||Live.active||!saveAllowed)return note('请先完成当前操作');
+   if(Orchard.active)Orchard.close();
+   if(menu)closeMenu();
+   if(!House.active)Ease.area('house');
+   if(!House.active)return;
+   const id=this.target(kind);
+   if(id<0){note('请在「房间用途」把一间房设为私人'+(kind==='farm'?'农场':'牧场'));return Dream.start('plan')}
+   House.ensure(true);House.mode=0;House.free=null;House.lens();
+   this.prefer=kind==='farm'?+prefer:-1;
+   const done=()=>{
+     refreshEstate();save();
+     const r=House.here,items=this.spots(r);
+     if(then==='manage'||then==='adopt')return Orchard.open(then==='manage'?'farmTools':'adopt');
+     if(kind==='ranch'&&prefer>=0){
+       const o=items.find(q=>state.estate.animals[q.i].type===+prefer);
+       return o?this.visit(o):Orchard.open('adopt')
+     }
+     if(then==='seed'||prefer>=0){
+       const o=items.find(q=>q.type==='bed'&&!Orchard.bed(q.i));
+       return o?this.visit(o):Orchard.open('farmTools')
+     }
+     note(kind==='farm'?'点空田播种，点幼苗浇水':'点小动物照料，右上角可以领养')
+   };
+   if(House.here.id===id){House.cancel();return done()}
+   House.room(id,done)
+ },
+ spots(r){
+   if(!this.is(r))return [];
+   const ranch=this.role(r)===43,n=ranch?state.estate.animals.length:Orchard.bedCount(),sig=ranch?'r'+n:'b'+n;
+   if(r.plotsKey===sig)return r.plots;
+   const used=new Set(),blocked=new Set(r.items.flatMap(({f})=>{
+     const [w,h]=itemSize(f),a=[];
+     for(let j=0;j<h;j++)for(let i=0;i<w;i++)a.push((f.y+j)*r.w+f.x+i);
+     return a
+   }));
+   const points=[],cols=ranch?(n<=4?2:n<=9?3:4):n<=15?3:4,rows=ranch?Math.max(2,Math.ceil(n/cols)):Math.ceil(n/cols);
+   for(let j=0;j<n;j++){
+     const row=Math.floor(j/cols),col=j%cols,span=ranch?Math.min(cols,n-row*cols):cols;
+     const X=(col+.5)*r.w/span-.5,Y=(row+.5)*(r.h-1)/rows;
+     let best;
+     for(const size of [2,1]){
+       for(const u of r.free){
+         if(blocked.has(u)||used.has(u))continue;
+         const x=u%r.w,y=Math.floor(u/r.w);
+         if(size===2&&(x===r.w-1||blocked.has(u+1)||used.has(u+1)||r.grid[u+1]))continue;
+         const score=(x+(size-1)*.5-X)**2+(y-Y)**2*2+(y===r.h-1?9:0);
+         if(!best||best.score>score)best={x,y,score,u,size}
+       }
+       if(best)break
+     }
+     if(!best)break;
+     const {x,y,u,size}=best;
+     used.add(u);if(size===2)used.add(u+1);
+     points.push({i:ranch?j:Orchard.indexBed(j),room:r.id,n:u,x:x*18+size*9,y:y*18+10,w:size*18-2,type:ranch?'animal':'bed',ranch})
+   }
+   r.plotsKey=sig;r.plots=points;return points
+ },
+ label(o){
+   if(o.ranch){
+     const a=state.estate.animals[o.i];
+     return [Orchard.careName(o.i),!a.ready?'喂食':stockLeft(a)?'摸摸头':'收取'+GardenTable.product(a.type),animalArt(a.type)]
+   }
+   const p=Orchard.bed(o.i);
+   return [p?.name||'空田',!p?'播种':!p.wait?'收获':p.wet?'看看长势':'浇水',p?Orchard.foodPic(Orchard.id(p.name)):goodsArt(4)]
+ },
+ visit(o){
+   const r=House.rooms[o.room];if(!r||!this.spots(r).includes(o))return;
+   const pt=this.dest(r,o);
+   House.go(pt,()=>{
+     if(House.here!==r)return;
+     life.hero.dir=pt.dir;
+     if(o.type==='bed'){
+       const b=Orchard.bed(o.i);
+       if(b?.wait&&b.wet)return Orchard.open('growth',o)
+     }
+     Orchard.useHere(o)
+   },this.label(o).slice(0,2).join(' · '))
+ },
+ dest(r,o){
+   const n=House.nearest(r,o.x,o.y+18,q=>Math.hypot(q.x-o.x,q.y-o.y)<=25);
+   const at=House.cell(r,n<0?o.n:n);
+   at.dir=House.face(at,o);return at
+ },
+ task(o,label,pic,fn,end){
+   if(Orchard.active)Orchard.close();
+   const r=House.rooms[o.room];if(!r||r!==House.here||!this.spots(r).includes(o))return;
+   const tool=label==='浇水'?'water':label.startsWith('播种')?'plant':label==='撒下饲料'?'offer':label==='摸摸头'?'touch':'gather';
+   Live.work({type:'gardenRoom',scene:'house',plot:o,title:label,image:pic,tool,place:this.label(o)[0],
+     length:tool==='water'?1.32:1.04,span:120,scale:1.38,fly:tool==='gather',mood:o.ranch?icon('heart'):null,
+     setup(a){a.target={x:o.x,y:o.y};a.facing=life.hero.x>o.x?-1:1;if(tool==='offer')a.held=goodsArt(9)},
+     apply(a){if(!GardenRooms.spots(House.here).includes(o))return false;const result=fn();if(!result)return false;a.msg=result;a.result=label+'完成';House.near=null;return true},
+     end(){Live.close(()=>{GardenRooms.prefer=-1;refreshEstate();if(end)end()})}
+   })
+ },
+ tap(q){
+   for(const r of House.floor.rooms){
+     if(!this.is(r))continue;
+     const p=House.local(r,q);
+     if(p.x<0||p.y<0||p.x>=r.W||p.y>=r.H)continue;
+     const hit=this.spots(r).filter(o=>Math.abs(p.x-(o.cx??o.x))<=Math.max(11,o.w/2)&&p.y<=o.y+9&&p.y>=o.y-(o.ranch?23:10))
+       .sort((a,b)=>distance(p,a)-distance(p,b))[0];
+     if(hit){this.visit(hit);return true}
+   }
+   return false
+ },
+ nearby(r,v,items){
+   for(const o of this.spots(r)){
+     const d=distance(o,v);if(d>24)continue;
+     const [name,action,pic]=this.label(o);
+     items.push({i:-100-o.i,plot:o,name,action,pic,score:d-(House.face(v,o)===v.dir?5:0)})
+   }
+ },
+ ground(g,r,t,add){
+   if(!this.is(r))return;
+   const ranch=this.role(r)===43,style=state.orchard.styles[+ranch],W=r.W,H=r.H;
+   const grass=cached('meadow31-'+[W,H,style,ranch].join('-'),()=>surface(W,H,({r:rect,e,flower,box})=>{
+     const rng=randomSeed(712+style*53),dye=['#a9cf75','#9aced0','#c9d976','#9ad194','#c6cf76','#a4c5a0'][style];
+     rect(0,0,W,H,dye);rect(0,0,W,5,'#406f5944');
+     for(let k=0;k<250;k++){
+       const x=Math.floor(rng()*W),y=Math.floor(rng()*H);
+       if(k%3===0){rect(x,y,3,1,'#628a454d');rect(x+1,y-2,1,2,'#ffffba88')}
+       else e(x,y,3,1,k%2?'#24664510':'#fcffae38')
+     }
+     for(let i=0;i<W;i+=12){
+       rect(i,H-14,11,11,'#b69056');rect(i,H-14,11,9,'#edc382');rect(i+1,H-13,8,1,'#ffe6a5')
+     }
+     for(let x=6;x<W;x+=19)if(x%7<3)flower(x,H-18,x%2?'#f5808e':milk,'#edb137',2)
+   }));
+   g.drawImage(grass,0,0);
+   if(!r.noBack){
+     g.drawImage(farmBuilding(ranch),W/2-36,-57,72,61);
+     for(const x of [0,W-53]){
+       g.fillStyle='#834337';g.fillRect(x,-7,53,5);g.fillStyle='#ecaf68';g.fillRect(x,-6,53,2);
+       for(let k=4;k<54;k+=12){g.fillStyle=ink;g.fillRect(x+k,-12,5,15);g.fillStyle='#f8ce81';g.fillRect(x+k+1,-11,3,13)}
+     }
+   }
+   for(const o of this.spots(r)){
+     const {x,y,w,i}=o;
+     if(ranch){
+       const a=state.estate.animals[i],u=t*(.52+i%3*.08)+i*4.63;
+       const dx=Math.sin(u)*Math.min(w*.38,r.W/10),Y=round(y+9+Math.sin(u*1.3)*3),bee=a.type===5?Math.sin(t*5)*3+5:0;
+       o.cx=round(x+dx);
+       add(r,Y,()=>{
+         const close=House.here===r&&distance(life.hero,o)<21;
+         g.save();g.translate(o.cx,Y);shade(g,0,0,12,3);
+         if(Math.cos(u)<0)g.scale(-1,1);
+         spriteOf(g,animalArt(a.type,Math.floor(t*3+i)),0,-bee,w<25?20:30,w<25?19:29);
+         g.restore();
+         if(!close)spriteOf(g,!a.ready?goodsArt(9):stockLeft(a)?icon('heart'):GardenTable.badge(a.type),o.cx,Y-29-bee+Math.sin(t*3),13,13)
+       })
+     }else{
+       const b=Orchard.bed(i);
+       g.drawImage(fieldTile(false,!!b?.wet,i%4),x-w/2,y-9,w,17);
+       if(!b){g.fillStyle='#ffeeb8';g.fillRect(x-4,y-2,9,3);g.fillRect(x-1,y-5,3,9);continue}
+       const id=Orchard.id(b.name),f=Orchard.groceries[id],s=b.legacy===1?growthStep(state.estate.fields[i]):!b.wait?3:b.legacy===2?b.wait===1?2:1:Math.min(2,Math.max(0,Math.floor(3*(1-b.wait/Orchard.seedInfo(Orchard.data.beds[i][0]).sec))));
+       const pic=f.field>=0?cropArt(f.field,s):cropArt(4,Math.min(2,s));
+       const size=w>24?27:17;
+       spriteOf(g,pic,x,y+6,size,size);
+       if(s===3&&f.field<0)spriteOf(g,Orchard.foodPic(id),x,y+1,size-6,size-6);
+       if(!b.wait)spriteOf(g,twinkle,x-w*.38,y-7+Math.sin(t*4+i),10,10);
+       else{g.fillStyle='#6a453a';g.fillRect(x-w/2+2,y+4,w-4,3);g.fillStyle='#f9df69';g.fillRect(x-w/2+3,y+5,(w-6)*(s+1)/4,1)}
+       if(b.wet)spriteOf(g,icon('rain'),x+w*.34,y+2,9,9)
+     }
+   }
+ }
+};
+
+</script>
+<script>
+// atelier.js
+'use strict';
+// Hand-pixelled silhouettes. Coordinates on a 36 x 36 design grid. Ground contact
+// stays at the furniture anchor, so rotation, placement, tints and lighting are shared.
+const Atelier={
+ art(f){
+   const [a,b]=itemSize(f),w=a*18,h=b*18+20;
+   return cached(['atelier31',f.id,f.rot,f.style,+f.on].join('.'),()=>surface(w,h,({g})=>{
+     const sprite=surface(36,36,p=>this.paint(p,f));
+     if(f.rot>1){g.translate(w,0);g.scale(-1,1)}
+     const y=w<22?Math.min(h-2,28):h-2;
+     if(w<36){g.imageSmoothingEnabled=true;g.imageSmoothingQuality="low"}
+     g.drawImage(sprite,0,h-y-1,w,y)
+   }))
+ },
+ paint({g,r,e,l,box,poly,star,sparkle,flower},f){
+   const i=f.id,K='#563447',P='#ffebc6',W='#fff8eb',B='#5485a9',T='#70bfab',Y='#efb34d',S='#789b4c',V='#9274b4',D='#453956',M='#ad6241',L='#dc9057',R='#e06162',A='#95d9e7',H='#ffb0ae';
+   const C=f.style?Haven.dye[f.style]:[H,T,'#f3bf70','#d7ade2','#87bacd','#e98b80'][i%6];
+   const q=(x,y,w,h,c=C,d=2)=>{box(x,y,w,h,d,K);box(x+1,y+1,w-2,h-2,Math.max(0,d-1),c);if(w>6){r(x+2,y+1,w-4,1,'#fffadaaa');r(x+2,y+h-3,w-4,2,'#76344333')}};
+   const o=(x,y,w,h,c=C)=>{e(x,y,w,h,K);e(x,y,w-1,h-1,c);if(w>3&&h>3)r(x-w+2,y-2,2,3,'#fffef1aa')};
+   const rod=(x,y,u,v,c=M,z=3)=>{l(x,y,u,v,K,z+2);l(x+1,y+1,u+1,v+1,c,z)};
+   const ring=(x,y,n,c=C,core=P)=>{o(x,y,n,n,c);o(x,y,n-4,n-4,core)};
+   const plank=(x,y,w,h=5)=>q(x,y,w,h,L,1);
+   const legs=(x,y,w,h=6)=>{for(let u of [x,x+w-4])plank(u,y,4,h)};
+   const feet=()=>legs(5,28,26);
+   const top=(y=20)=>{legs(5,y+3,26,31-y);plank(1,y,34);r(7,y+5,22,3,C)};
+   const post=(y=8)=>{plank(16,y,4,32-y);q(6,29,24,5,C)};
+   const bottle=(x,y,c=C,h=12)=>{q(x+2,y-h,5,5,Y,1);q(x,y-h+4,9,h-3,c);r(x+2,y-h+6,2,h-8,W)};
+   const bloom=(x,y,c=C)=>{l(x,y,x+1,y-10,S,2);e(x-2,y-4,3,2,S);flower(x+1,y-10,c,Y,3)};
+   const screen=(x,y,w,h)=>{q(x,y,w,h,D);r(x+2,y+2,w-4,h-5,B);r(x+2,y+2,w-4,3,A);l(x+4,y+h-6,x+w-7,y+4,P,2)};
+   const vent=(x,y,n=4)=>{for(let j=0;j<n;j++)r(x+j*3,y,2,5,K)};
+   const dot=(x,y,c=R)=>o(x,y,2,2,c),handle=(x,y,w)=>{q(x,y,w,9,P);r(x+3,y+3,w-6,6,'#f5e4b7')};
+   const wheel=(x,y,n=4)=>{o(x,y,n,n,K);e(x,y,n-2,n-2,P)};
+   const cup=(x,y,c=W)=>{o(x+6,y-4,4,4,c);q(x-6,y-9,13,10,c,3);e(x,y-7,5,2,M);r(x-2,y-8,4,1,P)};
+   const steam=()=>{for(let j=0;j<3;j++)l(10+j*6,8,12+j*6,3,W,2)};
+   const cabinet=(c=C)=>{feet();q(3,3,30,29,c);q(6,6,24,21,D);plank(5,15,26,3)};
+   const stove=(c=C)=>{feet();q(3,7,30,24,c,4);vent(7,10);dot(27,12,Y);q(6,16,24,12,D)};
+   const terrarium=(c,base=L)=>{q(1,9,34,23,A);r(3,13,30,15,c);r(3,25,30,4,base);r(5,13,2,10,W);q(0,6,36,5,base);q(0,29,36,5,base)};
+   const cushion=(x,y,w,h,c)=>{q(x,y,w,h,c,4);r(x+3,y+3,w-6,2,W)};
+   const rack=()=>{legs(2,3,32,31);plank(0,2,36);plank(1,27,34)};
+   const pad=(x,y,c)=>{q(x,y,13,11,c);r(x+3,y+5,7,2,D);r(x+5,y+3,2,6,D)};
+   const dial=(x,y,n,c)=>{o(x,y,n,n,c);r(x-1,y-n+2,2,n-1,W);r(x,y,4,2,K)};
+   switch(i){
+   case 152: q(6,4,24,30,D,5);o(18,13,6,6,C);ring(18,24,8,B,K);dot(18,24,Y);r(11,5,14,2,C);break;
+   case 153:top(18);q(3,12,30,10,P);for(let j=0;j<4;j++){r(6+6*j,15,5,5,[B,Y,C,S][j]);e(11+6*j,17,1,1,[B,Y,C,S][j])}q(24,6,8,6,R);break;
+   case 154:rod(20,16,30,1,P,1);handle(7,7,18);q(1,13,34,20,C,4);ring(11,23,8,M,P);vent(6,21);q(21,17,11,5,D);dot(23,27,Y);dot(29,27,W);break;
+   case 155:for(let a of [4,16,28])l(17,20,a,3,M,2);bottle(13,33,C,19);q(7,21,22,12,H);flower(18,26,W,Y,3);break;
+   case 156:o(18,21,16,12,C);q(5,22,26,12,D,5);r(8,24,20,3,V);q(2,30,32,4,P);dot(18,14,W);break;
+   case 157:q(4,16,28,14,P);plank(2,25,32,6);plank(1,12,34,6);for(let x of [5,27]){q(x,6,4,23,D);q(x-2,7,8,4,Y)}flower(18,21,C,Y,3);break;
+   case 158:post(15);plank(3,20,30);legs(7,9,22,12);poly([[1,12],[17,1],[35,12]],K);poly([[5,11],[17,3],[31,11]],R);o(19,16,5,4,Y);e(23,15,1,1,K);break;
+   case 159:o(18,24,17,9,M);o(18,22,16,8,A);e(12,21,7,3,S);flower(12,17,H,Y,3);l(26,21,29,5,S,2);q(27,5,5,9,M);break;
+   case 160:legs(6,24,23,10);q(1,4,34,23,L);q(4,7,28,17,P);for(let x of [11,24]){o(x,18,4,3,M);for(let j=-1;j<=1;j++)e(x+3*j,12+Math.abs(j),1,2,M)}break;
+   case 161:top(19);q(5,10,22,12,W);r(15,11,2,10,M);for(let y of [13,16,19])r(8,y,6,1,B);flower(22,15,H,Y);bottle(25,20,C,16);break;
+   case 162:rod(16,25,27,2,Y,3);r(25,2,6,5,D);q(5,23,26,10,M);o(16,23,8,6,C);dot(16,23,D);break;
+   case 163:o(18,26,11,7,S);q(12,7,12,17,L);for(let x=6;x<30;x+=4)l(x,13,17,22,Y,2);q(13,1,10,10,P);r(11,11,14,3,D);break;
+   case 164:legs(3,16,30,17);plank(1,14,34);for(let x of [4,14,24]){bottle(x,28,[T,Y,H][(x-4)/10]);l(x+3,14,x+5,3,P,2)}break;
+   case 165:top();o(14,11,5,5,M);o(25,11,5,5,M);o(19,15,8,7,L);e(19,17,4,3,P);dot(19,16,K);rod(3,17,7,6,T,2);break;
+   case 166:post(17);q(4,13,25,13,C);for(let x of [11,23])ring(x,9,7,M,D);q(27,15,8,8,Y);break;
+   case 167:q(1,5,34,28,M);r(4,8,28,20,A);e(18,26,14,5,S);q(8,16,12,10,P);poly([[5,18],[14,10],[23,18]],R);bloom(26,26,W);break;
+   case 168:o(18,24,17,9,C);o(18,22,15,6,A);o(18,22,10,4,V);e(18,22,7,3,W);l(18,22,29,3,K,2);break;
+   case 169:feet();q(4,22,28,9,T);o(18,20,16,5,M);o(18,15,10,8,L);o(18,8,7,4,M);e(18,8,4,2,K);break;
+   case 170:for(let x of [5,27]){rod(17,15,x,31,B,2);o(x,9,6,3,Y)}ring(18,26,8,D,C);for(let x of [8,18,28])o(x,16-x%3,6,5,D);break;
+   case 171:top();for(let x of [6,18,27])bloom(x,19,[H,W,V][x%3]);o(14,18,7,4,T);break;
+   case 172:q(2,19,32,13,T);for(let x of [6,17,27]){q(x-4,18,9,10,L);l(x,19,x,10,S,2);e(x-3,12,4,2,S);e(x+3,9,4,2,T)}break;
+   case 173:q(13,2,10,10,P);o(18,21,13,12,A);e(18,26,10,5,M);e(17,24,8,4,S);bloom(18,24,W);r(9,16,2,6,W);break;
+   case 174:legs(4,20,28,14);plank(2,19,32,6);for(let j=0;j<3;j++){const x=3+j*10;q(x,10,10,12,[H,P,T][j]);poly([[x,11],[x+6,4+j*2],[x+9,18]],M);poly([[x+1,11],[x+6,7+j*2],[x+8,16]],W)}break;
+   case 175:post(17);o(18,19,17,5,W);q(6,10,24,10,H);e(18,11,11,3,W);for(let x of [12,18,24])dot(x,8,R);break;
+   case 176:legs(2,6,32,27);for(let y of [5,16,26])q(2,y,32,4,Y);q(8,5,15,23,C);r(10,22,11,3,P);break;
+   case 177:feet();q(6,4,24,28,C,5);r(7,15,22,2,K);q(9,18,4,8,P);flower(21,10,W,Y);break;
+   case 178:top(17);rod(4,3,4,21,P,2);rod(4,3,24,3,P,2);r(23,5,2,9,K);o(16,14,7,5,P);q(11,10,4,5,M);q(20,10,4,5,M);break;
+   case 179:for(let x of [4,23]){rod(x,19,x+6,30,M,2);rod(x+6,19,x,30,M,2)}q(1,9,34,14,C);cushion(3,10,11,10,W);r(20,11,2,10,M);break;
+   case 180:rod(5,12,27,30,L);rod(27,12,5,30,L);q(1,8,34,9,D);for(let x of [6,16,26])r(x,9,3,7,C);break;
+   case 181:q(1,2,34,30,M);r(4,5,28,24,L);for(let j=0;j<3;j++){q(6+j*7,8+5*(j%2),10,12,[P,H,A][j]);dot(11+j*7,8+5*(j%2),R)}break;
+   case 182:q(0,15,36,17,M);q(2,13,32,14,P);for(let x of [9,18,26])o(x,20,4,4,x===9?V:S);break;
+   case 183:feet();q(1,3,34,29,M);for(let x of [3,19])for(let y of [5,13,21]){q(x,y,14,8,L,0);r(x+4,y+3,6,2,Y)}break;
+   case 184:q(4,24,28,9,D);o(18,24,16,5,C);poly([[10,15],[15,7],[23,7],[28,15],[18,24]],V);sparkle(17,11,W,3);break;
+   case 185:q(1,3,34,28,L);r(4,6,28,22,A);e(11,13,7,6,S);e(24,21,6,6,S);l(8,12,25,22,P,2);dot(25,22,R);break;
+   case 186:q(2,23,32,10,M);q(5,20,26,7,R);o(18,10,7,6,Y);q(13,13,10,11,C);q(8,18,20,6,M);break;
+   case 187:o(18,30,13,4,B);bottle(13,27,V,23);o(17,19,10,9,V);star(18,18,5,Y);sparkle(11,13,W);break;
+   case 188:post(14);poly([[3,20],[10,3],[26,3],[33,20]],K);poly([[5,19],[11,5],[25,5],[31,19]],V);star(18,13,5,Y);break;
+   case 189:q(2,7,32,24,D,7);e(16,18,9,9,Y);e(20,15,9,9,D);sparkle(25,21,W);r(13,28,10,2,C);break;
+   case 190:o(18,20,14,13,W);o(18,17,12,9,C);for(let y of [14,18,22])r(10,y,16,2,B);dot(18,29,R);break;
+   case 191:q(1,9,34,24,L);q(0,7,36,6,M);for(let x of [3,19]){q(x,16,14,14,C);r(x+3,19,8,4,W)}break;
+   // Travel, pantry and handcrafts
+   case 192:rod(6,15,29,32);rod(30,15,7,32);handle(12,3,12);q(3,9,30,14,C);for(let x of [8,25])r(x,10,3,12,M);q(13,14,10,6,P);break;
+   case 193:top();q(7,9,20,12,M);q(6,7,22,6,L);r(15,8,5,12,Y);q(22,16,10,7,P);l(24,18,29,18,K);break;
+   case 194:o(18,21,13,13,R);q(7,11,22,12,C);q(6,6,24,6,W);for(let x=8;x<29;x+=5)r(x,8,2,4,H);flower(18,23,P,Y,4);e(23,16,4,2,S);break;
+   case 195:q(5,2,9,29,B);plank(3,29,31);q(5,3,25,8,C);q(19,10,10,5,D);rod(29,6,33,16,Y);bottle(19,29,T,14);break;
+   case 196:rack();for(let y of [15,26]){for(let x of [7,15,23]){bottle(x,y,x===15?V:T,10);r(x+2,y-4,5,3,P)}plank(4,y,28,3)}break;
+   case 197:top(21);rod(4,21,6,3);rod(6,3,17,6);ring(18,12,10,Y,A);poly([[13,12],[18,5],[23,12],[18,19]],V);sparkle(18,10,P);q(23,17,9,6,D);break;
+   case 198:q(2,12,32,20,C,6);o(13,17,11,13,B);ring(13,17,9,T,D);for(let x of [10,16])dot(x,17,Y);dot(28,19);vent(24,23,3);feet();break;
+   case 199:feet();o(18,16,15,14,M);q(3,16,30,15,M);o(18,19,11,10,D);e(18,22,8,5,R);e(17,21,4,6,Y);plank(1,26,34);vent(13,4);break;
+   case 200:legs(7,24,22,10);plank(2,25,32);q(3,3,30,23,D);for(let [x,y] of [[7,12],[15,18],[18,8],[27,14]]){l(18,8,x,y,A);sparkle(x,y,P,3)}break;
+   case 201:plank(1,1,34);for(let j=0;j<5;j++){let x=j*7+3,y=8+j%3*5;l(x,5,x,y,K);o(x,y,3,3,j%2?Y:C);r(x-1,y+3,3,9,R);r(x-2,y+9,5,4,Y)}break;
+   case 202:legs(1,4,34,30);q(4,5,28,16,L);r(8,9,20,4,P);cushion(3,22,30,8,C);for(let x of [6,19])cushion(x,16,11,9,W);break;
+   case 203:rack();plank(1,16,34);for(let x of [8,22]){q(x,8,7,8,C);bottle(x,28,S,10)}rod(5,31,30,4,P,1);break;
+   case 204:plank(2,3,32);for(let x of [7,28])l(x,8,x-1,25,B);o(18,15,10,10,A);q(8,14,20,6,T);dot(18,22,Y);l(18,24,18,33,M);q(15,26,6,9,H);break;
+   case 205:feet();for(let x of [5,14,23]){bloom(x,22,S);e(x+3,8,3,6,S)}q(1,19,34,12,M);plank(0,17,36);r(6,25,22,2,Y);break;
+   case 206:legs(8,12,19,19);o(18,13,17,7,L);o(18,12,15,5,A);o(18,12,4,2,B);r(12,3,2,6,B);r(23,1,2,7,B);o(18,31,12,3,M);break;
+   case 207:post(9);q(6,9,24,19,L);poly([[1,12],[18,1],[35,12]],M);for(let x of [11,18,25])for(let y of [15,22])o(x,y,3,3,x===18?Y:D);plank(4,26,28);break;
+   case 208:legs(4,25,28,9);cushion(1,12,34,9,C);plank(2,19,32);for(let x of [6,19]){q(x,24,11,7,M);r(x+1,24,4,3,P)}break;
+   case 209:post();q(1,5,34,20,M);for(let x of [4,14,24]){q(x,x===14?11:8,8,11,P);dot(x+4,x===14?12:9);r(x+2,x===14?15:12,4,4,T)}break;
+   // Work, cinema and fitness
+   case 210:q(8,1,20,34,D,5);q(10,4,16,25,C);r(15,4,6,2,D);for(let x of [12,19])for(let y of [9,16,23])r(x,y,5,4,y===9?Y:W);dot(18,31,W);break;
+   case 211:post();screen(2,4,32,21);for(let x of [5,13,23])r(x,15,x===13?9:6,5,x===13?Y:T);r(17,10,1,12,R);q(2,28,13,7,D);vent(4,29,3);break;
+   case 212:q(1,9,33,23,D);q(8,11,24,19,V);for(let y of [13,19,25])dot(5,y,Y);rod(14,25,33,3,P,2);break;
+   case 213:q(3,7,30,22,C,6);o(11,15,5,5,Y);dot(25,14,T);q(6,20,24,5,D);q(10,22,16,13,W);r(12,23,12,8,A);e(20,25,2,2,Y);break;
+   case 214:feet();q(1,10,34,20,W,4);vent(4,18);ring(24,19,9,B,D);e(23,17,3,2,A);dot(10,14,T);break;
+   case 215:rod(17,4,17,29);q(1,1,34,6,D);q(3,6,30,22,W);r(6,9,24,15,A);poly([[16,11],[23,16],[16,21]],P);q(1,26,34,5,D);dot(17,32);break;
+   case 216:feet();q(5,9,26,20,A);for(let x of [10,17,24])flower(x,x===17?15:19,W,Y,3);q(2,4,32,7,R);q(3,24,30,8,R);r(10,26,16,3,Y);dot(18,4,Y);break;
+   case 217:q(2,8,32,17,D,4);q(6,12,24,5,B);pad(1,20,T);pad(22,20,R);dot(31,23,Y);break;
+   case 218:wheel(6,30);wheel(30,30);rod(31,27,24,6,D,4);rod(12,12,26,12,T);q(19,2,15,7,D);r(22,4,8,2,A);q(1,24,34,7,B);r(5,25,22,3,D);break;
+   case 219:plank(2,30,32);rod(7,29,14,9,D);rod(11,13,25,24,R);rod(25,25,29,6,D);q(3,6,14,6,D);q(21,4,14,5,D);ring(24,22,9,C,K);rod(24,21,14,26,P,2);break;
+   case 220:rack();for(let y of [10,19,27]){r(5,y,26,3,D);for(let x of [6,11,20,25])q(x,y-3,5,8,y===10?T:y===19?R:B)}break;
+   case 221:rod(4,27,32,27,D,4);wheel(7,22,8);q(19,21,12,6,C);rod(7,22,27,7,T,2);q(23,5,11,5,D);legs(3,29,31,5);break;
+   case 222:q(4,12,31,20,C);r(8,15,24,2,P);r(9,27,22,2,P);o(6,21,5,12,V);o(6,12,5,5,C);dot(6,12,D);flower(21,22,W,Y);break;
+   case 223:legs(2,18,32,15);q(2,17,32,11,L);r(5,19,26,4,D);q(10,13,19,7,C);rod(4,18,4,5,D);rod(4,5,15,5,T);vent(21,23,3);break;
+   case 224:rod(2,3,13,19,A);rod(32,3,21,19,A);o(18,20,13,12,T);o(18,20,9,8,D);cushion(5,21,26,9,H);for(let x of [9,16,23])r(x,30,2,5,T);break;
+   case 225:o(18,22,11,11,C);q(7,11,22,14,C);o(18,11,11,9,V);o(18,11,5,4,D);for(let x of [10,16,22])r(x,21,3,8,P);break;
+   case 226:legs(3,22,30,12);o(18,16,13,15,L);o(18,16,10,13,A);l(13,16,21,7,W,2);l(16,21,24,12,W,1);dot(4,19);dot(32,19);break;
+   case 227:legs(4,9,28,22);q(1,11,34,5,M);for(let x of [2,22])plank(x,29,12);break;
+   case 228:q(2,3,32,31,D);for(let x of [5,18])for(let y of [6,19]){q(x,y,12,12,y===6?H:A);r(x+4,y+2,4,7,W)}break;
+   case 229:l(17,0,17,8,K,2);o(18,19,14,14,V);for(let y of [11,17,23])for(let x of [10,16,22])r(x,y,5,5,x===16?W:(x+y)%4?A:H);sparkle(28,10,W,4);break;
+   // Studios and living collections
+   case 230:q(4,7,27,9,C);q(22,7,10,23,C);plank(1,27,34);q(6,3,7,6,Y);r(8,16,2,10,D);o(30,13,5,5,D);r(4,24,12,3,H);break;
+   case 231:q(3,3,30,30,P);for(let y=7;y<=27;y+=5)for(let x=7;x<=27;x+=5)dot(x,y,Math.abs(x-17)+Math.abs(y-17)<14?C:Y);break;
+   case 232:feet();q(4,4,28,27,M,7);o(18,20,11,9,K);q(13,14,10,11,L);o(18,14,6,3,P);r(9,9,18,3,Y);dot(8,27);dot(28,27);break;
+   case 233:top(24);o(17,15,12,11,D);q(11,12,12,13,D);for(let x=8;x<27;x+=4)dot(x,21-Math.round((x-17)**2/9),Y);o(16,22,4,4,A);break;
+   case 234:q(2,15,32,16,B);q(4,8,28,10,C);o(13,11,4,4,D);q(10,3,6,9,Y);r(4,20,27,3,P);q(8,21,16,13,W);flower(16,27,H,Y,3);break;
+   case 235:q(4,17,28,15,L);q(8,7,20,16,W);o(18,8,12,5,P);q(4,5,28,6,C);dot(18,27,Y);steam();break;
+   case 236:post(17);o(18,21,17,6,M);q(5,11,26,10,H);o(18,11,13,5,W);for(let x of [9,17,24])flower(x,x===17?6:10,R,P,3);break;
+   case 237:q(6,23,24,10,L);q(9,27,18,5,M);q(10,14,16,10,C);o(18,12,11,5,K);for(let x of [12,18,24])e(x,12,3,2,M);rod(17,11,17,4,D);rod(17,4,31,4,D);dot(30,3,Y);break;
+   case 238:rod(6,5,6,29);plank(3,29,29);plank(4,12,27);q(13,14,12,6,W);o(19,10,10,4,M);cup(18,29,C);break;
+   case 239:q(6,4,15,26,C,4);plank(3,28,30);dial(13,12,5,W);rod(20,9,27,9);rod(27,9,27,22);q(20,18,13,11,B);e(26,18,6,2,W);break;
+   case 240:top(22);cup(16,22,C);e(16,15,4,2,W);q(21,4,10,9,B);l(22,10,16,15,W,2);break;
+   case 241:terrarium('#b7e3c7',S);for(let x of [9,25]){bloom(x,26,Y);e(x+4,14,4,4,H);e(x+10,14,3,5,V);r(x+6,13,2,6,K)}break;
+   case 242:terrarium('#a9c068',M);rod(8,27,24,14,M,4);o(16,17,4,5,K);rod(13,16,9,12,K,1);rod(18,13,17,10,K,1);break;
+   case 243:o(18,19,14,14,Y);for(let x=9;x<=27;x+=6)r(x,8,2,22,M);o(15,24,6,3,S);l(16,22,22,16,K,2);q(4,27,28,6,M);dot(18,4,Y);break;
+   case 244:o(18,23,17,10,S);o(18,21,16,9,A);e(12,19,6,3,T);flower(11,15,W,Y);for(let x of [22,26,30])l(x,21,x-2,5,S,2);o(21,25,5,2,D);break;
+   case 245:terrarium(B,Y);for(let x of [10,26]){bloom(x,27,R);dot(x,12,A)}o(18,20,5,3,Y);r(14,18,2,5,W);r(19,18,2,5,W);break;
+   case 246:terrarium(A,L);for(let x of [9,27]){o(x,17,4,4,R);l(x,19,18,23,M,2)}o(18,22,8,5,R);dot(16,18);dot(21,18);break;
+   // Dressing room
+   case 247:post();o(18,14,15,13,W);o(18,14,12,11,A);sparkle(12,12,W,4);r(20,16,7,2,B);dot(18,26,T);break;
+   case 248:rod(17,14,10,31,C,5);q(5,5,23,15,C,6);q(1,8,8,8,D);ring(24,12,9,C,P);vent(20,10,3);dot(13,23,W);break;
+   case 249:rod(10,31,27,4,Y,6);rod(12,29,17,18,D,6);rod(13,19,22,3,C,2);dot(12,25,R);break;
+   case 250:q(12,12,12,21,C,5);o(18,10,12,8,P);o(18,10,9,6,B);r(13,8,11,2,W);dot(18,22,Y);r(16,27,5,2,D);break;
+   case 251:q(4,14,28,19,C,7);o(18,14,13,8,P);o(18,13,9,5,D);dot(18,26,T);steam();break;
+   case 252:o(18,26,13,7,C);q(5,16,26,10,A);for(let x of [10,17,24]){q(x,3,4,17,x===10?M:Y);o(x+2,20,4,5,M)}r(10,27,15,3,W);break;
+   case 253:o(18,15,13,11,C);q(12,4,12,10,P);for(let x of [7,14,21,28]){l(x,19,x-1,30,M,2);dot(x,31,H)}break;
+   case 254:o(18,26,16,8,M);q(2,15,32,13,L);o(18,16,16,7,M);o(18,16,14,5,A);for(let x of [6,26])q(x,18,4,13,Y);flower(21,16,H,P);steam();break;
+   case 255:cabinet(W);for(let x of [7,18]){q(x,7,10,17,x===7?T:C);r(x+1,19,8,3,W)}dot(26,28,T);break;
+   case 256:top(21);for(let x of [3,12,21])bottle(x,19,x===3?R:x===12?V:T,15);cushion(9,18,19,7,P);break;
+   case 257:q(2,16,32,15,C);q(4,3,28,15,M);q(7,5,22,10,A);r(4,21,28,7,V);for(let x of [9,17,25])ring(x,24,5,Y,H);dot(18,18,Y);break;
+   case 258:rack();for(let x of [6,19]){handle(x,9,11);q(x-1,15,14,12,x===6?M:H);dot(x+6,20,Y)}break;
+   case 259:plank(1,25,34,8);plank(5,16,26,10);bottle(13,16,H,15);bottle(4,25,A,13);bottle(23,25,V,12);break;
+   // Laundry and smart home
+   case 260:stove(W);ring(18,22,10,B,A);e(19,25,5,2,W);dot(16,20,W);break;
+   case 261:q(4,2,28,31,C);q(7,4,13,5,D);dot(27,6,Y);ring(18,20,10,M,P);for(let x of [14,18,22])l(x,24,x+1,15,R,2);break;
+   case 262:legs(2,4,32,29);plank(1,3,34);for(let x of [6,18]){l(x+4,7,x+4,11,K);q(x,10,11,x===6?18:13,x===6?C:A);r(x+1,14,9,3,W)}break;
+   case 263:post(5);rod(5,12,18,5);rod(18,5,31,12);q(7,12,21,14,H);l(17,11,17,24,W,2);q(23,7,9,9,D);rod(29,15,29,30,B,2);break;
+   case 264:o(18,23,16,10,D);o(18,20,16,10,W);o(16,17,7,4,C);dot(26,22,T);l(4,26,0,30,D);l(31,26,35,30,D);break;
+   case 265:rod(6,28,26,5,B,2);q(18,4,13,11,C);o(18,13,5,5,D);q(1,26,21,7,D);r(4,28,15,2,Y);break;
+   case 266:q(6,10,24,23,T,5);q(4,6,28,8,W);q(13,9,10,4,D);for(let x of [12,17,22])r(x,18,2,11,W);break;
+   case 267:q(4,13,28,20,L);for(let y=16;y<=29;y+=4)r(5,y,26,1,P);vent(9,16,7);o(13,11,8,7,C);o(23,12,7,5,W);q(2,12,32,5,M);break;
+   case 268:q(3,11,30,21,C);for(let y of [17,23,29])r(5,y,26,1,K);q(1,8,34,6,P);q(12,17,12,7,W);r(15,20,6,1,K);break;
+   case 269:rack();plank(2,14,32);for(let x of [7,19])for(let y of [13,26]){q(x,y-9,6,8,y===13?M:V);q(x,y-5,10,6,y===13?M:V)}break;
+   case 270:for(let [x,y,c] of [[1,18,M],[18,18,L],[10,4,C]]){q(x,y,17,15,c);r(x+6,y+1,5,12,P);q(x+1,y+6,6,5,W)}break;
+   case 271:q(7,1,22,33,W,6);q(10,6,16,6,D);vent(11,20,5);vent(11,26,5);dot(17,15,T);break;
+   case 272:q(1,8,34,16,W,4);q(4,17,28,6,D);r(6,19,24,2,B);r(23,12,6,2,T);for(let x of [10,17,24])l(x,25,x-2,31,A,2);break;
+   case 273:post();o(18,14,14,14,P);for(let [x,y] of [[18,6],[11,18],[25,18]])o(x,y,5,5,T);o(18,14,4,4,C);break;
+   case 274:q(2,3,32,28,A);for(let x of [2,7,24,29])q(x,5,6,29,x%2?C:H);q(1,2,34,5,M);dot(30,26,Y);break;
+   case 275:o(18,27,12,6,D);q(6,10,24,18,D);o(18,10,12,6,C);o(18,10,9,4,B);r(12,9,12,2,A);vent(11,19,5);break;
+   // Games, photography, music
+   case 276:q(1,9,34,20,D,6);screen(9,9,18,19);pad(1,11,H);dot(30,15,Y);dot(31,21,R);r(10,11,3,14,D);break;
+   case 277:q(6,1,24,32,C);q(3,2,30,7,R);r(9,5,18,2,Y);screen(8,9,20,13);q(2,21,32,6,D);dot(9,20,R);dot(26,23,Y);r(14,29,8,2,K);break;
+   case 278:o(18,14,16,11,D);o(18,14,12,7,B);q(1,12,34,17,W,6);q(4,15,28,11,D,5);r(14,24,8,4,P);sparkle(25,18,A);break;
+   case 279:for(let x of [1,23]){q(x,10,12,23,D);o(x+6,25,5,5,V);dot(x+6,16,Y)}rod(12,32,21,9,D,4);o(23,7,6,6,P);vent(20,5,3);break;
+   case 280:feet();q(1,9,34,21,M);q(4,10,28,15,S);for(let x of [8,14,20,26]){r(x,6,2,23,P);q(x-1,x%4?13:17,5,7,x%4?B:R)}dot(17,12,W);break;
+   case 281:post();q(3,2,30,29,M);ring(18,16,13,D,P);ring(18,16,8,T,W);dot(18,16);rod(16,15,28,4,Y,1);break;
+   case 282:top();q(2,10,32,13,P);for(let x of [5,15,24]){q(x,13,7,6,x===5?C:Y);e(x+6,15,2,2,T)}plank(19,5,15);vent(22,5);break;
+   case 283:screen(4,4,28,22);q(1,25,34,8,D);vent(6,26,8);r(13,30,9,2,W);break;
+   case 284:ring(18,16,15,C,D);r(7,18,22,15,P);for(let x of [3,24]){q(x,15,9,16,D);r(x+2,18,5,10,C)}break;
+   case 285:q(6,1,24,33,D,4);q(8,4,20,24,W);for(let y of [8,12,16,20,24])r(10,y,y===24?8:15,1,M);r(20,4,4,9,R);dot(18,31,C);break;
+   case 286:plank(15,2,5,29);for(let [x,y,c] of [[4,7,C],[19,15,S],[3,20,Y]]){q(x,y,14,10,c);r(x+2,y+3,10,1,D);r(x+2,y+6,6,1,D)}plank(3,29,30);break;
+   case 287:cushion(4,4,28,24,C);legs(5,26,26,8);cushion(2,20,32,9,C);q(6,15,12,10,P);q(18,15,12,10,W);r(20,19,6,1,M);break;
+   case 288:q(4,5,28,25,P,5);q(2,12,32,13,C);ring(17,16,8,W,K);dot(16,14,A);q(24,7,6,4,Y);q(10,26,16,9,W);r(12,27,12,5,T);break;
+   case 289:q(12,4,13,7,K);q(1,9,34,20,D);q(3,7,8,22,M);ring(21,18,10,B,K);o(21,18,4,4,V);dot(20,16,W);dot(31,13,R);break;
+   case 290:post(17);ring(18,14,13,W,D);o(18,14,7,7,P);q(14,12,8,11,C);sparkle(26,5,Y,3);break;
+   case 291:rod(6,32,18,18);rod(29,32,18,18);rod(18,9,18,32,D);q(3,3,30,14,D);r(6,5,24,9,A);q(13,12,10,8,C);break;
+   case 292:post(20);q(1,5,34,23,P);r(4,8,28,17,A);e(24,13,4,4,Y);poly([[4,25],[13,11],[22,21],[27,17],[31,25]],S);flower(19,22,H,Y);break;
+   case 293:legs(1,4,34,30);q(0,2,36,6,K);q(6,6,24,26,C);r(9,7,3,22,P);sparkle(20,13,P,3);sparkle(24,20,W);break;
+   case 294:q(1,13,34,19,M);o(13,16,12,11,D);ring(13,16,8,K,V);dot(13,16,Y);rod(29,12,20,19,P,2);dot(29,12);r(24,27,8,2,Y);break;
+   case 295:top(24);for(let x of [3,24])bottle(x,23,x===3?H:V,15);o(18,18,7,7,A);q(14,5,8,11,P);q(12,2,12,5,Y);break;
+   case 296:top();for(let x of [4,14,24]){q(x,12,9,10,x===4?C:x===14?Y:P);o(x+4,x===14?7:8,3,5,R);e(x+4,10,2,3,Y)}break;
+   case 297:q(1,9,34,22,P);for(let x of [8,18,28])for(let y of [15,25])flower(x,y,y===15?H:V,Y,3);r(9,5,18,4,M);break;
+   case 298:post(10);o(18,18,15,15,L);o(18,18,12,12,M);o(18,18,9,9,Y);l(11,9,25,26,P,2);l(25,9,11,26,P,2);break;
+   case 299:rack();for(let x of [10,17,25]){l(x,6,x,19,M);flower(x,x===17?24:18,x===10?R:V,P,3);e(x-2,13,3,2,S)}break;
+   // Nooks and comfort
+   case 300:o(19,21,15,12,C);o(19,16,12,13,C);cushion(1,20,33,12,H);r(11,23,11,3,W);flower(23,16,P,Y,3);break;
+   case 301:for(let x of [6,26])rod(x,16,x,29);o(18,30,17,4,M);o(18,29,12,3,P);rod(12,22,7,5,M,6);cushion(7,18,24,9,C);rod(7,13,29,14,L,2);break;
+   case 302:rod(3,32,3,3);rod(3,3,19,3);l(18,4,18,9,K,2);o(19,20,14,13,L);o(19,20,11,11,D);cushion(9,21,21,9,C);plank(2,30,10);break;
+   case 303:feet();cushion(5,3,26,25,D);cushion(10,6,16,11,C);for(let x of [2,24])q(x,15,10,15,M,4);cushion(9,22,18,11,C);dot(29,20,Y);break;
+   case 304:q(1,12,34,17,C);q(3,4,6,23,M);o(6,11,5,8,L);for(let x of [16,25]){o(x,19,3,6,R);dot(x,24,Y)}break;
+   case 305:cushion(2,12,32,20,R);for(let x of [6,15,24])r(x,20,4,11,Y);q(1,8,34,12,L);cup(18,16,P);break;
+   case 306:o(18,27,17,7,B);o(18,25,16,6,A);q(15,8,6,20,P);o(18,15,12,4,B);o(18,13,12,3,A);for(let x of [9,17,26])r(x,15,2,11,W);e(18,8,3,5,A);break;
+   case 307:for(let x of [9,26])o(x,7,5,5,M);o(18,24,10,10,C);o(18,13,13,10,L);for(let x of [13,23])dot(x,12,D);o(18,17,6,4,P);dot(18,16,K);for(let x of [7,28])o(x,28,5,5,M);break;
+   case 308:q(1,6,33,25,H);for(let x=5;x<31;x+=6)r(x,8,3,20,W);q(19,22,16,10,P);dot(24,26);r(28,25,4,3,R);break;
+   case 309:q(4,23,28,10,V);o(18,20,13,10,B);for(let [x,y] of [[7,5],[18,14],[26,6],[10,19],[26,20]])star(x,y,3,Y);dot(18,28,W);break;
+   case 310:post(15);o(18,14,14,13,R);e(18,15,11,10,L);e(18,18,9,7,Y);r(9,18,18,3,P);break;
+   case 311:q(4,9,28,24,T,6);o(18,12,14,8,A);o(18,12,9,5,B);e(18,12,6,2,W);for(let x of [9,16,23])l(x,21,x+2,28,W,2);break;
+   case 312:cushion(3,6,30,26,C);o(18,18,10,9,P);o(12,12,3,3,M);o(24,12,3,3,M);for(let x of [15,21])r(x,17,2,3,K);dot(18,22,R);break;
+   // Kitchen appliances
+   case 313:q(6,2,24,31,D,6);q(8,4,20,12,C,4);dial(18,10,5,K);q(8,18,20,13,B);q(15,20,6,13,P);break;
+   case 314:feet();q(1,9,34,21,W);screen(3,11,22,17);q(26,11,7,7,D);dot(29,24,R);e(14,22,7,2,W);break;
+   case 315:handle(8,4,20);q(3,11,30,21,C,6);q(2,9,32,8,P);q(11,20,14,8,W);r(14,22,4,3,R);r(20,22,3,3,S);break;
+   case 316:feet();q(5,14,26,16,C,6);q(1,14,34,6,M);o(18,14,13,6,P);o(18,9,5,3,M);dial(18,25,5,W);break;
+   case 317:feet();q(2,15,32,16,C,5);for(let x of [5,18]){q(x,6,12,15,M);q(x+2,8,8,11,Y)}q(3,19,29,11,W);dial(24,25,4,K);break;
+   case 318:q(2,15,32,16,C,5);handle(9,6,19);q(4,13,28,12,W);l(6,14,28,22,M,2);dot(16,28,R);dot(21,28,T);break;
+   case 319:o(18,21,15,13,D);o(18,17,13,12,Y);for(let x of [10,15,20,25]){r(x,10,2,15,M);r(10,x,17,2,M)}q(11,25,14,8,C);break;
+   case 320:q(7,21,22,13,C,4);q(18,6,15,13,W);q(8,4,17,19,A);q(6,2,21,5,D);r(11,14,11,7,S);dial(18,28,4,K);break;
+   case 321:q(4,13,22,19,Y);q(3,8,24,10,B);q(9,1,11,12,W);rod(20,17,30,19,D,2);q(24,22,11,10,A);r(26,25,7,5,L);dot(12,24,R);break;
+   case 322:q(2,4,12,27,C);q(4,3,27,9,C);q(18,10,10,6,D);q(16,17,14,15,H);r(20,13,2,12,M);for(let x of [19,24,27])dot(x,x===24?26:29,K);plank(1,30,33);break;
+   case 323:q(6,6,24,27,C);q(12,12,13,18,K);q(10,9,16,6,W);q(15,16,7,5,M);o(18,22,5,3,H);q(14,24,9,7,Y);dot(26,4,R);break;
+   case 324:q(4,4,28,28,B,4);q(6,7,24,16,D);for(let x of [8,15,22])q(x,x===15?10:14,7,8,A);q(7,21,22,8,W);dot(19,26,T);break;
+   case 325:q(6,3,10,29,R);q(6,2,22,10,W);q(4,29,28,5,R);bottle(18,29,A,18);for(let x of [21,24])e(x,x===21?24:19,1,1,W);break;
+   case 326:o(18,25,16,9,C);q(2,16,32,11,C);o(18,15,16,11,A);for(let x of [6,15,24])q(x,11,7,10,P);q(13,24,11,6,W);dot(18,26,T);break;
+   case 327:q(21,11,13,16,D);q(24,14,7,9,P);poly([[2,10],[14,17],[11,24]],K);q(7,8,19,22,C,6);q(10,4,14,7,D);r(15,13,4,12,A);q(4,29,26,5,D);break;
+   case 328:feet();q(4,3,28,29,B);r(9,8,18,2,P);q(6,13,24,16,D);for(let x of [11,18,25])o(x,21,4,7,W);r(7,24,22,2,C);dot(9,6,T);break;
+   case 329:cabinet(T);for(let y of [10,22])for(let x of [10,18,26]){o(x,y,4,4,y===10?R:Y);e(x+2,y-4,2,2,S)}r(17,5,2,22,P);break;
+   case 330:for(let x of [6,30])wheel(x,31);legs(3,10,30,18);for(let y of [13,26]){for(let x of [6,14,22])q(x,y-9,7,10,x===6?R:Y);q(2,y,32,5,C)}break;
+   case 331:q(4,1,28,33,A,4);for(let x of [6,19]){q(x,3,11,29,W);r(x===6?13:20,11,2,12,B)}q(7,8,6,9,D);dot(25,8,R);break;
+   case 332:terrarium(P,C);plank(3,18,30,3);for(let x of [10,24]){o(x,15,5,3,Y);flower(x,23,H,P,3)}break;
+   // Sports and hobbies
+   case 333:rod(4,31,31,31);rod(6,28,14,5,D);rod(25,25,30,3,D);ring(11,23,8,V,P);rod(7,25,29,19,C);q(22,15,11,5,D);break;
+   case 334:o(17,17,14,16,C);e(17,17,11,13,P);e(17,4,11,7,P);for(let x of [4,24])q(x,3,7,15,D);break;
+   case 335:o(18,19,17,13,R);e(18,19,13,9,P);for(let x of [7,25])r(x,9,4,4,Y);r(17,28,4,4,W);break;
+   case 336:for(let x of [9,27])l(x,1,17,10,K,2);q(8,7,20,27,R,6);q(8,10,20,6,D);q(8,26,20,6,D);star(18,21,4,Y);break;
+   case 337:q(9,6,18,27,A,4);q(11,2,14,8,B);q(12,15,12,10,W);l(15,20,19,20,B,3);l(19,18,21,18,B,3);break;
+   case 338:o(18,18,16,16,C);for(let y of [11,18,25])r(6,y,24,1,V);e(12,10,4,3,W);break;
+   case 339:q(2,18,29,14,V);q(6,6,27,14,C);r(10,10,20,3,P);r(6,23,20,3,P);break;
+   case 340:for(let j=0;j<3;j++){o(18,10+j*9,15,6,[T,H,V][j]);e(18,10+j*9,10,2,P)}break;
+   case 341:rod(18,12,24,30,D,6);q(9,7,23,13,C);vent(18,11);r(4,11,8,5,M);o(5,13,5,7,D);break;
+   case 342:post(14);screen(4,1,28,18);for(let x of [8,16,24])star(x,10,3,Y);q(2,22,32,12,V);for(let x of [6,15,24])r(x,25,6,6,x===6?H:A);break;
+   case 343:legs(2,2,32,32);for(let x=6;x<32;x+=4)r(x,5,2,24,M);for(let y=10;y<25;y+=4)r(6,y,24,3,y===14?V:C);plank(0,2,36);plank(0,27,36);break;
+   case 344:rack();for(let x of [11,24])for(let y of [12,23]){o(x,y,6,6,x===11?H:V);l(x-4,y+2,x+3,y-3,P,1)}break;
+   case 345:post(20);ring(18,15,14,M,P);bloom(17,23,R);l(19,21,31,4,D);break;
+   case 346:q(3,1,30,32,C);for(let x of [7,13,19,25])for(let y of [6,13,20,27])dot(x,y,D);rod(7,14,25,14,L);rod(13,28,25,28,L);break;
+   case 347:top(19);q(7,12,24,8,L);rod(3,18,27,4,D);q(22,2,12,6,M);q(3,18,7,10,B);break;
+   case 348:q(6,12,24,18,T);o(18,10,12,7,W);q(13,6,9,6,R);rod(18,8,29,8,D,2);dot(30,4);q(12,17,12,12,D);o(18,25,6,4,H);q(4,29,28,5,T);break;
+   case 349:o(18,20,15,13,A);o(18,23,12,8,S);for(let x of [12,21]){r(x,18,3,8,P);o(x+1,17,5,4,R);dot(x,16,W)}q(9,3,18,6,M);plank(7,30,22);break;
+   case 350:terrarium('#b6e4d4',B);r(18,11,2,17,M);o(12,21,4,5,S);l(10,21,7,15,D);q(13,1,10,6,Y);sparkle(26,18,W,3);break;
+   case 351:wheel(6,30);wheel(29,30);legs(3,11,30,16);plank(1,24,34);plank(1,13,34);cup(11,14,P);bottle(23,13,V,12);r(10,20,16,4,W);break;
+   case 352:rod(16,20,28,3,Y,4);o(18,24,13,9,V);o(18,18,16,6,C);o(18,18,11,4,D);q(7,30,22,4,M);sparkle(9,8,Y,4);star(18,19,4,W);break;
+   }
+   if(f.style){g.globalCompositeOperation='source-atop';g.globalAlpha=.22;g.fillStyle=C;g.fillRect(0,0,36,36)}
+ }
+};
+
+</script>
+<script>
+// six.js
+'use strict';
+// Only the six choices below are featured. The existing numeric modes stay stable in saves.
+Object.assign(Ease,{
+ hub(){
+   return '<div class="sixWays">'+[
+    ['去冒险','mode 0',Ease.icon(0),'打怪 · 寻宝'],
+    ['种田养动物','mode 4',animalArt(0),'播种 · 喂养'],
+    ['做饭','mode 2',Kitchen.pic(120),'选菜 · 开火'],
+    ['布置家','mode 3',cottage(),'添置 · 装修'],
+    ['找朋友','mode 6',Ease.icon(6),'聊天 · 邀约'],
+    ['逛街','branch shops',Orchard.foodPic(1000+Haven.id('零食收纳车')),'逛店 · 配送']
+   ].map(([label,cmd,pic,desc])=>'<button class="plate" data-ease="'+cmd+'">'+illustration(pic)+'<span><b>'+label+'</b><small>'+desc+'</small></span></button>').join('')+'</div>'
+ }
+});
+Ease.names[2]='做饭';Ease.names[3]='布置家';Ease.names[4]='种田养动物';Ease.names[6]='找朋友';
+const quickPages=Tree.nodes;
+for(const m of [2,3,4,6])quickPages['m'+m][0]=Ease.names[m];
+quickPages.m0[2]=[
+ ['出发打怪','field','wand'],['地图传送','branch travel','tree'],['找材料和宝藏','mode 1','bag'],['挑战首领','branch foes','boss'],['换装备','branch gear','crystal'],['练技能','branch skills','book']
+];
+quickPages.foes[2].push(['补充体力','snack','berry']);
+quickPages.m2[2]=[
+ ['现在能做','ready','berry'],['选菜和备料','orchard dishes','book'],['一起吃饭','kb 4','heart'],['帮朋友做菜','orders','flag'],['餐盒和冰箱','branch meals','bag'],['我的厨房','branch cook','home']
+];
+quickPages.cook[0]='我的厨房';
+quickPages.cook[2]=[...quickPages.cook[2].slice(1),['找食材','branch food','berry'],['学习厨艺','branch chef','book']];
+quickPages.m3[2]=[
+ ['回小屋','area house','home'],['添置家具','orchard add','lamp'],['动手装修','edit','dress'],['扩建房间','branch rooms','tree'],['家具仓库','estate warehouse house','bag'],['家里生活','branch living','heart']
+];
+quickPages.living[2]=[['墙面和地板','branch decorate','dress'],['制作家具','branch craft','crystal'],...quickPages.living[2].slice(0,4)];
+quickPages.m4[2]=[
+ ['去农场','orchard farm','flower'],['去牧场','orchard ranch','paw'],['加工食材','orchard process','lamp'],['溪边钓鱼','play 0','tree'],['最近收获','orchard recent','book'],['田园管理','branch gardenCare','home']
+];
+quickPages.gardenCare=['田园管理','m4',[
+ ['田地和种子','branch farm','flower'],['领养和照料','branch ranch','paw'],['田园手册','branch crops','book'],['出售收成','branch market','coin'],['门前花圃','native home','home']
+]];
+quickPages.m6[2]=[
+ ['找人聊天','journal 2','heart'],['伙伴与约定','road home','heart'],['邀请来家里','branch guests','home'],['接委托','branch jobs','flag'],['陪宠物','mode 5','paw'],['读信和故事','branch stories','book']
+];
+quickPages.stories=['读信和故事','m6',[['来往书信','town mail','book'],['今天的奇遇','journal 3','starflower'],['一同露营','road camp','tree']]];
+quickPages.shops=['逛街','hub',[
+ ['去超市','orchard market','coin'],['逛家具商场','orchard showroom','home'],['买卖家具','branch furniture','lamp'],['叫配送','orchard phone','heart'],['购物车','orchard cart','bag'],['我的订单','orchard orders','flag']
+]];
+quickPages.more[2]=[
+ ['保存或重新开始','native settings 3','book'],['设置','branch settings','gear'],['我的背包','branch bag','bag'],['换装和游玩','mode 7','dress'],['花开小镇','branch village','home'],['手帐和图鉴','branch shelf31','bag']
+];
+quickPages.shelf31=['手帐和图鉴','more',[['冒险手帐','branch journal','book'],['收藏图鉴','branch library','crystal'],['四季日历','date','sun'],['世界地图','native map','tree']]];
+quickPages.m7[2]=[['换装','branch looks','dress'],['小镇游戏','branch games','starflower'],['四季节日','branch year','flower'],['拍合影','play 6','heart'],['自由闲逛','free','paw'],['回家休息','rest','moon']];
+// Keep one visible place for each action. Direct links and old save keys remain valid.
+quickPages.findings[2].push(quickPages.m1[2].shift(),quickPages.m1[2].pop());
+quickPages.gather[2]=quickPages.gather[2].filter(([,cmd])=>cmd!=='ore');
+quickPages.village[2]=quickPages.village[2].filter(([,cmd])=>!cmd.startsWith('orchard '));
+quickPages.m1[1]='m0';quickPages.m5[1]='m6';quickPages.m7[1]='more';
+quickPages.games[2].push(['拍一段回忆','snapshot','flower']);
+quickPages.farm[2][1][0]='选种播种';
+quickPages.gardenCare[2][0][0]='种子和开垦';
+
+
+</script>
+<script>
 // ui.js
 'use strict';
 const $=q=>document.querySelector(q), $$=q=>document.querySelectorAll(q);
@@ -37594,7 +38277,9 @@ function paintPanel(reset=false) {
   if(Ease.on&&Tree.last)Tree.last.pos=scroll.scrollTop;
   $('#panelTitle').innerHTML=ic(image)+title;
   let purse=$('.purse');if(!purse){purse=document.createElement('div');purse.className='purse';$('#close').before(purse);}
-  purse.innerHTML=cost(amountLabel(state.gold));purse.title=state.gold+' 金币';
+  const hubTools=menu==='intent'&&Ease.trail.at(-1)?.id==='hub'&&(life.active||Town.active);
+  purse.innerHTML=hubTools?'<button class="plate" data-ease="more">更多</button>':cost(amountLabel(state.gold));
+  purse.title=hubTools?'存档与设置':state.gold+' 金币';
   $('#pages').innerHTML=Ease.on?'':(tabs||[]).map((t,i)=>act(t,'page '+i,'tab '+(i===page?'selected':''))).join('');
   $('#panel').classList.toggle('petPanel',menu==='pets');
   $('#panel').classList.toggle('studioPanel',menu==='studio');
