@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
   <meta name="theme-color" content="#7ebf64">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <title>花语森林 · 随心而行 V1.32</title>
+  <title>花语森林 · 随心而行 V1.32.1</title>
   <link rel="icon" href="data:,">
   <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -237,6 +237,24 @@ small,.sub{font-size:13px;line-height:1.45;color:#8a5139}
  .battle .down{display:block;transform:none;border:1px solid #6a3a30;background:linear-gradient(to right,#ff516d var(--life),#b08366 var(--life));width:90%;height:6px;margin:0}
  .battle #place:after{content:attr(data-stage);font-size:13px;line-height:1.1}
 }
+
+/* Keep save recovery available even if the current primary cannot be saved. */
+#saveHelp{position:absolute;top:calc(var(--top) + 124px);left:50%;transform:translateX(-50%);min-height:42px;width:max-content;padding-inline:9px;font-size:14px;z-index:2;color:#8f3326;touch-action:manipulation}
+#overlay:not([hidden])~#saveHelp,#stage:has(#orchard:not([hidden]),#living:not([hidden])) #saveHelp{display:none}
+#scroll .careStatus h2{color:#45612e;font-size:17px}
+#scroll .careStatus.warning h2,.careDanger{color:#a63c23}
+#scroll .careStatus .full{margin-top:4px}
+#scroll .careBar{position:sticky;top:0;z-index:1;padding:3px 0 6px;background:#ffecb8}
+.careRecord{display:flex;align-items:center;justify-content:flex-start;gap:10px;width:100%;text-align:left;color:var(--ink);padding:8px 12px;margin:6px 0;border-radius:8px;border:2px solid #e1ac72;background:#fff6d8;touch-action:pan-y}
+.careRecord[aria-pressed=true]{background:#edf4c4;border-color:#8ca348}
+.careRecord i{display:grid;place-items:center;flex:none;background:#fffce4;border:2px solid #cc905e;border-radius:4px;color:#45612e;font:bold 18px/1 sans-serif;width:23px;height:23px}
+.careRecord[aria-pressed=true] i{border-color:#85a043}
+.careRecord span{display:grid;gap:2px}
+.careGroup{margin-top:12px}
+#scroll .careText{margin:3px}
+@container forest (orientation:landscape){#saveHelp{top:calc(var(--top) + 57px)}}
+
+.careVersion{float:right;padding:2px 0 3px 5px;font-weight:bold}
 
 </style>
   <style>
@@ -1801,6 +1819,7 @@ small,.sub{font-size:13px;line-height:1.45;color:#8a5139}
     </section></div>
     <input id="loadFile" type="file" accept=".json,application/json,text/plain" hidden>
     <button class="plate" id="roadSign" data-ease="road notice" hidden></button>
+    <button class="plate" id="saveHelp" hidden>保存暂停 · 点此处理</button>
     <div id="toast" role="status" hidden></div>
     <aside id="moment" class="plate" role="status" hidden><canvas id="momentArt" width="256" height="130" aria-hidden="true"></canvas><b></b><span></span><button class="plate" id="skipMoment" aria-label="跳过动画">跳过</button></aside>
     <section id="living" aria-label="主场景活动" hidden>
@@ -3978,7 +3997,7 @@ function duetCard(id){
 <script>
 // storage.js
 'use strict';
-// Older versions are read-only, even when importing their exported files.
+// Keep the V1.32 primary keys. Only old rotating backups expire automatically.
 // newKeys follows the schema revisions. V1.25 adds the exploration journal.
 // V1.22 to V1.24 each have their own key. Read newest first.
 const legacyKey='huayu-forest-v1',previousKey='huayu-forest-v1.1',estateKey='huayu-forest-v1.2',palKey='huayu-forest-v1.3',bloomKey='huayu-forest-v1.4',townKey='huayu-forest-v1.5',yearKey='huayu-forest-v1.6',newKeys=['huayu-forest-v1.7','huayu-forest-v1.8','huayu-forest-v1.9','huayu-forest-v1.9.1','huayu-forest-v1.10','huayu-forest-v1.11','huayu-forest-v1.12','huayu-forest-v1.13','huayu-forest-v1.14','huayu-forest-v1.15','huayu-forest-v1.16','huayu-forest-v1.17','huayu-forest-v1.19','huayu-forest-v1.20','huayu-forest-v1.21','huayu-forest-v1.25'],
@@ -4043,20 +4062,14 @@ function migrateSnapshot(v){
   if(!v||!intRange(v.date,1,86393216000000000))return null;
   try{return {date:v.date,data:parseSave(JSON.stringify(v.data))}}catch{return null}
 }
-function snapshotList(){
-  try{
-    const list=JSON.parse(localStorage.getItem(archiveKey)||'[]');
-    return list.map(migrateSnapshot).filter(Boolean).slice(0,3);
-  }catch{return [];}
-}
+function snapshotList(){return SaveCare.history()}
 function checkpoint(data){
-  if(!validateSave(data))return;
-  const list=snapshotList();
-  if(JSON.stringify(list[0]?.data)!==JSON.stringify(data)){
-    list.unshift({date:Date.now(),data});
-    localStorage.setItem(archiveKey,JSON.stringify(list.slice(0,3)));
-  }
-  checkpointTime=Date.now();
+  if(!validateSave(data))throw Error('非法存档');
+  SaveCare.writeSnapshot(data);checkpointTime=Date.now()
+}
+function tryCheckpoint(data){
+  try{checkpoint(data);backupError=false}
+  catch{backupError=true;checkpointTime=Date.now()}
 }
 function priorEdition(suffix=''){
   if(suffix==='.dining'&&(slotID!==1||localStorage.getItem(saveKey+'.reset')))return null;
@@ -4066,46 +4079,32 @@ function priorEdition(suffix=''){
   return null;
 }
 function loadGame(){
+  SaveCare.rotate();
   try{
-    // Migrate each V1.31 or V1.30 slot independently. Deleted slots cannot come back from an earlier release.
-    let imported=false;
-    if(!localStorage.getItem(slotPrefix+'.imported')){
-      const p='huayu-forest-v1.31';
-      const prev=localStorage.getItem(p+'.started')||localStorage.getItem(p+'.imported')||localStorage.getItem(p)?p:'huayu-forest-v1.30';
-      for(let i=1;i<=4;i++){
-        const k=slotKey(i),from=k.replace(slotPrefix,prev);
-        if(localStorage.getItem(k)!==null||localStorage.getItem(k+'.reset'))continue;
-        const v=localStorage.getItem(from);
-        if(v!==null){
-          localStorage.setItem(k,v);if(i===slotID)imported=true;
-          for(const suffix of ['.dining','.photos','.snapshots','.before-import','.reset']){
-            const x=localStorage.getItem(from+suffix);
-            if(x!==null)try{localStorage.setItem(k+suffix,x)}catch{backupError=true}
-          }
-        }
-      }
-      if(localStorage.getItem(prev+'.started'))localStorage.setItem(slotPrefix+'.started','1');
-      localStorage.setItem(slotPrefix+'.imported','1')
-    }
+    const imported=SaveCare.migrate();
     lastStored=localStorage.getItem(saveKey);
-    const raw=lastStored??(localStorage.getItem(slotPrefix+'.started')||slotID!==1?null:priorEdition()??localStorage.getItem(townKey)??localStorage.getItem(bloomKey)??localStorage.getItem(palKey)??localStorage.getItem(estateKey)??localStorage.getItem(previousKey)??localStorage.getItem(legacyKey));
+    const raw=lastStored??SaveCare.waiting.get(slotID)?.raw??(localStorage.getItem(slotPrefix+'.started')||localStorage.getItem(saveKey+'.reset')||slotID!==1?null:priorEdition()??localStorage.getItem(townKey)??localStorage.getItem(bloomKey)??localStorage.getItem(palKey)??localStorage.getItem(estateKey)??localStorage.getItem(previousKey)??localStorage.getItem(legacyKey));
     if(raw===null){const s=newSave();s.wilds.seed=1+Math.floor(Math.random()*999999);return [s,true]}
-    const data=parseSave(raw);
+    let data;
+    try{data=parseSave(raw)}catch{SaveCare.reason='corrupt';return [newSave(),false]}
     migrated=imported||lastStored===null;
-    try{checkpoint(data);}catch{backupError=true;}
+    // Opening an existing journey must not crowd out a primary write or age a backup.
+    if(lastStored!==null&&!migrated)checkpointTime=Date.now();
     return [data,true];
-  }catch{return [newSave(),false];}
+  }catch{SaveCare.reason='read';return [newSave(),false]}
 }
-function storeGame(data){
+function storeGame(data,verify=false){
   const raw=JSON.stringify(data);
   if(lastStored!==localStorage.getItem(saveKey))throw Error('进度已在另一个页面变更');
+  const waiting=SaveCare.waiting.get(slotID);
+  if(waiting&&lastStored===null&&localStorage.getItem(waiting.from)!==waiting.raw)throw Error('进度已在另一个页面变更');
   if(!validateSave(data))throw Error('非法存档');
-  if(raw!==lastStored){
-    localStorage.setItem(saveKey,raw);lastStored=raw;localStorage.setItem(slotPrefix+'.started','1');
+  if(raw!==lastStored||verify){
+    SaveCare.put(saveKey,raw);
+    lastStored=raw;
+    try{if(!localStorage.getItem(slotPrefix+'.started'))localStorage.setItem(slotPrefix+'.started','1')}catch{}
   }
-  if(Date.now()-checkpointTime>=60000){
-    try{checkpoint(data);backupError=false;}catch{backupError=true;}
-  }
+  if(!verify&&Date.now()-checkpointTime>=60000)tryCheckpoint(data)
 }
 function readUndo(){
   try{
@@ -4141,34 +4140,42 @@ function applyIncoming(){
     const raw=localStorage.getItem(saveKey);
     if(raw!==lastStored)return note('另一页面已更新进度，请先导出本页存档');
     const previous=JSON.stringify({date:Date.now(),data:state});
-    if(!saveAllowed&&raw!=null)localStorage.setItem(saveKey+'.unreadable',raw);
-    localStorage.setItem(undoKey,previous);
-    const text=JSON.stringify(next);localStorage.setItem(saveKey,text);lastStored=text;
+    if(SaveCare.reason==='corrupt'&&raw!=null)SaveCare.put(saveKey+'.unreadable',raw);
+    SaveCare.put(undoKey,previous);
+    const text=JSON.stringify(next);SaveCare.put(saveKey,text);lastStored=text;
   }catch{return note('无法安全备份，未替换原进度');}
   if(Town.active)Town.leave(false);
   if(life.active)leaveEstate(false);
   Object.assign(state,next);saveAllowed=true;migrated=false;incoming=null;savePage='';
+  SaveCare.reason='';SaveCare.signal();
   game.enter(state.zone,true,null,state.trail.route);game.aim={x:1,y:0};game.face=1;game.active=false;
   game.time=0;game.walk=0;
-  try{checkpoint(state);backupError=false;}catch{backupError=true;}
+  tryCheckpoint(state);
   closeMenu();view.draw();note('进度已恢复，替换前的存档已备份');
 }
 function archiveBody(){
+  if(savePage==='clean'||savePage==='removeConfirm')return SaveCare.page();
+  if(savePage==='manualConfirm'){
+    const old=SaveCare.manual();
+    return box('<h2>替换旅程 '+slotID+' 的手动备份？</h2><p>'+(old?summary(old.data):'原手动备份无法读取')+'</p><p>旧手动备份会被本页进度替换。</p><div class="grid">'+act('取消','cleanExit','primary')+act('确认替换','manualReplace')+'</div>')
+  }
+  if(savePage==='slot')return Orchard.slots();
   if(savePage==='preview'&&incoming)return box('<h2>确认恢复这份进度？</h2><p>将要载入</p><b>'+summary(incoming)+'</b><p>已完成 '+incoming.quest+' 个心愿，拥有 '+incoming.friends.length+' 只伙伴。</p><p>当前进度</p><b>'+summary(state)+'</b><p>恢复前会自动备份当前进度。如有需要，可以在“替换前”找回。</p>'+
     act('确认恢复','acceptSave','full primary')+act('取消并保留原进度','cancelSave','full'));
   if(savePage==='text')return box('<h2>存档文本</h2><p>可以复制整段保存，或粘贴另一份存档再预览。</p><textarea id="saveText" aria-label="存档文本" maxlength="393216" spellcheck="false">'+packageSave()+'</textarea>'+
     act('选中全文','selectSave','full')+act('预览粘贴的存档','readText','full primary')+act('返回','cancelSave','full'));
-  const undo=readUndo();
+  const undo=readUndo(),manual=SaveCare.manual();
   const slot=({date,data},key,title)=>row(ic('book'),title+' · '+new Date(date).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}),summary(data),act('查看','restore '+key));
-  return Orchard.slots()+box('<h2>冒险存档</h2><b>'+summary(state)+'</b><p>'+
-    (!saveAllowed?'自动保存不可用。请先导出本页进度，再检查存储权限或从备份恢复。':
-      (migrated?'已从旧版复制进度，旧存档保持原样。':'进度保存在当前浏览器。')+' 换设备或清理网站数据前请导出。')+'</p>'+
-    '<div class="grid">'+act('导出文件','exportSave','primary')+act('导入文件','chooseSave')+'</div>'+act('复制或粘贴存档文本','textSave','full'))+
+  return SaveCare.status()+Orchard.slots()+box('<h2>冒险存档</h2><b>'+summary(state)+'</b><p>进度保存在当前浏览器。换设备或清理网站数据前请先导出。</p>'+
+    '<div class="grid">'+(saveAllowed&&!backupError&&!SaveCare.waiting.size&&!SaveCare.mediaPending?act('导出文件','exportSave','primary'):'')+act('导入文件','chooseSave')+'</div>'+(saveAllowed?act('复制或粘贴存档文本','textSave','full'):''))+
     (undo?slot(undo,'undo','替换前'):'')+
-    box('<b>自动备份</b><p>'+(backupError?'备份空间不足，建议导出文件。':'读取存档和游玩约每分钟保留一份，最多三份。与本地进度一起存放。')+'</p>'+act('立即备份','checkpoint','full',!saveAllowed))+
+    box('<b>手动备份</b><p>每份旅程可单独保留一份，自动清理不会删除它。</p>'+act('立即备份','checkpoint','full',!saveAllowed))+
+    (manual?slot(manual,'manual','手动备份'):'')+
+    box('<b>自动备份</b><p>进度变化后约每分钟备份一次。每份旅程跨版本合计保留最新 3 份。</p>')+
     snapshotList().map((v,i)=>slot(v,i,'备份 '+(i+1))).join('');
 }
 function archiveAction(name,a){
+  if(SaveCare.action(name,a))return true;
   if(name==='slot'){Orchard.slot(a);return true}
   switch(name){
     case 'exportSave': exportSave();break;
@@ -4179,14 +4186,10 @@ function archiveAction(name,a){
     case 'acceptSave':applyIncoming();break;
     case 'cancelSave':incoming=null;savePage='';paintPanel(true);break;
     case 'restore':{
-      const source=a==='undo'?readUndo():snapshotList()[Number(a)];
+      const source=a==='undo'?readUndo():a==='manual'?SaveCare.manual():snapshotList()[Number(a)];
       if(source)previewSave(JSON.stringify(source.data));else note('备份已不可用');
       break;
     }
-    case 'checkpoint':
-      try{storeGame(state);checkpoint(state);backupError=false;paintPanel();note('已保存备份');}
-      catch{note('备份失败，请导出文件');}
-      break;
     default:return false;
   }
   return true;
@@ -4200,6 +4203,329 @@ document.getElementById('loadFile').addEventListener('change',async e=>{
     if(token===importToken&&menu==='settings'&&page===3)previewSave(text);
   }catch{note('读取失败，原存档未更改');}
 });
+
+</script>
+<script>
+// save-care.js
+'use strict';
+// Only keys from released editions participate. Never scan or clear unrelated site data.
+const SaveCare={
+  editions:[slotPrefix,'huayu-forest-v1.31','huayu-forest-v1.30','huayu-forest-v1.29',
+    'huayu-forest-v1.28','huayu-forest-v1.27','huayu-forest-v1.26',newKeys.at(-1),
+    'huayu-forest-v1.24','huayu-forest-v1.23','huayu-forest-v1.22',...newKeys.slice(0,-1).reverse(),
+    yearKey,townKey,bloomKey,palKey,estateKey,previousKey,legacyKey],
+  keys(i){
+    return i===1?this.editions:this.editions.slice(0,3).map(p=>p+'.slot'+i)
+  },
+  trimmed:0,blocked:false,reason:'',retryAt:0,waiting:new Map(),selection:new Set(),rows:[],
+  // The old rolling list contains plain {date,data}. Explicit manual, undo and
+  // unreadable entries are never eligible for rotation, even inside a mixed list.
+  scan(i){
+    const rows=[];
+    for(const base of this.keys(i)){
+      const key=base+'.snapshots',raw=localStorage.getItem(key);
+      if(!raw)continue;
+      let list;
+      try{list=JSON.parse(raw)}catch{continue}
+      if(!Array.isArray(list))continue;
+      list.forEach((v,index)=>{
+        if(!v||typeof v!=='object'||Object.keys(v).some(k=>k!=='date'&&k!=='data'&&k!=='auto')||
+          ('auto' in v&&v.auto!==true)||!intRange(v.date,1,8640000000000000))return;
+        const entry=migrateSnapshot(v);
+        if(entry)rows.push({base,key,raw,list,index,i,entry,size:JSON.stringify(v).length})
+      })
+    }
+    return rows.sort((a,b)=>b.entry.date-a.entry.date)
+  },
+  // The same snapshot may have been copied verbatim on multiple upgrades.
+  keep(rows){
+    const kept=[];
+    for(const r of rows){
+      if(!kept.some(k=>k.entry.date===r.entry.date&&JSON.stringify(k.entry.data)===JSON.stringify(r.entry.data)))kept.push(r);
+      if(kept.length===3)break
+    }
+    return kept
+  },
+  check(rows){
+    const checked=new Set();
+    for(const r of rows){
+      if(checked.has(r.key))continue;
+      if(localStorage.getItem(r.key)!==r.raw)throw Error('列表已变更');
+      checked.add(r.key)
+    }
+  },
+  put(key,value){
+    if(value===null)localStorage.removeItem(key);
+    else localStorage.setItem(key,value);
+    if(localStorage.getItem(key)!==value)throw Error('未能写入进度')
+  },
+  // Leave space for the next primary save even when backups or photos grow.
+  // The temporary value exists only during the synchronous optional write.
+  optional(key,value,beforeWrite){
+    const write=()=>{if(beforeWrite)beforeWrite();this.put(key,value)};
+    if(value.length<=(localStorage.getItem(key)?.length||0))return write();
+    const guard=saveKey+'.room-check',space=' '.repeat(8192);
+    const prev=localStorage.getItem(guard);
+    if(prev!==null&&prev!==space)throw Error('备份忙');
+    localStorage.setItem(guard,space);
+    try{write()}finally{if(localStorage.getItem(guard)===space)localStorage.removeItem(guard)}
+  },
+  // CAS per archive. A failed smaller write leaves its previous contents intact.
+  drop(rows){
+    const groups=new Map();
+    for(const r of rows){
+      if(!groups.has(r.key))groups.set(r.key,[]);
+      groups.get(r.key).push(r)
+    }
+    this.check(rows);
+    for(const [key,group] of groups){
+      const r=group[0];this.check([r]);
+      if(!r.list){
+        if(!this.canDelete(r.i,r.base))throw Error('存档需要保留');
+        this.put(key,null)
+      }else{
+        const remove=new Set(group.map(v=>v.index)),left=r.list.filter((_,j)=>!remove.has(j));
+        this.put(key,left.length?JSON.stringify(left):null)
+      }
+    }
+  },
+  trim(i){
+    const rows=this.scan(i),kept=this.keep(rows),excess=rows.filter(r=>!kept.includes(r));
+    if(excess.length){
+      this.check(rows);this.drop(excess);this.trimmed+=excess.length
+    }
+  },
+  rotate(){
+    for(let i=1;i<=4;i++)try{this.trim(i)}catch{this.blocked=true}
+  },
+  playable(rows){
+    // A reset slot is a different journey. Don't offer an earlier character as its recovery point.
+    return localStorage.getItem(saveKey+'.reset')?rows.filter(r=>r.base===saveKey):rows
+  },
+  history(){
+    try{return this.keep(this.playable(this.scan(slotID))).map(r=>r.entry)}catch{return []}
+  },
+  writeSnapshot(data){
+    const rows=this.scan(slotID),latest=this.keep(this.playable(rows))[0];
+    if(latest&&JSON.stringify(latest.entry.data)===JSON.stringify(data))return this.trim(slotID);
+    const raw=localStorage.getItem(archiveKey),list=JSON.parse(raw??'[]');
+    if(!Array.isArray(list))throw Error('无法读取备份');
+    // Build the replacement in memory. The oldest copy isn't discarded until
+    // the new one fits. Same-key rotation is one atomic localStorage write.
+    const fresh={entry:{date:Date.now(),data},base:saveKey};
+    const keep=this.keep([fresh,...rows].sort((a,b)=>b.entry.date-a.entry.date));
+    if(!keep.includes(fresh))return;
+    const remove=new Set(rows.filter(r=>r.base===saveKey&&!keep.includes(r)).map(r=>r.index));
+    const text=JSON.stringify([{...fresh.entry,auto:true},...list.filter((_,j)=>!remove.has(j))]);
+    this.optional(archiveKey,text,()=>{
+      this.check(rows);
+      if(localStorage.getItem(archiveKey)!==raw||localStorage.getItem(saveKey)!==lastStored)throw Error('存档已变更')
+    });
+    const expired=rows.filter(r=>r.base!==saveKey&&!keep.includes(r));
+    this.drop(expired);this.trimmed+=expired.length+remove.size
+  },
+  // Preserve all four primary slots before copying optional media. Old snapshots
+  // are read in place, never duplicated by a version upgrade.
+  migrate(){
+    if(localStorage.getItem(slotPrefix+'.imported'))return false;
+    const p=this.editions[1],prev=['.started','.imported','', '.slot2','.slot3','.slot4'].some(k=>localStorage.getItem(p+k))?p:this.editions[2];
+    let imported=false;
+    for(const i of [slotID,...[1,2,3,4].filter(n=>n!==slotID)]){
+      const k=slotKey(i),from=k.replace(slotPrefix,prev);
+      if(localStorage.getItem(k)!==null||localStorage.getItem(k+'.reset'))continue;
+      const raw=localStorage.getItem(from);
+      if(raw===null)continue;
+      if(i===slotID)imported=true;
+      try{this.put(k,raw)}catch{this.waiting.set(i,{from,raw})}
+    }
+    for(let i=1;i<=4;i++){
+      const k=slotKey(i),from=k.replace(slotPrefix,prev);
+      if(localStorage.getItem(k)===null||localStorage.getItem(k+'.reset'))continue;
+      for(const suffix of ['.before-import','.dining','.photos','.reset']){
+        const raw=localStorage.getItem(from+suffix);
+        if(raw!==null&&localStorage.getItem(k+suffix)===null){
+          try{this.optional(k+suffix,raw)}catch{this.mediaPending=true}
+        }
+      }
+    }
+    try{
+      if(localStorage.getItem(prev+'.started'))localStorage.setItem(slotPrefix+'.started','1');
+      if(!this.waiting.size&&!this.mediaPending)localStorage.setItem(slotPrefix+'.imported','1')
+    }catch{}
+    return imported
+  },
+  canDelete(i,base){
+    // No unconfirmed deletion of the only primary while an upgrade is pending.
+    const old=this.keys(i).slice(1);
+    if(!old.includes(base))return false;
+    const raw=localStorage.getItem(slotKey(i));
+    if(raw===null){
+      if(localStorage.getItem(slotKey(i)+'.reset'))return true;
+      // Storage may be full before even the first upgraded primary fits.
+      // Keep the newest source, allow explicitly removing only older copies.
+      const source=this.waiting.get(i)?.from||old.find(k=>localStorage.getItem(k)!==null);
+      if(!source||old.indexOf(base)<=old.indexOf(source))return false;
+      try{parseSave(localStorage.getItem(source));return true}catch{return false}
+    }
+    try{parseSave(raw);return true}catch{return false}
+  },
+  classify(e){
+    if(e?.name==='QuotaExceededError'||e?.name==='NS_ERROR_DOM_QUOTA_REACHED'||e?.code===22||e?.code===1014)return 'full';
+    if(e?.message==='进度已在另一个页面变更')return 'conflict';
+    if(e?.message==='非法存档')return 'invalid';
+    return 'write'
+  },
+  explain(){
+    return ({
+      full:'空间不足。本页进度还在，请先导出，再清理旧存档。',
+      conflict:'另一个页面改过存档。请先导出本页进度，再打开最新存档。',
+      invalid:'本页进度未通过检查，原存档已保留。请先导出。',
+      corrupt:'存档无法读取，原数据已保留。请在下方查看备份或导入文件。',
+      read:'无法读取本机存储。请检查存储权限，再重新打开游戏。',
+      write:'无法写入存档。请先导出，再检查存储权限和空间。'
+    })[this.reason]||'请先导出本页进度。'
+  },
+  canRetry(){return !['conflict','corrupt','read'].includes(this.reason)},
+  signal(){
+    const b=document.getElementById('saveHelp');
+    b.hidden=saveAllowed;
+    if(!saveAllowed)b.textContent=this.canRetry()?'保存暂停 · 点此处理':'存档异常 · 查看详情'
+  },
+  pause(e){
+    const first=saveAllowed;
+    this.reason=this.classify(e);saveAllowed=false;this.retryAt=Date.now()+8000;
+    this.signal();
+    if(first)note(this.explain())
+  },
+  retry(){
+    if(!this.canRetry()||Orchard.switching)return false;
+    try{
+      storeGame(state,true);
+      saveAllowed=true;this.reason='';this.signal();
+      if(this.waiting.size||this.mediaPending){
+        this.waiting.clear();this.mediaPending=false;this.migrate()
+      }
+      return true
+    }catch(e){this.pause(e);return false}
+  },
+  format(n){
+    return n>=524288?(n/524288).toFixed(2)+' MB':(n/512).toFixed(1)+' KB'
+  },
+  collect(){
+    this.rows=[];this.selection.clear();this.unavailable=false;this.primaryAtOpen=new Map();
+    try{
+      for(let i=1;i<=4;i++){
+        this.primaryAtOpen.set(i,localStorage.getItem(slotKey(i)));
+        for(const key of this.keys(i).slice(1)){
+          const raw=localStorage.getItem(key);
+          if(!raw)continue;
+          let data;
+          try{data=parseSave(raw)}catch{continue}
+          this.rows.push({i,key,base:key,raw,entry:{data},size:raw.length,locked:!this.canDelete(i,key)})
+        }
+      }
+      for(let i=1;i<=4;i++)this.rows.push(...this.scan(i))
+    }catch{this.unavailable=true;this.rows=[]}
+  },
+  clear(){
+    this.rows=[];this.selection.clear();this.manualRaw=null;this.primaryAtOpen=null
+  },
+  label(r){
+    const {i,base,entry:{data:s,date},size}=r;
+    const version=r.list?.[r.index].auto&&base===slotKey(i)?'V1.32.1':base.split('.slot')[0].replace('huayu-forest-v','V');
+    const when=date?new Date(date).toLocaleString('zh-CN',{year:'numeric',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'旧版未记录时间';
+    return '<span><b>'+version+' · 旅程 '+i+' · '+this.format(size)+'</b><small>第 '+s.day+' 天 · Lv.'+s.level+' · '+s.gold+' 金</small><small>'+when+(r.locked?' · 迁移前保留':'')+'</small></span>'
+  },
+  page(){
+    const selected=this.rows.filter(r=>this.selection.has(r));
+    const amount=this.format(selected.reduce((n,r)=>n+r.size,0));
+    const main=this.rows.filter(r=>!r.list),auto=this.rows.filter(r=>r.list);
+    if(savePage==='removeConfirm'){
+      const count=selected.filter(r=>!r.list).length;
+      return box('<h2>确认删除 '+selected.length+' 份记录？</h2><p>旧版主存档 '+count+' 份，自动备份 '+(selected.length-count)+' 份。预计腾出 '+amount+'。删除后无法找回。</p>'+
+        '<div class="grid">'+act('取消','cleanBack','primary')+act('确认删除','cleanDelete','careDanger')+'</div>')+
+        selected.map(r=>'<div class="box careRecord"><strong>'+(r.list?'自动备份':'旧版主存档')+'</strong>'+this.label(r)+'</div>').join('')
+    }
+    const section=(title,group)=>'<div class="careGroup"><b>'+title+' · '+group.length+' 份</b>'+
+      (group.length?group.map(r=>{
+        const on=this.selection.has(r);
+        return '<button type="button" class="careRecord" aria-pressed="'+on+'" data-do="cleanPick '+this.rows.indexOf(r)+'" '+(r.locked?'disabled':'')+'><i aria-hidden="true">'+(on?'✓':'')+'</i>'+this.label(r)+'</button>'
+      }).join(''):'<p>没有可清理的记录。</p>')+'</div>';
+    return '<div class="careBar grid">'+act('返回存档','cleanExit')+act('核对删除 · '+selected.length,'cleanReview','primary',!selected.length)+'</div>'+
+      '<p class="careText">'+(this.unavailable?'暂时无法读取本机存储。':selected.length?'已选 '+selected.length+' 份，预计腾出 '+amount+'。':'仅删除勾选的记录。当前旅程、手动备份、导入前备份和照片都会保留。')+'</p>'+
+      (this.unavailable?'':section('旧版主存档',main)+section('历史自动备份',auto)+'<p>占用为估算值。旧版本的「立即备份」也曾写入滚动列表。</p>')
+  },
+  status(){
+    const auto='每份旅程跨版本保留最新 3 份自动备份。';
+    const extra=(this.trimmed?'本次已清理 '+this.trimmed+' 份较早或重复的备份。':'')+
+      (this.waiting.size||this.mediaPending?'部分旧档或照片待接续，请腾出空间后重试。':'')+
+      (this.blocked?'有备份未整理，已保留原记录。':'');
+    const error=!saveAllowed||backupError;
+    const title=saveAllowed?(backupError?'进度已保存 · 备份暂停':'自动保存已开启'):'自动保存已暂停';
+    const info=!saveAllowed?this.explain():backupError?'备份未写入。可以继续玩，建议腾出空间。':auto;
+    return '<div class="box careStatus'+(error?' warning':'')+'"><small class="careVersion">V1.32.1</small><h2>'+title+'</h2><p>'+info+extra+'</p>'+
+      (error||this.waiting.size||this.mediaPending?'<div class="grid">'+act(saveAllowed?'重试备份':'恢复自动保存','retrySave','primary',!this.canRetry())+act('导出文件','exportSave')+'</div>':'')+
+      act('清理旧自动存档','cleanOpen',error?'full':'full primary')+
+      (!saveAllowed?act('复制或粘贴存档文本','textSave','full'):'')+'</div>'
+  },
+  manual(){
+    try{return migrateSnapshot(JSON.parse(localStorage.getItem(saveKey+'.manual')))}catch{return null}
+  },
+  manualSave(confirm){
+    if(!saveAllowed)return;
+    try{
+      const k=saveKey+'.manual',raw=localStorage.getItem(k);
+      if(raw!==null&&!confirm){
+        this.manualRaw=raw;savePage='manualConfirm';return paintPanel(true)
+      }
+      if(confirm&&(savePage!=='manualConfirm'||raw!==this.manualRaw))return note('备份已改变，请返回后重新选择');
+      try{storeGame(state)}catch(e){this.pause(e);savePage='';paintPanel(true);return}
+      this.optional(k,JSON.stringify({date:Date.now(),data:state}));
+      this.clear();savePage='';paintPanel(true);note('手动备份已保存')
+    }catch{note('手动备份未写入，请先导出文件')}
+  },
+  action(name,a){
+    if(menu!=='settings'||page!==3)return false;
+    const show=(v,reset=true)=>{savePage=v;paintPanel(reset)};
+    switch(name){
+      case 'retrySave':{
+        const ok=this.retry();
+        if(ok)tryCheckpoint(state);
+        show('');note(ok?(backupError?'进度已保存，备份仍需空间':'自动保存已恢复'):this.explain());break
+      }
+      case 'checkpoint':this.manualSave(false);break;
+      case 'manualReplace':this.manualSave(true);break;
+      case 'cleanOpen':this.collect();show('clean');break;
+      case 'cleanExit':this.clear();show('');break;
+      case 'cleanPick':{
+        const r=this.rows[Number(a)];
+        if(savePage!=='clean'||!r||r.locked)break;
+        if(this.selection.has(r))this.selection.delete(r);else this.selection.add(r);
+        show('clean',false);break
+      }
+      case 'cleanReview':if(savePage==='clean'&&this.selection.size)show('removeConfirm');break;
+      case 'cleanBack':if(savePage==='removeConfirm')show('clean');break;
+      case 'cleanDelete':{
+        if(savePage!=='removeConfirm'||!this.selection.size)break;
+        const selected=Array.from(this.selection);
+        try{
+          for(const r of selected)if(localStorage.getItem(slotKey(r.i))!==this.primaryAtOpen.get(r.i))throw Error('旅程已变更');
+          this.drop(selected)
+        }catch{
+          this.collect();show('clean');note('记录有变化或清理未完成，请重新核对');break
+        }
+        this.clear();
+        // Save the live state first. Do not immediately refill the space the player just cleared.
+        checkpointTime=Date.now();
+        const ok=this.retry();
+        show('');
+        note('已清理 '+selected.length+' 份，'+(ok?'自动保存已恢复':this.explain()));break
+      }
+      default:return false
+    }
+    return true
+  }
+};
 
 </script>
 <script>
@@ -20733,7 +21059,7 @@ const Ease={
    $('#viewport').classList.add('calm');this.install()
  },
  help(){
-   return box('<h2>花语森林 · 随心而行 V1.32</h2><p>点「想干什么」选一件事。顶部绿色是当前位置，点前面的名字返回，点「…」找更早的层级。左上角的目标可以接着做。选「自由闲逛」就能安心散步。</p><p>回到家，长按左下方向键或按 WASD、方向键走路。靠近家具后点右侧动作，或用 Q 切换、E 互动。双指缩放看细节，点「跟随」回到身边。</p>')+
+   return box('<h2>花语森林 · 随心而行 V1.32.1</h2><p>点「想干什么」选一件事。顶部绿色是当前位置，点前面的名字返回，点「…」找更早的层级。左上角的目标可以接着做。选「自由闲逛」就能安心散步。</p><p>回到家，长按左下方向键或按 WASD、方向键走路。靠近家具后点右侧动作，或用 Q 切换、E 互动。双指缩放看细节，点「跟随」回到身边。</p>')+
      row(illustration(Kitchen.pic(0)),'做美食','从「做饭 → 现在能做」试试番茄炒蛋。缺食材就点「寻找」，拿到以后点绿色提示回厨房。成品可以吃、送人、冷藏或出售。')+
      row(ic('heart'),'一起吃饭','先邀请，再做菜，出锅后端上餐桌。确认开席才会吃掉桌上的菜。中途退出可从「做饭 → 继续聚餐」回来。')+
      row(ic('wand'),'连击与选敌','点怪物锁定，按住大按钮连发。移动可打断追击。近战第三击有额外效果，剑回闪避、双刃回魔、锤定身、伞减速。魔杖自动预判，弓箭更快，魔法书会溅射。')+
@@ -22322,7 +22648,7 @@ const Tree={
    case 'studio':return ({detail:'招式详情',tools:'切换武器',item:'装备详情',pick:'选择装备',suit:'查看套装',gems:'宝石合成',treasure:'林间宝箱'})[studio.sub]||base;
    case 'dream':return Dream.question?'确认操作':(Dream.mode==='visit'&&this.focusTitles[this.focus])||this.dreamTitles[Dream.mode]||base;
    case 'estate':return sections.estate[2]?.[page]?(life.panel==='kitchen'?'家常':'')+sections.estate[2][page]:base;
-   case 'settings':return page===3?({preview:'确认恢复',text:'存档文本'})[savePage]||base:title;
+   case 'settings':return page===3?({preview:'确认恢复',text:'存档文本',clean:'清理旧存档',removeConfirm:'核对记录',manualConfirm:'替换备份'})[savePage]||base:title;
    case 'year':return Almanac.scene?'四季活动':page===1?['季节田','四季寻物','四季料理','四季庭院'][Almanac.sub]:page===4?['日记','生日安排','查看成就','节日合影','四季衣橱','年度总结'][Almanac.sub]:page===0?title:base;
    case 'wilds':return ({dialog:'对话',puzzle:'解谜',inspect:'调查',museum:'博物馆',reward:'寻宝收获'})[Wilds.mode]||(page===0?title:base);
    default:return title
@@ -22384,7 +22710,7 @@ const Tree={
   if(f.id==='need'&&Kitchen.book[state.ease.dish]?.ids.includes(f.n)){state.ease.need=f.n;Ease.commit()}
   if(f.id==='mode'&&state.ease.mode!==f.n&&f.n===0&&Leisure.peace(state))return Leisure.battle(()=>Ease.choose(0));
   if(f.id!=='leaf'&&menu==='intent'&&i===Ease.trail.length-1)return;
-  if(menu==='settings'){incoming=null;savePage='';importToken++}
+  if(menu==='settings'){SaveCare.clear();incoming=null;savePage='';importToken++}
   this.clear();
   Ease.trail=Ease.trail.slice(0,i+1);
   if(f.id==='mode'&&state.ease.mode!==f.n)return Ease.choose(f.n);
@@ -26463,7 +26789,7 @@ Object.assign(Dine,{
       const id=this.photoKey(m),url=canvas.toDataURL('image/png');
       if(url.length>60000)return;
       const kept=Array.isArray(prev)?prev.filter(v=>v&&v.id!==id&&tags.has(v.id)&&typeof v.url==='string'&&v.url.length<=60000).slice(0,11):[];
-      localStorage.setItem(key,JSON.stringify([{id,url},...kept]))
+      SaveCare.optional(key,JSON.stringify([{id,url},...kept]))
     }catch{}
   },
   recall(m){
@@ -33834,7 +34160,7 @@ Object.assign(Road,{
    const b=document.createElement('canvas'),c=$('#scene');b.width=Math.min(640,c.width);b.height=Math.round(c.height*b.width/c.width);
    b.getContext('2d').drawImage(c,0,0,b.width,b.height);
    const k=saveKey+'.photos',raw=JSON.parse(localStorage.getItem(k)||'[]');
-   localStorage.setItem(k,JSON.stringify([[tag,b.toDataURL('image/jpeg',.76)],...raw.filter(a=>a[0]!==tag)].slice(0,8)));
+   SaveCare.optional(k,JSON.stringify([[tag,b.toDataURL('image/jpeg',.76)],...raw.filter(a=>a[0]!==tag)].slice(0,8)));
    t.extra=id;t.photo=1
   }catch{t.photo=0}
  },
@@ -36217,8 +36543,8 @@ const Orchard={
      !arr(d.packs,32,p=>Array.isArray(p)&&p.length===8&&intRange(p[0],1,d.seq)&&intRange(p[1],1,9999999999)&&intRange(p[2],0,31)&&intRange(p[3],0,17)&&intRange(p[4],0,11)&&goods(p[5])&&p[5].length&&intRange(p[6],0,1)&&intRange(p[7],0,1)))return false;
    return new Set(d.packs.map(p=>p[0])).size===d.packs.length&&(!d.carry||d.packs.some(p=>p[0]===d.carry));
  },
- // Each slot has independent autosaves, snapshots and photos. V1.29 keys remain read-only.
- slotData(i){try{const raw=localStorage.getItem(slotKey(i));return raw?parseSave(raw):null}catch{return false}},
+ // Each slot has independent autosaves, snapshots and photos. Keep slots waiting for migration occupied.
+ slotData(i){try{const raw=localStorage.getItem(slotKey(i))??SaveCare.waiting.get(i)?.raw;return raw?parseSave(raw):null}catch{return false}},
  slots(){
    const b=(s,a,cl='',off=false)=>act(s,'slot '+a,cl,off),a=[1,2,3,4].map(i=>i===slotID?state:this.slotData(i));
    if(savePage==='slot'&&this.intent){
@@ -36227,14 +36553,14 @@ const Orchard={
    }
    return box('<h2>我的旅程 · 当前 '+slotID+' 号</h2><p>自动保存在此浏览器。重新开始会优先使用空档。</p><div class="grid">'+b('立即保存','save','primary',!saveAllowed)+b('重新开始游戏','start','',!saveAllowed)+'</div>')+
    a.map((s,j)=>{let i=j+1,cur=i===slotID;return box('<b>旅程 '+i+(cur?' · 正在玩':'')+'</b><p>'+(s?'第 '+s.day+' 天 · Lv.'+s.level+' · '+zones[s.zone][0]+' · '+s.gold+' 金':s===false?'读取失败，可先导出原文件':'空存档')+'</p><div class="grid">'+
-   (!cur&&s?b('读取','load'+i):'')+(!cur&&saveAllowed?b('另存到这里','copy'+i):'')+(saveAllowed?b('新游戏','new'+i):'')+(s!==null?b('删除存档','del'+i,'',!saveAllowed):'')+'</div>')}).join('')
+   (!cur&&s?b('读取','load'+i,'',!saveAllowed||SaveCare.waiting.has(i)):'')+(!cur&&saveAllowed?b('另存到这里','copy'+i):'')+(saveAllowed?b('新游戏','new'+i):'')+(s!==null?b('删除存档','del'+i,'',!saveAllowed):'')+'</div>')}).join('')
  },
  slot(a){
    const update=()=>{savePage='';this.intent=null;paintPanel(true)};
    if(a==='cancel')return update();
    try{
      if(!saveAllowed)return note('请先恢复自动保存');
-     if(a==='save'){storeGame(state);checkpoint(state);update();return note('旅程 '+slotID+' 已手动保存')}
+     if(a==='save'){try{storeGame(state,true)}catch(e){SaveCare.pause(e);return update()}update();return note('旅程 '+slotID+' 已手动保存')}
      const [,,num]=a.match(/^(\w+?)(\d)$/)||[];
      let i=+num,op=a.slice(0,-1);
      if(a==='start'){i=[1,2,3,4].find(j=>j!==slotID&&this.slotData(j)===null);if(!i)return note('四个位置都已使用，请在下方选择一份存档点新游戏');op='new'}
@@ -36244,14 +36570,17 @@ const Orchard={
        if(localStorage.getItem(slotKey(i))!==this.intent.raw){update();return note('存档已改变，请重新选择')}
      }
      if(!intRange(i,1,4)||!['del','load','copy','new'].includes(op))return;
+     if(SaveCare.waiting.has(i))return note('旧档尚未接续，请先清理空间并重试');
      const key=slotKey(i),raw=localStorage.getItem(key);
      if(a!=='confirm'&&(raw!==null||i===slotID||op==='del')){
        this.intent={op,i,raw};savePage='slot';return paintPanel(true)
      }
-     if(slotID!==i||!['new','del'].includes(op))storeGame(state);
+     if(slotID!==i||!['new','del'].includes(op)){
+       try{storeGame(state)}catch(e){SaveCare.pause(e);return update()}
+     }
      if(slotID===i&&lastStored!==raw)throw Error();
      localStorage.setItem(slotPrefix+'.started','1');
-     const extras=['.snapshots','.before-import','.dining','.photos','.unreadable'];
+     const extras=['.manual','.snapshots','.before-import','.dining','.photos','.unreadable'];
      if(op==='del'){
        const next=[1,2,3,4].find(j=>j!==i&&this.slotData(j));
        if(slotID===i)localStorage.setItem(slotPrefix+'.active',String(next||i));
@@ -36268,7 +36597,7 @@ const Orchard={
          extras.forEach(k=>localStorage.removeItem(key+k));
          if(op==='copy'){
            for(const k of ['.dining','.photos']){
-             const p=localStorage.getItem(saveKey+k);if(p)try{localStorage.setItem(key+k,p)}catch{note('存档已复制，照片空间不足')}
+             const p=localStorage.getItem(saveKey+k);if(p)try{SaveCare.optional(key+k,p)}catch{note('存档已复制，照片空间不足')}
            }
            update();return note('已另存为旅程 '+i)
          }
@@ -38859,9 +39188,16 @@ function note(msg){
 function save(){
   state.year.sky[Year.weather(state)]=1;
   if(state.year.gear.every(i=>i>=0)&&new Set(state.year.gear).size>1)state.year.used=1;
-  if(!saveAllowed||Orchard.switching)return;
+  if(Orchard.switching)return;
+  if(!saveAllowed){
+    if(['full','write'].includes(SaveCare.reason)&&Date.now()>=SaveCare.retryAt&&SaveCare.retry()){
+      note('自动保存已恢复');
+      if(menu==='settings'&&page===3&&!savePage)paintPanel()
+    }
+    return
+  }
   try{storeGame(state);}
-  catch{saveAllowed=false;note('自动保存已暂停，请在设置里导出进度');}
+  catch(e){SaveCare.pause(e)}
 }
 const game=new Forest(state,new Meadow(),(type,value)=>{
   if(type==='save'){save();dirty=true;}
@@ -39091,6 +39427,7 @@ function openMenu(name,index=0){
   if(menu==='village'&&name!=='village')Town.resetPanel();
   Town.brake();
   resetInputs();game.stopWalking();game.lock=null;menu=name;page=0;pick=index;
+  if(name==='settings'&&index===3)page=3;
   if(name==='dream')page=Dream.tab;
   if(name==='journal')Fable.init(index);
   if(name==='cookhouse')Kitchen.init(index);else Kitchen.end();
@@ -39111,7 +39448,7 @@ function closeMenu(remember=true){
   if(menu==='village')Town.resetPanel();
   if(menu==='cookhouse')Kitchen.end();
   if(menu==='wilds')Wilds.end();
-  menu='';savePage='';incoming=null;importToken++;$('#overlay').hidden=true;$('#hud').inert=false;$('#life').inert=false;$('#toast').classList.remove('over');
+  SaveCare.clear();menu='';savePage='';incoming=null;importToken++;$('#overlay').hidden=true;$('#hud').inert=false;$('#life').inert=false;$('#toast').classList.remove('over');
   save();resetInputs();renderHud();if(life.active)refreshEstate();if(Town.active)Town.refresh();
 }
 function doAction(command){
@@ -39184,6 +39521,7 @@ function resetInputs(){
 for(const ev of ['pointerdown','pointerup','touchend'])document.addEventListener(ev,()=>audioBox.unlock(),{passive:true,capture:true});
 document.addEventListener('click',e=>{
   const button=e.target.closest('button');
+  if(button?.id==='saveHelp'&&!menu){Ease.trail=Tree.pathTo('more');return openMenu('settings',3)}
   if(button?.dataset.ideal!==undefined&&!menu&&!Live.active)return Haven.open(button.dataset.ideal||'main');
   if(button?.dataset.current&&menu)return Tree.click('current');
   if(button?.dataset.jump!==undefined&&menu)return Tree.click(button.dataset.jump);
@@ -39340,6 +39678,7 @@ function frame(time){
   if(options.lite && time-last<31){requestAnimationFrame(frame);return;}
   SunPath.frame((time-last)/1000);
   const dt=clamp((time-last)/1000,0,.08);last=time;
+  if(!saveAllowed&&!document.hidden&&!savePage&&!Live.active&&['full','write'].includes(SaveCare.reason)&&Date.now()>=SaveCare.retryAt)save();
   Orchard.gateTick();
   Vault.tick(dt);
   if(Orchard.active){Orchard.tick(dt,time/1000);requestAnimationFrame(frame);return}
@@ -39442,7 +39781,7 @@ function renderCombatBar(){
   if(!t.hidden)t.textContent=game.fight.streak+' 连击';
 }
 Orchard.init();Town.init();Ease.init();Leisure.init();Live.init();House.install();Wayback.init();applyOptions();renderHud();view.draw();
-if(!canSave)note('存档读取失败，可在设置里恢复备份');
+if(!canSave){SaveCare.signal();note(SaveCare.explain())}
 else if(migrated){save();if(saveAllowed)note('旧版的旅程已接续，原存档已保留');}
 requestAnimationFrame(frame);
 
